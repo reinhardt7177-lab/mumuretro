@@ -64,17 +64,20 @@ export function buildTouchControls(input, mapPage, notebook) {
 #touchUI #tcNote{width:112px;display:flex;justify-content:center;gap:8px;border-radius:14px;background:#fff0c5;color:#302514;border:2px solid #e1b75d;font-size:18px;font-weight:800;box-shadow:0 3px 14px #0008}
 #touchUI #tcNote[hidden]{display:none}
 #touchUI #tcNote:hover{background:#fff8df;color:#211b12}
-#touchUI #tcNote span:first-child{font-size:25px}
+#touchUI #tcNote img{width:30px;height:30px;object-fit:contain;flex:none}
+#touchUI #tcTools{display:none}
+body.touch-mode #touchUI #tcNote{min-height:44px}
 `;
   document.head.appendChild(style);
 
   const el = document.createElement('div');
   el.id = 'touchUI';
   el.innerHTML = `
+    <button id="tcTools" type="button" aria-label="화면 도구와 조작 안내" aria-expanded="false" aria-controls="tcMap tcFull mute gfx hint">도구</button>
     <button id="tcFull" aria-label="전체 화면" hidden>⛶</button>
     <button id="tcMap" aria-label="지도">🗺</button>
     <button id="tcNote" type="button" aria-label="탐사 수첩 열기" aria-controls="nb"
-      aria-expanded="false" aria-keyshortcuts="N" title="탐사 수첩 열기 (N)" hidden><span aria-hidden="true">📓</span><span>수첩</span></button>
+      aria-expanded="false" aria-keyshortcuts="N" title="탐사 수첩 열기 (N)" hidden><img src="assets/ui/notebook-icon.webp" alt="" width="30" height="30"><span>수첩</span></button>
     <button id="tcJump" aria-label="점프">점프</button>
     <button id="tcAct" aria-label="상호작용" hidden>E</button>`;
   document.body.appendChild(el);
@@ -84,6 +87,29 @@ export function buildTouchControls(input, mapPage, notebook) {
   const bMap = el.querySelector('#tcMap');
   const bFull = el.querySelector('#tcFull');
   const bNote = el.querySelector('#tcNote');
+  const toolsButton=el.querySelector('#tcTools');
+  const narrow=matchMedia('(max-width:320px), (max-height:320px) and (max-width:700px)');
+  function setTools(open) {
+    document.body.classList.toggle('field-tools-open',open);
+    toolsButton.setAttribute('aria-expanded', String(open));
+  }
+  toolsButton.addEventListener('click',event=>{
+    event.stopPropagation();
+    setTools(toolsButton.getAttribute('aria-expanded')!=='true');
+  });
+  document.addEventListener('pointerdown',event=>{
+    if(!document.body.classList.contains('field-tools-open'))return;
+    if(!event.target.closest?.('#tcTools,#tcFull,#tcMap,#mute,#gfx,#hint'))setTools(false);
+  },{capture:true});
+  document.addEventListener('click',event=>{
+    if(document.body.classList.contains('field-tools-open') && event.target.closest?.('#tcMap,#tcFull,#mute,#gfx'))setTools(false);
+  },{capture:true});
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&document.body.classList.contains('field-tools-open')){
+      setTools(false);toolsButton.focus();event.preventDefault();
+    }
+  });
+  narrow.addEventListener('change',()=>setTools(false));
 
   // 버튼을 누른 손가락이 시점 드래그로도 새지 않게 막는다.
   const tap = (btn, down, up) => {

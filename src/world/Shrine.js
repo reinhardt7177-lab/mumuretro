@@ -10,8 +10,9 @@ import * as THREE from 'three';
 import { toon } from '../render/Toon.js';
 import { SHRINE } from '../data/lighting.js';
 import { fitHeritageFootprint } from '../core/HeritageAssets.js';
-import { portalPart, worldArtSpec } from './WorldArt.js';
+import { portalPart, passagePart, whenPassagesReady, worldArtSpec } from './WorldArt.js';
 import { buildMeshGroundCollider } from './MeshGroundCollider.js';
+import { shrineBeam, featherShrineHalo, featherShrinePool } from './ShrineBeacon.js';
 
 // 플레이어 키 1.5u 기준. 전체 높이 8u ≈ 5.3배 — 지형 봉우리(최대 15u)보다는 낮고
 // 나무(4.6~8u)와는 비슷하되, 형태가 완전히 달라 섞이지 않는다.
@@ -174,27 +175,9 @@ function buildStructure(theme, form) {
 
   // ── 빛기둥 ────────────────────────────────────────────────────────────────
   // 위로 갈수록 사라진다. 끝이 딱 잘리면 '기둥'이 아니라 '막대'로 보인다.
-  const beamGeo = new THREE.CylinderGeometry(0.62, 1.05, BEAM_H, 7, 1, true);
+  const beamGeo = new THREE.CylinderGeometry(0.62, 1.05, BEAM_H, 16, 1, true);
   paintBeam(beamGeo, theme.glow, theme.glowDim);
-  const beamMat = new THREE.ShaderMaterial({
-    vertexColors: true, transparent: true, depthWrite: false,
-    side: THREE.DoubleSide, fog: false,
-    uniforms: { uH: { value: BEAM_H },uNearOpacity:{value:1} },
-    vertexShader: `
-      varying float vT; varying vec3 vC;
-      void main(){ vT = (position.y + ${(BEAM_H / 2).toFixed(1)}) / ${BEAM_H.toFixed(1)};
-        vC = color;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }
-    `,
-    fragmentShader: `
-      varying float vT; varying vec3 vC; uniform float uNearOpacity;
-      void main(){
-        // 아래는 진하고 위로 갈수록 사라진다. 제곱이라 밑동만 또렷하다.
-        float a = pow(1.0 - vT, 1.8) * 0.55 * uNearOpacity;
-        gl_FragColor = vec4(vC, a);
-      }
-    `,
-  });
+  const beamMat = shrineBeam(BEAM_H);
   beamMat.userData.outlineParameters = { visible: false };
   const beam = new THREE.Mesh(beamGeo, beamMat);
   beam.position.y = beamY + BEAM_H / 2;
@@ -206,6 +189,7 @@ function buildStructure(theme, form) {
     side: THREE.DoubleSide,
   });
   poolMat.userData.outlineParameters = { visible: false };
+  featherShrinePool(poolMat);
   const pool = new THREE.Mesh(new THREE.CircleGeometry(4.2, 20), poolMat);
   pool.rotation.x = -Math.PI / 2;
   pool.position.y = 0.06;
@@ -216,6 +200,7 @@ function buildStructure(theme, form) {
     side: THREE.DoubleSide,
   });
   haloMat.userData.outlineParameters = { visible: false };
+  featherShrineHalo(haloMat);
   const halo = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.6, 14, 9, 1, true), haloMat);
   halo.position.y = beamY + 4;
   halo.renderOrder = 2;
@@ -275,6 +260,15 @@ export function buildShrines(scene, planet, spots, themes) {
       membrane.name='passage-membrane';membrane.position.set(0,worldArtSpec.gate.doorHeight/2,worldArtSpec.gate.portalZ);portal.add(membrane);
       // Only the new rigid geometry, never the beacon/pool or hidden old tower.
       meshCollider=buildMeshGroundCollider(planet,portal);
+      whenPassagesReady(()=>{
+        const recess=passagePart(worldArtSpec.temples[i].id);
+        if(!recess)return;
+        // The alcove is the visual face of the existing entry trigger. Both
+        // can move together without making the unreachable instruments solid.
+        membrane.material.visible=false;
+        recess.position.set(0,-membrane.position.y,.095);
+        membrane.add(recess);
+      });
     }
 
     // 입구가 향하는 방향(로컬 +Z)을 월드로. 나중에 "들어간다" 판정에 쓴다.

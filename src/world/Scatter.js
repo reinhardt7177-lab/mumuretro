@@ -19,6 +19,7 @@ import { woodlandPart } from './LandmarkAssets.js';
 import { woodlandMaterials, injectFoliageFade, setFoliageFocus } from './WoodlandStyle.js';
 import { buildMeshGroundCollider } from './MeshGroundCollider.js';
 import { fieldBoulderPart } from './WorldArt.js';
+import { fieldworkPart, whenFieldworkReady } from './FieldworkAssets.js';
 
 // Only the new authored limestone uses this tint correction. The stored
 // instance colours, seeded placement and legacy tier materials stay intact.
@@ -216,6 +217,7 @@ export function buildScatter(scene, planet, opts = {}) {
 
   // 종류별 지오메트리와 머티리얼
   const treeA = treeGeo(1), treeB = treeGeo(2);
+  let distantShrub, shrubMaterial;
   const geos = {
     trunk:  treeA[0].geo,
     canopyA: mergeGeos(treeA.filter(p => p.kind === 'canopy').map(p => p.geo)),
@@ -225,9 +227,24 @@ export function buildScatter(scene, planet, opts = {}) {
   };
   const woodland=Object.fromEntries(['trunk','canopyA','canopyB'].map(k=>[k,woodlandPart(k)]));
   const boulders={rockA:fieldBoulderPart(0),rockB:fieldBoulderPart(1)};
+  // A flat stone can clear the ground at its centre and still hang in the
+  // air on the downhill side. Sample its actual authored base contour.
+  const rockFeet={};
+  for(const [kind,part] of Object.entries(boulders)){
+    if(!part)continue;
+    const positions=part.geometry.attributes.position,feet=new Map();
+    for(let i=0;i<positions.count;i++){
+      if(positions.getY(i)>.008)continue;
+      const p=new THREE.Vector3().fromBufferAttribute(positions,i);
+      feet.set(p.x.toFixed(4)+':'+p.z.toFixed(4),p);
+    }
+    rockFeet[kind]=[...feet.values()];
+  }
+  const rockBodies=new WeakMap();
   // Same physical shape in all tiers. Only the mineral texture is reduced.
   for(const [key,part]of Object.entries(boulders))if(part)geos[key]=part.geometry;
-  const detailedGeos = Object.fromEntries(Object.keys(geos).map(k => [k, woodland[k]?.geometry || natureGeometry(k) || geos[k]]));
+  const detailedGeos = Object.fromEntries(Object.keys(geos).map(k => [k,
+    woodland[k]?.geometry || natureGeometry(k) || geos[k]]));
   for(const [key,part]of Object.entries(boulders))if(part)detailedGeos[key]=part.geometry;
   const treeStyle=woodlandMaterials(woodland.trunk,woodland.canopyA,uTime);
   const rockStyle=boulders.rockA?.material.clone();if(rockStyle){rockStyle.color.set(0xffffff);rockStyle.userData.outlineParameters={visible:false};}
@@ -272,7 +289,30 @@ export function buildScatter(scene, planet, opts = {}) {
   // instanceColor; enabling USE_COLOR here multiplies it by a missing color.
   mats.canopy.vertexColors = !!geos.canopyA.attributes.color && !!geos.canopyB.attributes.color;
   mats.rock.vertexColors = !!geos.rockA.attributes.color && !!geos.rockB.attributes.color;
+  // The simple trunk and shrub use instance tint alone. Supplying their
+  // white vertex base also keeps the detailed legacy fallback usable.
+  for(const geometry of [geos.trunk,geos.bush]){
+    if(!geometry.attributes.color){
+      const colors=new Uint8Array(geometry.attributes.position.count*3).fill(255);
+      geometry.setAttribute('color',new THREE.Uint8BufferAttribute(colors,3,true));
+    }
+  }
   injectWind(mats.bush, 0.35, uTime);
+  function applyShrubPigment(material){
+    const previous=material.onBeforeCompile;
+    material.onBeforeCompile=shader=>{
+      previous(shader);
+      // Pigments belong to the folded leaves. The existing forest palette
+      // only shifts their hue gently across each patch.
+      shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',
+        '#include <color_vertex>\nvColor.rgb=color.rgb*mix(vec3(1.),instanceColor,.23);');
+      shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',
+        '#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal*.54+vec3(0.,.78,0.));');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',
+        THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''));
+    };
+    material.needsUpdate=true;
+  }
 
   // 셀별 수집통
   const cellCount = LAT_BANDS * LON_SECTORS;
@@ -345,7 +385,8 @@ export function buildScatter(scene, planet, opts = {}) {
       const rockKind = rnd() < 0.5 ? 'rockA' : 'rockB';
       const rock=place(cell, rockKind, rsz, 0.6,
         col.set(PALETTE.rock[Math.floor(rnd() * PALETTE.rock.length)]).multiplyScalar(0.85 + rnd() * 0.3));
-      colliders.push({ dir: dir.clone(), r: 0.52 * rsz, height: collisionHeights[rockKind] * rsz,kind:'rock',geometryKind:rockKind,matrix:rock.m });
+      rock.body={dir:dir.clone(),r:.52*rsz,height:collisionHeights[rockKind]*rsz,kind:'rock',geometryKind:rockKind,matrix:rock.m};
+      colliders.push(rock.body);
       counts.rock++;
     } else if (roll < d.tree + d.rock + d.bush) {
       place(cell, 'bush', 0.6 + rnd() * 0.8, 0.15,
@@ -371,13 +412,17 @@ export function buildScatter(scene, planet, opts = {}) {
 
   // 셀 × 종류마다 InstancedMesh 하나. 등 뒤 셀은 프러스텀에서 통째로 빠진다.
   const meshes = [];
+  const shrubCells=[];
+  const shrubFocus=new THREE.Vector3(Infinity,Infinity,Infinity);
+  let lastShrubPlayer=null;
   let tris = 0;
   const geoOf = (k) => (quality.name === 'high' || quality.name === 'mid' ? detailedGeos : geos)[k];
   const matOf = (k) => treeStyle&&(quality.name==='high'||quality.name==='mid')&&k==='trunk'?treeStyle.bark
     :treeStyle&&(quality.name==='high'||quality.name==='mid')&&k.startsWith('canopy')?treeStyle.leaves
     :k === 'trunk' ? mats.trunk
     : k.startsWith('canopy') ? mats.canopy
-    : k.startsWith('rock') ? (rockStyle&&(quality.name==='high'||quality.name==='mid')?rockStyle:mats.rock) : mats.bush;
+    : k.startsWith('rock') ? (rockStyle&&(quality.name==='high'||quality.name==='mid')?rockStyle:mats.rock)
+    : shrubMaterial&&(quality.name==='high'||quality.name==='mid') ? shrubMaterial : mats.bush;
 
   for (let c = 0; c < cellCount; c++) {
     for (const k of kinds) {
@@ -393,6 +438,8 @@ export function buildScatter(scene, planet, opts = {}) {
       inst.computeBoundingSphere();          // 인스턴스 행렬 반영 — 없으면 컬링이 엉뚱하게 걸린다
       inst.name = `sc_${c}_${k}`;
       inst.userData.natureKind = k;
+      if(k==='bush')shrubCells.push(inst);
+      if(rockFeet[k])rockBodies.set(inst,list.map(item=>item.body));
       if(k.startsWith('canopy')){inst.userData.cameraOccluder=false;inst.customDepthMaterial=treeStyle&&(quality.name==='high'||quality.name==='mid')?treeStyle.depth:undefined;}
       if(woodland[k])inst.userData.adventureAsset='woodland-v03';
       scene.add(inst);
@@ -401,7 +448,37 @@ export function buildScatter(scene, planet, opts = {}) {
     }
   }
 
+  whenFieldworkReady(() => {
+    const shrub=fieldworkPart('Waxmyrtle');
+    if (!shrub) return;
+    detailedGeos.bush=shrub.geometry;
+    shrubMaterial=shrub.material.clone();
+    injectWind(shrubMaterial,.35,uTime);
+    applyShrubPigment(shrubMaterial);
+    distantShrub=fieldworkPart('WaxmyrtleDistance')?.geometry;
+    const fallbackGeometry=geos.bush;
+    if(distantShrub){
+      geos.bush=distantShrub;
+      mats.bush.side=THREE.DoubleSide;
+      applyShrubPigment(mats.bush);
+    }
+    shrubFocus.set(Infinity,Infinity,Infinity);
+    // Use a single conservative camera bound in every quality tier. A
+    // delayed model may arrive while the visible batch uses the distant LOD.
+    const cameraBounds=shrub.geometry.boundingSphere.clone();
+    if(distantShrub)cameraBounds.union(distantShrub.boundingSphere);
+    for(const cell of shrubCells){
+      cell.userData.cameraBounds=cameraBounds;
+      cell.geometry=geoOf('bush');
+      cell.material=matOf('bush');
+      cell.computeBoundingSphere();
+    }
+    if(distantShrub)fallbackGeometry.dispose();
+    if(lastShrubPlayer)updateFocus(lastShrubPlayer);
+  });
+
   quality.onChange(() => {
+    shrubFocus.set(Infinity,Infinity,Infinity);
     for (const inst of meshes) {
       inst.geometry = geoOf(inst.userData.natureKind);
       inst.material=matOf(inst.userData.natureKind);
@@ -409,6 +486,22 @@ export function buildScatter(scene, planet, opts = {}) {
       inst.computeBoundingSphere();
     }
   });
+
+  function updateFocus(player){
+    lastShrubPlayer=player;
+    setFoliageFocus(player);
+    if(!player||!distantShrub||!(quality.name==='high'||quality.name==='mid'))return;
+    if(player.position.distanceToSquared(shrubFocus)<4)return;
+    shrubFocus.copy(player.position);
+    const distance=quality.name==='high'?30:22;
+    for(const cell of shrubCells){
+      // Keep every shrub in the nearest cells detailed, including the camera
+      // side of each cell. Hysteresis prevents a swap at each walking step.
+      const bound=cell.boundingSphere;
+      const range=bound.radius+distance+(cell.geometry===detailedGeos.bush?3:0);
+      cell.geometry=bound.center.distanceToSquared(shrubFocus)<range*range?detailedGeos.bush:distantShrub;
+    }
+  }
 
   console.log(`[scatter] 나무 ${counts.tree} · 바위 ${counts.rock} · 덤불 ${counts.bush}`
     + ` · 메시 ${meshes.length}개 · ~${Math.round(tris / 1000)}k삼각형 · 충돌체 ${colliders.length}`);
@@ -467,12 +560,40 @@ export function buildScatter(scene, planet, opts = {}) {
     colliders, resolve, collision: api,
     reseat(){
       let moved=0,maxDelta=0;
-      const matrix=new THREE.Matrix4(),position=new THREE.Vector3();
-      for(const mesh of meshes){let changed=false;for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,matrix);position.setFromMatrixPosition(matrix);const old=position.length(),radius=planet.groundSurfaceAt(position.clone().normalize()).length(),delta=radius-old;if(Math.abs(delta)<1e-5)continue;position.setLength(radius);matrix.setPosition(position);mesh.setMatrixAt(i,matrix);moved++;maxDelta=Math.max(maxDelta,Math.abs(delta));changed=true;}if(changed){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}}
-      for(const c of colliders)if(c.matrix){c.matrix.setPosition(planet.groundSurfaceAt(c.dir));delete c.branchCollider;}
+      const matrix=new THREE.Matrix4(),position=new THREE.Vector3(),direction=new THREE.Vector3(),foot=new THREE.Vector3();
+      for (const mesh of meshes) {
+        const bodies=rockBodies.get(mesh),feet=rockFeet[mesh.userData.natureKind];
+        let changed=false;
+        for(let i=0;i<mesh.count;i++){
+          mesh.getMatrixAt(i,matrix);
+          position.setFromMatrixPosition(matrix);
+          const old=position.length();
+          direction.copy(position).normalize();
+          position.copy(planet.groundSurfaceAt(direction));
+          matrix.setPosition(position);
+          if(planet.meshGroundActive && feet?.length){
+            let gap=0;
+            for(const local of feet){
+              foot.copy(local).applyMatrix4(matrix);
+              const radius=foot.length();
+              gap=Math.max(gap,radius-planet.R-planet.groundHeightAt(foot.multiplyScalar(1/radius)));
+            }
+            position.addScaledVector(direction,-gap-.012);
+            matrix.setPosition(position);
+          }
+          if(bodies){bodies[i].matrix.copy(matrix);delete bodies[i].branchCollider;}
+          const delta=position.length()-old;
+          if(Math.abs(delta)<1e-5)continue;
+          mesh.setMatrixAt(i,matrix);moved++;maxDelta=Math.max(maxDelta,Math.abs(delta));changed=true;
+        }
+        if(changed){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}
+      }
+      for(const c of colliders)if(c.matrix && !(c.kind==='rock'&&rockFeet[c.geometryKind])){
+        c.matrix.setPosition(planet.groundSurfaceAt(c.dir));delete c.branchCollider;
+      }
       return{moved,maxDelta,directionsPreserved:true};
     },
     update(t) { uTime.value = t; },
-    updateFocus:setFoliageFocus,approachClearance,
+    updateFocus,approachClearance,
   };
 }

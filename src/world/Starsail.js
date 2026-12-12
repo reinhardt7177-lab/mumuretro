@@ -1,13 +1,47 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { STARSAIL as D } from '../data/starsail.js';
-import { STARSAIL_PALETTE as C } from '../data/lighting.js';
-import { buildSpaceVista } from './SpaceVista.js';
+import { LAB, STARSAIL_PALETTE as C } from '../data/lighting.js';
+import { buildSpaceVista, loadSpacePaint } from './SpaceVista.js';
 import { buildStarRoute } from './StarRoute.js';
+
+function fitDeckInstruments(model, v) {
+  const shell=model.getObjectByName('MailCase'),lid=model.getObjectByName('MailLid');
+  if(shell&&lid) {
+    for(const part of [...v.parcelG.children])if(part!==v.parcelLid)part.removeFromParent();
+    // The original animated pivot owns the opening and the restored lid pose.
+    v.parcelLid.material=new THREE.MeshBasicMaterial({visible:false});
+    shell.position.set(0,0,0);lid.position.set(0,0,0);v.parcelG.add(shell);v.parcelLid.add(lid);
+  }
+  const finishes=new Map([
+    [LAB.brass,{color:0xb69562,metalness:.64,roughness:.40}],
+    [LAB.brassDim,{color:0x80623d,metalness:.55,roughness:.50}],
+    [LAB.iron,{color:0x34454b,metalness:.41,roughness:.56}],
+    [LAB.wood,{color:0x886447,roughness:.78}],
+    [LAB.woodDark,{color:0x594936,roughness:.78}],
+  ]);
+  const installed=new Map();
+  for(const root of [v.table,v.con,v.gimbal])root.traverse(part=>{
+    if(!part.isMesh)return;
+    if(part.material?.isMeshToonMaterial) {
+      const key=part.material.color.getHex(),finish=finishes.get(key);
+      if(finish){
+        if(!installed.has(key))installed.set(key,new THREE.MeshStandardMaterial(finish));
+        part.material=installed.get(key);
+      }
+    }
+    part.material.userData.outlineParameters={visible:false};
+    if(shell&&(shell===part.parent||lid===part.parent))part.castShadow=part.receiveShadow=true;
+  });
+}
 
 // 기존 lab 저장 키와 숫자 퍼즐. 공간·소포 회수만 새 범선 계약으로 감싼다.
 export async function installStarsail(lab) {
-  const asset = await new GLTFLoader().loadAsync(D.model);
+  const loader = new GLTFLoader();
+  const [asset, paint] = await Promise.all([
+    loader.loadAsync(D.model).catch(() => loader.loadAsync('assets/models/starsail-v02.glb')),
+    loadSpacePaint(),
+  ]);
   const { scene, visualBindings: v } = lab;
   const original = {
     update: lab.update.bind(lab), interact: lab.interact.bind(lab), prompt: lab.prompt.bind(lab),
@@ -17,6 +51,7 @@ export async function installStarsail(lab) {
   const specimenShelf=scene.children.filter(o=>o.position.x>4.85&&o.position.x<5.6
     &&o.position.z> -1.7&&o.position.z<1.5&&o.position.y>1.2&&o.position.y<2.9);
   scene.clear(); scene.userData.lookProfile='ship'; scene.background = new THREE.Color(C.sky); scene.fog = null;
+  fitDeckInstruments(asset.scene,v);
   scene.add(asset.scene, v.table, v.con, v.gimbal, ...specimenShelf);
   asset.scene.name = 'Starsail — Blender model';
   const cameraOccluders = [];
@@ -30,12 +65,12 @@ export async function installStarsail(lab) {
     else o.userData.cameraNonSolid=true;
     o.userData.partitionedSolid=true;
   });
-  scene.add(new THREE.HemisphereLight(C.ambient, C.ground, 2.15));
-  const sun = new THREE.DirectionalLight(C.sun, 3.0); sun.position.set(12,18,9); sun.castShadow = true;
+  scene.add(new THREE.HemisphereLight(C.ambient, C.ground, 1.82));
+  const sun = new THREE.DirectionalLight(C.sun, 2.78); sun.position.set(12,18,9); sun.castShadow = true;
   sun.shadow.mapSize.set(1024,1024); Object.assign(sun.shadow.camera,{left:-19,right:19,top:22,bottom:-22,near:1,far:70});
   sun.shadow.bias = -.0006; scene.add(sun);
-  const fill = new THREE.DirectionalLight(C.ambient, 1.0); fill.position.set(-10,8,-15); scene.add(fill);
-  const vista=buildSpaceVista(scene),{sky,planet}=vista;
+  const fill = new THREE.DirectionalLight(C.ambient, .82); fill.position.set(-10,8,-15); scene.add(fill);
+  const vista=buildSpaceVista(scene,paint),{sky,planet}=vista;
   const route=buildStarRoute(scene,v.gimbal,planet);
   const halfWidth=z=>{
     for(let i=1;i<D.profile.length;i++){const[a,wa]=D.profile[i-1],[b,wb]=D.profile[i];if(z<=b)return wa+(wb-wa)*(z-a)/(b-a);}
@@ -53,6 +88,8 @@ export async function installStarsail(lab) {
     {x:4.3,z:4,r:.72}, {x:-4.5,z:6,r:.68},{x:-4.7,z:-4,r:.68},{x:5.25,z:-2.4,r:.68},
     {x:4.7,z:-10,r:.6},{x:-4.7,z:-.8,r:.6},{x:5.25,z:-1.3,x2:5.25,z2:1,r:.45});
   const floating=v.parcelG.clone(true);scene.add(floating);
+  const drum=asset.scene.getObjectByName('RecoveryDrum');
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   // 소포 아래를 감싸는 회수망. 선분을 한 메시로 묶어 얇은 그물의 비용을 제한한다.
   const netPoints=[];
   for(let k=-3;k<=3;k++)for(const axis of [0,1])for(let i=0;i<16;i++) {
@@ -62,7 +99,8 @@ export async function installStarsail(lab) {
   }
   const netGeo=new THREE.BufferGeometry();netGeo.setAttribute('position',new THREE.Float32BufferAttribute(netPoints,3));
   const net=new THREE.LineSegments(netGeo,new THREE.LineBasicMaterial({color:C.rope}));floating.add(net);
-  const cable=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:C.rope}));scene.add(cable);
+  const cable=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:C.rope}));
+  cable.frustumCulled=false;scene.add(cable);
   let recovered=false, time=0, recovering=0;
   const target=new THREE.Vector3(.4,.92,0),from=new THREE.Vector3(D.parcel.x,D.parcel.y,D.parcel.z);
   const nearWinch=p=>Math.hypot(p.x-D.winch.x,p.z-D.winch.z)<D.winch.reach;
@@ -70,9 +108,16 @@ export async function installStarsail(lab) {
     v.parcelG.visible=recovered&&!recovering;
     floating.visible=!recovered||recovering>0; cable.visible=recovering>0;
     net.visible=recovering>0;
-    if(!recovered)floating.position.copy(from).add(new THREE.Vector3(0,Math.sin(time*.8)*.12,0));
-    if(recovering>0){const u=1-recovering/D.recoverySeconds,s=u*u*(3-2*u);floating.position.lerpVectors(from,target,s);floating.position.y+=Math.sin(Math.PI*u)*1.7;}
-    const pos=cable.geometry.attributes.position;pos.setXYZ(0,5.5,3,4);pos.setXYZ(1,...floating.position.toArray());pos.needsUpdate=true;
+    const u=recovered?1-recovering/D.recoverySeconds:0,s=u*u*(3-2*u);
+    if(drum)drum.rotation.x=-s*Math.PI*4;
+    const drift=reducedMotion.matches?0:1-s;
+    floating.rotation.set(.075*Math.cos(time*.61)*drift,.18*Math.sin(time*.46)*drift,.065*Math.sin(time*.72)*drift);
+    if(!recovered){floating.position.copy(from);floating.position.y+=Math.sin(time*.8)*.12*drift;}
+    if(recovering>0){
+      floating.position.lerpVectors(from,target,s);floating.position.y+=Math.sin(Math.PI*u)*1.7;
+      const pos=cable.geometry.attributes.position;
+      pos.setXYZ(0,5.5,3,4);pos.setXYZ(1,floating.position.x,floating.position.y,floating.position.z);pos.needsUpdate=true;
+    }
   };
   lab.nearStairs=()=>false;
   lab.exportState=()=>({...original.capture(),parcelRecovered:recovered});

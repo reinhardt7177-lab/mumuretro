@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { CHRONICLE_VIEW } from '../data/chronicleView.js';
 import { registerInteriorRoom } from '../render/InteriorDirection.js';
+import { registerShrineCraft } from './ShrineCraft.js';
 import { registerActionRoom } from '../sphere/CarryPresentation.js';
 import { registerShadowArt } from './ShadowArt.js';
 import { registerSeparationArt } from './SeparationArt.js';
@@ -157,7 +158,7 @@ export function buildRoom(spec, seed = Math.floor(Math.random() * 4294967296)) {
   registerSiftThresholds(finished);
   registerWorkspaceViews(finished);
   if(spec.id==='strata')finished.ready=Promise.resolve(finished.ready).then(()=>installStrataSurround(finished));
-  return finished;
+  return registerShrineCraft(finished);
 }
 // Retained only to validate/migrate the old save contracts; never an entry route.
 export function buildLegacyFireRoom(spec,seed){

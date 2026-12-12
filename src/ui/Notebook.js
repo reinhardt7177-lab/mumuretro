@@ -265,6 +265,23 @@ export function buildNotebook(shrines, specs, getForage, mapPage, getKitchen, ge
 #nb .said{font-size:18px!important;line-height:1.8!important;color:#29343b!important;}
 #nb .page{width:min(96vw,820px);height:min(92dvh,800px);background-image:none;background-color:#fffaf0}
 #nb .tab{font-size:15px;min-height:44px;color:#39444b}
+#nb .tabs{flex-wrap:wrap}
+#nb .tab{min-width:44px}
+#nb .frow{grid-template-columns:clamp(38px,6vw,68px) minmax(0,1fr);align-items:start;gap:12px}
+#nb .specimen-plate{width:100%;height:auto;aspect-ratio:1;display:block;object-fit:contain}
+#nb .frow .fdot{justify-self:center;align-self:start;margin-top:9px}
+#nb .mapframe{background:#152b31;border-color:#52655c;min-height:150px}
+#nb .mapframe canvas{width:100%;height:100%;min-width:0;min-height:0;image-rendering:auto}
+#nb .map-scale{font-family:inherit;font-size:14px;font-weight:600;line-height:1.35;color:#254a46;border:1px solid #a39f82;background:#f3eedc;border-radius:4px;min-height:44px;min-width:44px;margin-left:auto;padding:5px 10px;cursor:pointer}
+#nb .parcel-plate{float:right;width:clamp(72px,35%,235px);height:auto;margin:2px 0 12px 14px}
+@media(max-width:400px){#nb .parcel-plate{width:28%;margin:2px 0 7px 8px}}
+#nb .mapstats,#nb .mapkey{flex-wrap:wrap;gap:5px 12px}
+#nb .mapkey i{box-sizing:border-box;width:10px;height:10px;vertical-align:1px}
+#nb .mapkey .map-traveller{background:#f8f2dc;clip-path:polygon(50% 0,100% 100%,50% 73%,0 100%);transform:none;filter:drop-shadow(0 0 1px #13292d)}
+#nb .mapkey .map-shrine{background:#243b3a;border:2px solid #71bbae}
+#nb .mapkey .map-complete{background:#e5bf70;border:1px solid #76694d}
+#nb .mapkey .map-landing{background:#24404d;border:2px solid #73b9d4;border-radius:50%;transform:none}
+#nb .x{flex-shrink:0;width:44px;min-width:44px;height:44px;min-height:44px}
 #nb .hd .t{font-size:21px}
 #nb .qq{font-size:21px;line-height:1.55}
 #nb .qa,#nb .fsaid,#nb .said{font-size:17px;line-height:1.75;color:#29343b}
@@ -280,6 +297,31 @@ export function buildNotebook(shrines, specs, getForage, mapPage, getKitchen, ge
 #nb .leafnav button:disabled{opacity:.35;cursor:default}
 #nb .leafnav output{font-size:15px;color:#485251;font-variant-numeric:tabular-nums}
 @media(max-width:420px){#nb .tabs{gap:0;padding-left:4px;padding-right:4px}#nb .tab{padding-left:7px;padding-right:7px;font-size:14px}#nb .body{padding-left:16px;padding-right:16px}#nb .qq{font-size:19px}}
+/* At very short zoom/reflow heights, scroll the book as one document instead
+   of squeezing its body to zero between fixed tabs, heading and footer. */
+@media(max-height:360px){#nb .page{display:block;overflow-y:auto}#nb .body{overflow:visible;min-height:0}}
+@media(max-height:360px) and (min-width:280px){
+  #nb .hd{padding:4px 10px}
+  #nb .mapwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,30%);grid-template-areas:'map stats' 'key key';height:auto;align-items:start}
+  #nb .mapframe{grid-area:map;min-height:110px;height:max(110px,calc(100dvh - 94px))}
+  #nb .mapstats{grid-area:stats;align-items:flex-start;flex-direction:column;gap:3px}
+  #nb .map-scale{margin-left:0}
+  #nb .mapkey{grid-area:key}
+}
+@media(max-width:280px){
+  #nb .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;padding:2px 4px}
+  #nb .tab,#nb .x{width:100%;min-width:0;padding-inline:2px}
+  #nb .hd{padding:5px 8px;gap:3px}
+  #nb .hd .t{font-size:18px}
+  #nb .hd .n{font-size:12px}
+  #nb .body{padding-inline:8px}
+  #nb .ft{flex-wrap:wrap;gap:2px 8px;padding:4px 8px}
+  #nb .ft>span{white-space:normal}
+  #nb .leafnav{display:grid;grid-template-columns:minmax(44px,1fr) max-content minmax(44px,1fr);gap:4px;padding:4px}
+  #nb .leafnav button{min-width:0;padding-inline:3px}
+  #nb .mapwrap{display:flex;flex-direction:column;height:auto}
+  #nb .mapframe{order:-1;flex:none;min-height:150px;height:42dvh}
+}
 `;
   document.head.appendChild(style);
 
@@ -336,7 +378,7 @@ export function buildNotebook(shrines, specs, getForage, mapPage, getKitchen, ge
     leafByTab[tab]=index+direction;notebookArt.turn(direction>0);sfx('ui_tab');showLeaf();flash();
   };
   prevLeaf.addEventListener('click',()=>turnLeaf(-1));nextLeaf.addEventListener('click',()=>turnLeaf(1));
-  new ResizeObserver(()=>{if(open&&!measuring){paginate();flash();}}).observe(el.querySelector('.page'));
+  new ResizeObserver(()=>{if(open&&!measuring){paginate();flash();if(tab==='star')mapPage?.draw();}}).observe(el.querySelector('.page'));
   // 몇 번째로 연 것인가. 반짝임은 **한 번 여는 동안** 한 벌이어야 한다.
   let openSeq = 0;
   // ★ 탭마다 "지난번에 본 상태"를 적어 둔다. 달라졌으면 점이 켜진다.
@@ -428,7 +470,7 @@ export function buildNotebook(shrines, specs, getForage, mapPage, getKitchen, ge
           : `<span style="color:#c0c6c9">${b.name}?</span>`)).join(' · ')}</div>`;
       }
       return `<div class="frow"${hasIt ? ` data-k="fd:${k.id}"` : ''}>
-        <div class="fdot" style="${hasIt ? `background:${k.tint}` : ''}"></div>
+        ${hasIt ? `<img class="specimen-plate" src="assets/ui/specimens/${k.id}.webp" width="192" height="192" alt="">` : '<div class="fdot"></div>'}
         <div><div class="fnm${hasIt ? '' : ' todo'}">${name}</div>${body}</div></div>`;
     }).join('');
   };
@@ -506,30 +548,41 @@ export function buildNotebook(shrines, specs, getForage, mapPage, getKitchen, ge
     }
     const L = elBody.querySelector('.letter');
     if (L) {
-      L.innerHTML = `<div class="who" ${m.tint ? `style="color:${m.tint}"` : ''}>${m.who}</div>${m.html}`;
+      const plate=m.key==='parcel' ? '<img class="parcel-plate" src="assets/ui/parcel-letter.webp" width="600" height="424" alt="봉인이 찍힌 소포와 펼쳐진 탐사 수첩">' : '';
+      L.innerHTML = `${plate}<div class="who" ${m.tint ? `style="color:${m.tint}"` : ''}>${m.who}</div>${m.html}`;
       L.scrollTop = 0;
     }
   }
 
   const drawStar = () => {
     elT.textContent = '이 별의 지도';
-    elN.textContent = mapPage ? `${mapPage.exploredPct()}% 둘러봄` : '';
+    if (!mapPage?.has) {
+      elN.textContent='';
+      elBody.innerHTML='<p class="hw">행성에 착륙하면 걸어간 곳부터 지도가 펼쳐진다.</p>';
+      return;
+    }
+    elN.textContent = `${mapPage.exploredPct()}% 둘러봄`;
     elBody.innerHTML = `<div class="mapwrap">
       <div class="mapstats">
         <span><b id="nbMs">0 / 6</b> 사당</span>
         <span><b id="nbMe">0%</b> 둘러본 곳</span>
         <span>가 본 데만 밝아진다</span>
+        <button type="button" class="map-scale"></button>
       </div>
       <div class="mapframe" id="nbMap"></div>
       <div class="mapkey">
-        <span><i style="background:#fff;border-radius:99px;transform:none"></i>나</span>
-        <span><i style="background:#6fe3d2"></i>아직 못 깬 사당</span>
-        <span><i style="background:#ffd27a"></i>깬 사당</span>
-        <span><i style="background:#7fd8ff"></i>내림판</span>
+        <span><i class="map-traveller"></i>나</span>
+        <span><i class="map-shrine"></i>아직 못 깬 사당</span>
+        <span><i class="map-complete"></i>깬 사당</span>
+        <span><i class="map-landing"></i>내림판</span>
       </div></div>`;
     if (mapPage) {
       el.querySelector('#nbMap').appendChild(mapPage.canvas);
       mapPage.draw();
+      const scale=el.querySelector('.map-scale');
+      const labelScale=()=>{scale.textContent=mapPage.nearby?'행성 전체 보기':'내 주변 보기';};
+      labelScale();
+      scale.addEventListener('click',()=>{mapPage.setNearby(!mapPage.nearby);labelScale();});
       el.querySelector('#nbMs').textContent = `${clearedCount()} / ${shrines.shrines.length}`;
       el.querySelector('#nbMe').textContent = `${mapPage.exploredPct()}%`;
     }
@@ -552,7 +605,7 @@ export function buildNotebook(shrines, specs, getForage, mapPage, getKitchen, ge
           <div><div class="fnm todo">?</div><div class="frule hw" style="color:#9aa3a7">(마지막 장을 읽어야 보인다.)</div></div></div>`;
       }
       return `<div class="frow"${done ? ` data-k="ck:${r.id}"` : ''}>
-        <div class="fdot" style="${done ? 'background:#c0653a' : ''}"></div>
+        ${done ? `<img class="specimen-plate" src="assets/ui/meals/${r.id}.webp" width="192" height="192" alt="">` : '<div class="fdot"></div>'}
         <div><div class="fnm${done ? '' : ' todo'}">${done ? r.name : `요리 ${i + 1}`}</div>
         ${done ? `<div class="fsaid">${r.got}</div>` : `<div class="frule hw">${r.hint}</div>`}</div></div>`;
     }).join('');
@@ -698,6 +751,9 @@ export function buildNotebook(shrines, specs, getForage, mapPage, getKitchen, ge
       const acquired = !!v && !has;
       has = !!v;
       if (acquired) {
+        // The parcel's first clue is in the letter, not the empty questions.
+        // A saved page is restored afterwards by importState; reopening keeps it.
+        tab = 'mail'; mailSel = 0;
         // ★ 점이 켜지는 조건이 `seen[id] !== undefined && 달라짐`이었다. seen은
         //   **그 면을 한 번 그린 뒤에야** 생기므로, 한 번도 안 열어 본 면은
         //   내용이 아무리 채워져도 영영 점이 안 떴다 — 첫 사당을 깨도 물음 탭은
@@ -727,7 +783,7 @@ export function buildNotebook(shrines, specs, getForage, mapPage, getKitchen, ge
         ...specs.map((s) => `ask:${s.id}`), ...FORAGE_KINDS.map((k) => `fd:${k.id}`),
         ...BEASTS.map((b) => `bs:${b.id}`), ...RECIPES.map((r) => `ck:${r.id}`),
         ...['parcel', 'last', 'sealed', ...specs.map((s) => s.id), ...ENDING.map((_, i) => `end${i}`)].map((k) => `ml:${k}`),
-        ...['trail', 'trail-found', 'trail-equipped', 'trail-water', 'trail-restored'].map(k => `ml:${k}`),
+        ...['trail', 'trail-found', 'trail-equipped', 'trail-water', 'trail-restored', 'trail-wind-bell'].map(k => `ml:${k}`),
       ]);
       lit.clear();
       if (Array.isArray(st.lit)) for (const k of st.lit.slice(0, 128)) if (allowed.has(k)) lit.add(k);

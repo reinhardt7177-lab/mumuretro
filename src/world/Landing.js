@@ -71,22 +71,26 @@ export function buildLanding(scene, planet, dir) {
       color:{value:new THREE.Color(LAB.glow)},strength:{value:.018},presence:{value:0},
     }]),
     vertexShader:`
-      varying vec2 vUv; varying vec3 vNormal; varying vec3 vEye;
+      varying vec2 vUv; varying vec3 vNormal; varying vec3 vEye; varying vec3 vAxis;
       #include <fog_pars_vertex>
       void main(){
-        vUv=uv; vNormal=normalize(normalMatrix*normal);
+        vUv=uv; vNormal=normalize(normalMatrix*vec3(position.x,0.,position.z));
+        vAxis=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz);
         vec4 mvPosition=modelViewMatrix*vec4(position,1.0);vEye=-mvPosition.xyz;
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
       }`,
     fragmentShader:`
       uniform vec3 color;uniform float strength;uniform float presence;
-      varying vec2 vUv;varying vec3 vNormal;varying vec3 vEye;
+      varying vec2 vUv;varying vec3 vNormal;varying vec3 vEye;varying vec3 vAxis;
       #include <fog_pars_fragment>
       void main(){
-        float edge=pow(clamp(1.0-abs(dot(normalize(vNormal),normalize(vEye))),0.0,1.0),2.2);
+        vec3 crossView=vEye-vAxis*dot(vEye,vAxis);
+        float chord=clamp(abs(dot(normalize(vNormal),crossView))/max(.001,length(crossView)),0.,1.);
+        float core=exp(-8.0*(1.0-chord*chord));
         float ends=smoothstep(0.0,.10,vUv.y)*(1.0-smoothstep(.72,1.0,vUv.y));
-        float surface=mix(.08+.92*edge,.72+.28*edge,presence);
+        float nearby=(.09+.46*core)*(1.-smoothstep(.07,.33,vUv.y));
+        float surface=mix(nearby,.22*chord*chord*chord+.80*core,presence);
         gl_FragColor=vec4(color,strength*surface*ends);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "revision": "escarpments-v01",
+  "planetRadius": 68,
+  "localBottom": 0,
+  "anchorBelowGround": 26,
+  "fadeHeight": [
+    2,
+    19
+  ],
+  "meshes": [
+    {
+      "name": "HorizonFar",
+      "editablePieces": 7,
+      "vertices": 2989,
+      "triangles": 5362,
+      "minimumY": 0.0,
+      "maximumY": 64.87480926513672,
+      "radius": 158,
+      "haze": 0.55
+    },
+    {
+      "name": "HorizonMiddle",
+      "editablePieces": 6,
+      "vertices": 2562,
+      "triangles": 4596,
+      "minimumY": 0.0,
+      "maximumY": 54.48897933959961,
+      "radius": 133,
+      "haze": 0.4
+    },
+    {
+      "name": "HorizonNear",
+      "editablePieces": 5,
+      "vertices": 2135,
+      "triangles": 3830,
+      "minimumY": 0.0,
+      "maximumY": 37.90241622924805,
+      "radius": 112,
+      "haze": 0.26
+    }
+  ],
+  "editablePieces": 18,
+  "materials": 1,
+  "walkable": false,
+  "collisionMeshes": 0,
+  "purpose": "Distant atmosphere; actual explorable terrain remains the planet",
+  "source": "mumu-escarpments.blend",
+  "runtimeScale": 0.9
+}

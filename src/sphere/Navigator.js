@@ -1,22 +1,37 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadActionPoses, createActionPoseLayer } from './ActionPoses.js';
-let source,props,clips;
+let source,props,clips,flightKit,flightKitReady;
 // Three r160 parse overwrites UUID with json.uuid, even when absent.
 // Missing IDs make AnimationMixer reuse idle for every named action.
 export async function loadNavigator(){
-  try{const loader=new GLTFLoader();const [s,p,response]=await Promise.all([loader.loadAsync('assets/characters/sky-navigator/navigator-v01.glb'),loader.loadAsync('assets/characters/sky-navigator/props-v02.glb'),fetch('assets/characters/sky-navigator/motions-v01.json'),loadActionPoses(loader)]);if(!response.ok)throw Error('Motion download failed');clips=Object.fromEntries(Object.entries(await response.json()).map(([n,c])=>[n,T.AnimationClip.parse({...c,uuid:c.uuid||T.MathUtils.generateUUID()})]));source=s.scene;props=p.scene;return true;}catch(e){console.warn('[navigator] Loading failed; keeping existing explorer.',e);return false;}
+  try {
+    const loader=new GLTFLoader(),dir='assets/characters/sky-navigator/';
+    const [s,p,response]=await Promise.all([
+      loader.loadAsync(dir+'navigator-v02.glb').catch(()=>loader.loadAsync(dir+'navigator-v01.glb')),
+      loader.loadAsync(dir+'props-v02.glb'),fetch(dir+'motions-v01.json'),
+      loadActionPoses(loader),
+    ]);
+    if(!response.ok)throw Error('Motion download failed');
+    clips=Object.fromEntries(Object.entries(await response.json()).map(([n,c])=>[n,T.AnimationClip.parse({...c,uuid:c.uuid||T.MathUtils.generateUUID()})]));
+    source=s.scene;props=p.scene;
+    if(!flightKitReady)flightKitReady=loader.loadAsync(dir+'flight-kit-v01.glb').then(({scene})=>{
+      scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material.userData.outlineParameters={visible:false};}});
+      flightKit={wing:scene.getObjectByName('Windseed'),clasp:scene.getObjectByName('NavigatorClasp')};
+    }).catch(()=>{flightKitReady=null;});
+    return true;
+  }catch(e){console.warn('[navigator] Loading failed; keeping existing explorer.',e);return false;}
 }
 function cloneSkin(root){const clone=root.clone(true),map=new Map();function pair(a,b){map.set(a,b);a.children.forEach((c,i)=>pair(c,b.children[i]));}pair(root,clone);root.traverse(o=>{if(o.isSkinnedMesh){const c=map.get(o);c.skeleton=o.skeleton.clone();c.skeleton.bones=o.skeleton.bones.map(b=>map.get(b));c.bind(c.skeleton,o.bindMatrix);}});return clone;}
 export function buildNavigator(glider){
   if(!source)return null;
   const k=new T.Group();k.name='하늘의 항해사';const body=cloneSkin(source);k.add(body);
   body.updateMatrixWorld(true);const box=new T.Box3().setFromObject(body),s=1.5/(box.max.y-box.min.y);body.scale.setScalar(s);body.position.set(-(box.min.x+box.max.x)*s/2,-box.min.y*s,-(box.min.z+box.max.z)*s/2);
-  const bones={};body.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;for(const m of Array.isArray(o.material)?o.material:[o.material]){m.userData.outlineParameters={visible:false};m.emissiveMap=m.map;m.emissive.setRGB(.28,.28,.28);}}});
+  const bones={};body.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;for(const m of Array.isArray(o.material)?o.material:[o.material]){m.userData.outlineParameters={visible:false};m.emissiveMap=m.map;m.emissive.setRGB(.13,.14,.16);}}});
   const mixer=new T.AnimationMixer(body),actions={};for(const [n,c] of Object.entries(clips)){actions[n]=mixer.clipAction(c);actions[n].play();actions[n].setEffectiveWeight(n==='idle'?1:0);}mixer.update(0);k.updateMatrixWorld(true);
   const book=props.getObjectByName('notebook').clone(true),scope=new T.Group();scope.add(props.getObjectByName('telescope').clone(true));
   // Independent sockets retain global orientation when attached to the hips.
-  function socket(name,x,y,z){const o=new T.Group();o.name=name;o.position.set(x,y,z);k.add(o);k.updateMatrixWorld(true);bones.Hips.attach(o);return o;}
+  function socket(name,x,y,z,bone=bones.Hips){const o=new T.Group();o.name=name;o.position.set(x,y,z);k.add(o);k.updateMatrixWorld(true);bone.attach(o);return o;}
   const bookSlot=socket('Notebook hip socket',-.145,.73,.04),scopeSlot=socket('Telescope hip socket',.14,.70,.02),inspectionSlot=socket('Inspection tool belt socket',.22,.85,-.16);
   bookSlot.add(book);scopeSlot.add(scope);scope.rotation.z=-.18;scope.scale.setScalar(.95);
   const leather=new T.MeshStandardMaterial({color:0x654129,roughness:.9}),brass=new T.MeshStandardMaterial({color:0xb58b43,metalness:.55,roughness:.5});
@@ -26,7 +41,24 @@ export function buildNavigator(glider){
   tether(scopeSlot,new T.Vector3(-.035,.15,-.015),new T.Vector3(0,.08,0));tether(bookSlot,new T.Vector3(.035,.12,-.03),new T.Vector3(0,.055,0));
   const collar=new T.Mesh(new T.TorusGeometry(.033,.006,6,24),leather);collar.rotation.x=Math.PI/2;collar.position.y=.08;scopeSlot.add(collar);
   const cover=book.getObjectByName('Cover'),hinge=new T.Group();hinge.position.x=-.072;book.add(hinge);if(cover){book.updateMatrixWorld(true);hinge.attach(cover);}
-  glider.removeFromParent();k.add(glider);glider.scale.setScalar(.8);glider.position.y=-.15;glider.visible=false;
+  glider.removeFromParent();
+  glider.scale.setScalar(.8);glider.position.y=-.15;
+  // Bind while the body is in its starting pose. A delayed download may
+  // finish with this actor already carrying a prop or hanging under the sail.
+  const claspSocket=socket('Cape clasp',0,1.12,-.119,bones.Spine02);
+  let kitMounted=false;
+  function mountFlightKit(){
+    const {wing,clasp}=flightKit;
+    if(wing){
+      const deployed=glider.visible;
+      glider.traverse(part=>{if(part.isMesh)part.geometry.dispose();});
+      glider.clear().copy(wing,true);
+      glider.visible=deployed;
+    }
+    if(clasp)claspSocket.add(clasp.clone(true));
+    kitMounted=true;
+  }
+  k.add(glider);glider.visible=false;
   const restBodyY=body.position.y;
   // Restore the authored pose before sampling: procedural offsets must not
   // accumulate on bones whose idle tracks are constant or absent.
@@ -82,6 +114,7 @@ export function buildNavigator(glider){
   function applyWorkTargets(){if(!poseLayer||!u.workTargets||working<.001)return;const errors={};for(const side of['Left','Right'])errors[side]=solvePalm(side,k.worldToLocal(u.workTargets[side].clone()),working,workOrientation);u.workGripErrors=errors;}
   u.armL.userData.lower=bones.LeftForeArm;u.armR.userData.lower=bones.RightForeArm;u.legL.userData.lower=bones.LeftLeg;u.legR.userData.lower=bones.RightLeg;
   u.navigator={mixer,bones,book,scope,inspectionSlot,poseLayer,gripWorld,applyCarryTargets,applyUseTarget,applyWorkTargets,get carryAmount(){return carrying;},get workAmount(){return working;},setCarryImmediate(value){carrying=value?1:0;},setWorkImmediate(value){working=value?1:0;},update(dt,moving,running,pose={}){
+    if(flightKit&&!kitMounted)mountFlightKit();
     if(!wasAirborne&&pose.airborne){travelJump=!!(pose.traveling??moving);landing=0;}
     if(wasAirborne&&!pose.airborne)landing=1;wasAirborne=!!pose.airborne;landing=Math.max(0,landing-dt*4);time+=dt;const f=1-Math.exp(-dt*16);
     const speed=pose.speed??(moving?(running?6:3.6):0),amount=moving&&!pose.airborne?T.MathUtils.clamp(speed/.75,0,1):0;

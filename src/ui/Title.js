@@ -15,96 +15,81 @@
 //   · 만든 이 링크만 예외다 — 거기서는 시작이 아니라 그 주소로 간다.
 //   · Enter·Space와 터치 모두 같은 버튼으로 시작한다.
 const CSS = `
-#title{position:fixed;inset:0;z-index:42;display:none;cursor:pointer;
+#title {
+  --paper:#fff4d9;
+  --brass:#e6c58a;
+  position:fixed;inset:0;z-index:42;display:none;overflow:auto;color:var(--paper);
   font-family:'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
-  -webkit-tap-highlight-color:transparent}
+  background:linear-gradient(90deg,rgba(10,25,28,.94) 0%,rgba(12,33,34,.88) 23%,rgba(16,39,37,.55) 36%,transparent 62%);
+  scrollbar-width:thin;-webkit-tap-highlight-color:transparent;
+}
 #title.on{display:block}
 #title.out{opacity:0;transition:opacity .42s ease}
-
-/* 제목 — 표지와 같은 자리(왼쪽 기둥). 하늘이 밝으므로 잉크색이 가장 잘 읽힌다.
-   ★ 다만 하늘만 있는 게 아니다. 넓은 화면에서는 왼쪽에 전나무가 올라와서
-     부제가 나뭇잎 위에 겹쳐 안 읽혔다. 상자를 깔면 화면이 무거워지므로
-     글자에만 흰 번짐을 준다 — 하늘 위에서는 안 보이고 나무 위에서만 산다. */
-/* ★ 처음엔 흰 번짐을 넓게 줬는데 오히려 **더 안 읽혔다** — 옅은 회색 글씨에
-     넓은 흰 안개를 씌우니 나뭇잎 위에서 글자가 녹아 버렸다. 번짐은 좁게 주고
-     글자색을 진하게 내리는 쪽이 맞다. 대비가 먼저고 후광은 거들 뿐이다. */
-#title .lock{position:absolute;left:6.2vw;top:6.5vh;max-width:46vw;
-  text-shadow:0 1px 0 rgba(255,255,255,.9),0 0 7px rgba(255,255,255,.95)}
-#title .t{font-size:clamp(34px,7vw,88px);font-weight:800;letter-spacing:-.01em;
-  color:#16242c;line-height:1.05;margin:0}
-#title .rule{width:clamp(52px,7vw,96px);height:5px;background:#2fa594;
-  margin:clamp(12px,1.8vh,20px) 0 clamp(10px,1.6vh,16px)}
-#title .s1{font-size:clamp(14px,2.1vw,27px);font-weight:700;color:#1e3140;margin:0}
-#title .s2{font-size:clamp(13px,1.9vw,26px);font-weight:600;color:#2e4a58;margin:6px 0 0}
-
-/* 시작 — 화면 어디를 눌러도 되지만, 어디를 눌러야 하는지는 말해 줘야 한다. */
-#title .go{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);
-  white-space:nowrap;font-size:clamp(14px,2vw,19px);font-weight:700;letter-spacing:.14em;
-  color:#12222a;background:rgba(255,255,255,.66);
-  padding:11px 26px 12px;border-radius:99px;
-  box-shadow:0 2px 0 rgba(20,40,50,.10),0 10px 26px -16px rgba(10,30,40,.5);
-  animation:tGo 2.4s ease-in-out infinite}
-@keyframes tGo{0%,100%{opacity:.72;transform:translateX(-50%) translateY(0)}
-               50%{opacity:1;transform:translateX(-50%) translateY(-3px)}}
-
-/* 만든 이 — 여기만 시작이 아니라 링크다. */
-#title .by{position:absolute;left:50%;bottom:6.5%;transform:translateX(-50%);
-  white-space:nowrap;font-size:clamp(11px,1.4vw,13.5px);letter-spacing:.02em;
-  color:#2b4653;background:rgba(255,255,255,.52);padding:5px 14px 6px;border-radius:99px}
-#title .by a{color:#12655c;font-weight:700;text-decoration:none;
-  border-bottom:1px solid rgba(18,101,92,.4);padding-bottom:1px}
-#title .by a:hover{border-bottom-color:#12655c}
-
-/* 시작 화면 동안에는 게임 UI를 내린다 — 두 겹이 겹치면 둘 다 안 읽힌다. */
-body.titling #hint,body.titling #prompt,body.titling #touchUI{display:none!important}
-
-/* 끝 카드 — 시작 화면과 같은 옷. 같은 자리에서 시작했고 같은 자리에서 끝난다. */
-#title.end{cursor:pointer}
-/* ★ absolute + left:50%는 상자 폭을 남은 절반으로 줄인다 — 좁은 창에서 제목이 두 줄로 꺾였다.
-   내용 폭(max-content)으로 잡고 화면보다 크면 그때만 줄인다. */
-#title.end .lock{left:50%;top:38%;transform:translate(-50%,-50%);max-width:92vw;width:max-content;text-align:center}
-#title.end .t{white-space:nowrap}
-#title.end .rule{margin-left:auto;margin-right:auto}
-#title.end .fin{font-size:clamp(13px,1.8vw,22px);color:#2e4a58;margin:10px 0 0;font-weight:600}
-#title.end .go{animation:none;opacity:.92}
-
-@media (prefers-reduced-motion:reduce){#title .go{animation:none;opacity:.95}}
-@media (max-width:640px){
-  #title .lock{left:7vw;top:7vh;max-width:66vw}
-  #title .go{bottom:11%}
-  #title .by{bottom:4.5%}
+#title .menu{
+  box-sizing:border-box;width:min(44vw,580px);min-height:100%;padding:clamp(30px,10vh,110px) 0 max(8px,env(safe-area-inset-bottom)) max(5.6vw,env(safe-area-inset-left));
+  display:flex;flex-direction:column;align-items:flex-start;gap:clamp(16px,4.2vh,44px);
 }
-#title{cursor:default}
-#title .actions{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:min(90vw,430px);padding:16px 20px;border-radius:20px;background:rgba(243,250,248,.92);box-shadow:0 12px 38px -18px #183e43;text-align:center;color:#213e43}
-#title .go{position:static;transform:none;animation:none;cursor:pointer;border:0;font-family:inherit;font-size:17px;font-weight:700;letter-spacing:.03em;background:#17695f;color:#fff;width:100%;padding:13px 24px;min-height:48px}
-#title .secondary{font:inherit;font-size:13px;border:0;background:transparent;color:#24574f;padding:7px 16px;min-height:36px;cursor:pointer;text-decoration:underline}
-#title button:focus-visible,#title a:focus-visible{outline:3px solid #184fba;outline-offset:4px}
-#title .save-info{font-size:12px;line-height:1.6;word-break:keep-all}
-#title .save-detail{font-size:11px;line-height:1.55;color:#44615f}
-#title .confirm-row{display:flex;justify-content:center;gap:10px;width:100%}
+#title .lock{margin:auto 0 0;max-width:100%;text-shadow:0 2px 12px #081c2099}
+#title .wordmark{display:flex;align-items:center;gap:clamp(10px,1.2vw,20px)}
+#title .rose{width:clamp(46px,4.5vw,72px);height:auto;flex:none;filter:drop-shadow(0 3px 5px #020c0bcc)}
+#title .t{margin:0;font-family:'Noto Serif KR','Batang','AppleMyungjo',serif;font-size:clamp(40px,4.9vw,80px);font-weight:700;letter-spacing:-.075em;line-height:1.18;color:var(--paper)}
+#title .rule{height:1px;width:min(100%,258px);margin:clamp(11px,2.3vh,24px) 0;background:linear-gradient(90deg,var(--brass),#e6c58a1a)}
+#title .s1,#title .s2,#title .fin{margin:0;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+#title .s1{font-size:clamp(16px,1.5vw,23px);letter-spacing:.04em;font-weight:600}
+#title .s2,#title .fin{font-size:clamp(14px,1.2vw,18px);color:#d9dfcf;margin-top:3px}
+#title .actions{display:flex;align-items:stretch;flex-direction:column;gap:8px;width:min(100%,320px)}
+#title .actions p{margin:0;color:#e3e6d9;font-size:14px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+#title .actions .save-info{margin-bottom:2px}
+#title .actions .save-detail{color:#cbd3c7;font-size:13px;margin-top:3px}
+#title button{font-family:inherit;font-size:16px;line-height:1.4;font-weight:700;min-height:44px;padding:9px 16px;border:1px solid transparent;border-radius:4px;text-align:left;cursor:pointer}
+#title .go,#title .together{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#title .go{color:#1f3029;background:linear-gradient(110deg,#f3db9e,#d4ae6f);box-shadow:inset 0 0 0 1px #f8e8bc8c,0 2px 8px #06181757}
+#title .go::after,#title .together::after{content:'';width:7px;height:7px;flex:none;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+#title .together,#title .secondary{background:#122e30ed;color:#f4efd9;border-color:#c9bf936e}
+#title .secondary{text-align:center;font-size:14px}
+#title button:hover{filter:brightness(1.12)}
+#title :is(button,a):focus-visible{outline:3px solid #fff5bf;outline-offset:3px}
+#title .confirm-row{display:flex;flex-wrap:wrap;gap:8px}
+#title .confirm-row button{flex:1 1 112px}
+#title .by{font-size:12px;color:#cdd4c8;margin:0 0 auto;display:flex;align-items:center;gap:5px}
+#title .by a{color:#f1dfa7;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:3px}
 #title [hidden]{display:none!important}
-@media (max-height:520px){#title .actions{bottom:12%;padding:10px 16px;gap:5px}#title .lock{top:5vh}#title .t{font-size:clamp(30px,6vw,56px)}#title .rule{margin:8px 0}#title .s1,#title .s2{font-size:14px}#title .go{padding:9px 22px;min-height:42px}#title .by{bottom:3%}}
-@media (max-width:640px) and (min-height:521px){#title .actions{bottom:12%}}
+body.titling #hint,body.titling #prompt,body.titling #touchUI{display:none!important}
+@media (max-width:680px){
+  #title{background:linear-gradient(0deg,#102524 0%,#122c2aee 34%,#122c2a80 59%,transparent 82%)}
+  #title .menu{width:100%;padding:24px max(22px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));gap:12px}
+  #title .lock{margin-top:auto}
+  #title .rose{width:42px}
+  #title .actions{width:min(100%,360px)}
+  #title .by{margin:0}
+}
+@media (max-height:510px) and (min-width:681px){
+  #title{background:linear-gradient(90deg,#112829eb,#11282990 31%,transparent 54%,#122829ca 83%,#112829f0)}
+  #title .menu{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);grid-template-areas:'lock actions' 'by actions';width:100%;align-content:center;align-items:center;justify-content:space-between;gap:0 20vw;padding:12px max(4vw,env(safe-area-inset-right)) 12px max(4vw,env(safe-area-inset-left))}
+  #title .actions{grid-area:actions;justify-self:end;gap:6px}
+  #title .lock{grid-area:lock;margin:0}
+  #title .by{grid-area:by;margin:0}
+  #title .t{font-size:clamp(34px,4.3vw,50px)}
+  #title .rose{width:38px}
+}
+@media (max-width:680px) and (max-height:510px){
+  #title{background:linear-gradient(90deg,#102524f7,#112b29e8 68%,#112b2988)}
+  #title .menu{padding-top:12px}
+  #title .rule{margin:6px 0}
+  #title .t{font-size:33px}
+  #title .rose{width:33px}
+}
+@media (prefers-reduced-motion:reduce){#title.out{transition:none}}
 `;
-
 
 const SITE = 'https://mumuclass.kr';
 export function buildTitle(onStart, { save = null, saveStatus = 'empty', onNew = () => true, onTogether = () => {} } = {}) {
-  const style = document.createElement('style'); style.textContent = CSS + `
-#title .actions{box-sizing:border-box;width:min(90vw,470px);padding:24px;gap:12px;border-radius:8px;border:1px solid #bca16b;background:linear-gradient(145deg,#102d32f5,#101e28f5);color:#fff1cf;box-shadow:0 18px 60px #0008,inset 0 0 0 5px #ffffff06;max-height:65dvh;overflow:auto}
-#title .actions::before{content:'✦  여행자의 항해  ✦';font-size:13px;font-weight:700;letter-spacing:.18em;color:#dfbd77}
-#title .go,#title .together{box-sizing:border-box;min-height:52px;width:100%;border-radius:5px;border:1px solid #e6c47e;background:linear-gradient(#ead298,#c8a465);color:#172b2c;font:700 18px/1.4 "Malgun Gothic",system-ui,sans-serif;cursor:pointer;padding:12px 18px;box-shadow:0 3px 0 #6c5835}
-#title .together{background:#244c4d;color:#fff2d1;border-color:#9ab5a4;box-shadow:0 3px 0 #102629}
-#title .go:hover,#title .together:hover{filter:brightness(1.12)}
-#title .secondary{color:#e2d1ab;font-size:14px;min-height:42px}
-#title .save-info{font-size:14px;margin:0;color:#dfdfce}#title .save-detail{font-size:13px;line-height:1.7;margin:0;color:#bdcdc9}
-#title button:focus-visible{outline:3px solid #ffdc87}
-@media(max-height:520px) and (min-width:650px){#title .actions{left:auto;right:4vw;transform:none;bottom:10%;width:43vw;max-height:85dvh;padding:14px;gap:7px}#title .lock{max-width:43vw}#title .go,#title .together{min-height:44px;padding:8px;font-size:16px}}
-`; document.head.appendChild(style);
+  const style = document.createElement('style'); style.textContent=CSS; document.head.appendChild(style);
   const el = document.createElement('div'); el.id = 'title';
-  el.innerHTML = '<div class="lock"><h1 class="t">무무 행성</h1><div class="rule"></div><p class="s1">작은 별을 걸어서</p><p class="s2">사당 여섯 · 수첩 한 권</p></div>'
+  const wordmark='<div class="wordmark"><img class="rose" src="assets/ui/navigation-rose.webp" width="160" height="160" alt=""><h1 class="t">무무 행성</h1></div>';
+  el.innerHTML = '<div class="menu"><div class="lock">'+wordmark+'<div class="rule"></div><p class="s1">작은 별을 걸어서</p><p class="s2">사당 여섯 · 수첩 한 권</p></div>'
     + '<div class="actions"><p class="save-info"></p><button class="go" type="button">탐사 시작</button><button class="together" type="button">같이 하기 · 최대 3명</button><button class="secondary new" type="button" hidden>새 탐사 시작</button><p class="save-detail">이 브라우저에 자동 저장된다.</p><div class="confirm-row" hidden><button class="secondary cancel" type="button">이어갈 기록 유지</button><button class="secondary confirm" type="button">새로 시작</button></div></div>'
-    + '<div class="by">made by <a href="'+SITE+'" target="_blank" rel="noopener">mumuclass.kr</a></div>';
+    + '<div class="by">made by <a href="'+SITE+'" target="_blank" rel="noopener">mumuclass.kr</a></div></div>';
   document.body.appendChild(el);
   let live = false, going = false, ending = false, confirming = false;
   const go = el.querySelector('.go'), info = el.querySelector('.save-info');
@@ -154,7 +139,7 @@ export function buildTitle(onStart, { save = null, saveStatus = 'empty', onNew =
   });
   const endCard = () => {
     ending = true; together.hidden=true; live = false; el.classList.add('on','end'); el.classList.remove('out');
-    el.querySelector('.lock').innerHTML = '<h1 class="t">무무 행성</h1><div class="rule"></div><p class="s1">끝</p><p class="fin">기록은 간직하고, 물음을 건넨다 — 다음 여행자에게.</p>';
+    el.querySelector('.lock').innerHTML = wordmark+'<div class="rule"></div><p class="s1">끝</p><p class="fin">기록은 간직하고, 물음을 건넨다 — 다음 여행자에게.</p>';
     go.textContent = '시작 화면으로'; go.hidden = false; fresh.hidden = confirmRow.hidden = true;
     info.textContent = '여섯 개의 물음이 한 권의 기록이 되었다.';
     detail.textContent = '완성한 기록은 이 브라우저에 남아 있다.';

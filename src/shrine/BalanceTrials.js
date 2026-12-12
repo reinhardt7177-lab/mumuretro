@@ -48,7 +48,7 @@ export class BalanceOrder extends CarryTrial {
   }
   useHomeLayout(layout){this.homeLayout=layout;const ranks=layout===1?this.legacyHomeRanks:this.mixedRanks;this.stock.forEach((b,i)=>b.homeRank=ranks[i]);this.layoutHomes();}
   layoutHomes(){const order=this.stock.slice(0,this.count).map((b,i)=>({i,key:b.homeRank})).sort((a,b)=>a.key-b.key);order.forEach((v,j)=>this.stock[v.i].home.x=(j-(this.count-1)/2)*2);}
-  restart(){super.restart();if(this.legacyHomeRanks){this.useHomeLayout(2);this.sync();this.check();}}
+  restart(){super.restart();this.comparisonSeen=false;if(this.legacyHomeRanks){this.useHomeLayout(2);this.sync();this.check();}}
   select(n){if(this.solved||![3,4,5].includes(n))return false;this.restart();this.count=n;this.layoutHomes();this.stock.forEach((b,i)=>{b.mesh.visible=i<n;});this.pads.forEach((p,i)=>{p.group.visible=i<n;p.mat.color.set(0x56c9c1);this.cells[i].visible=i<n;});this.choices.forEach(c=>c.mat.color.set(c.n===n?0xffdc85:0x36938c));this.sync();return true;}
   choiceNear(p){return this.choices.map(c=>({c,d:Math.hypot(p.x-c.x,p.z-c.z)})).filter(v=>v.d<1.15).sort((a,b)=>a.d-b.d)[0]?.c;}
   interact(p){const c=this.choiceNear(p);return c?this.select(c.n):super.interact(p);}
@@ -65,10 +65,13 @@ export class BalanceOrder extends CarryTrial {
     // Reconcile the current layout as well as the last interaction event.
     // Only selected crates participate; scale pans never count as answer pads.
     this.check();
+    // Guidance remembers the experiment, never the weights or the answer.
+    // This is transient UI state; the existing progress format stays unchanged.
+    if(this.stock.some(b=>b.at===5)&&this.stock.some(b=>b.at===6))this.comparisonSeen=true;
     const l=this.stock.find(b=>b.at===5)?.w||0,r=this.stock.find(b=>b.at===6)?.w||0;const target=Math.sign(l-r)*.18;this.tilt+=(target-this.tilt)*Math.min(1,dt*5);if(this.scaleBeam)this.scaleBeam.rotation.z=this.tilt;this.panGroups.forEach(p=>{if(p)p.rotation.z=-this.tilt;});for(let i=0;i<2;i++)this.cells[i+5].y=.75+(i===0?-1:1)*Math.sin(this.tilt)*1.9;return super.update(dt,actor);}
   state(){return {...super.state(),count:this.count,layout:this.homeLayout};}
   valid(s){return super.valid(s)&&[3,4,5].includes(s.count)&&(s.layout===undefined||[1,2].includes(s.layout))&&s.at.every((a,i)=>i<s.count?(a<s.count||a>=5):a===-1)&&s.solved===s.at.slice(0,s.count).every((a,i)=>a===i);}
-  restore(s){this.solved=false;this.select(s.count);this.useHomeLayout(s.layout??1);super.restore(s);this.pads.forEach(p=>p.mat.color.set(this.solved?0xffd27a:0x56c9c1));}
+  restore(s){this.solved=false;this.select(s.count);this.useHomeLayout(s.layout??1);super.restore(s);this.comparisonSeen=this.stock.some(b=>b.at>=0&&b.at<this.count)||(this.stock.some(b=>b.at===5)&&this.stock.some(b=>b.at===6));this.pads.forEach(p=>p.mat.color.set(this.solved?0xffd27a:0x56c9c1));}
 }
 
 export class TwinBalance extends CarryTrial {
@@ -77,6 +80,13 @@ export class TwinBalance extends CarryTrial {
       p.bars=[];for(let i=0;i<10;i++){const m=glow(0x174047);box(.55,.13,.12,m,p.x+side*1.9,.4+i*.2,p.z-.8,this.root);p.bars.push(m);}label('두 칸',p.x,.6,p.z+1.5,1.2,this.root);
     }this.link=templePart('twin_scale');if(this.link){this.link.position.z=seg.z0+5;this.root.add(this.link);}this.sync();}
   sums(at=this.stock.map(b=>b.at)){return [0,1].map(side=>this.stock.reduce((v,b,i)=>v+(at[i]>=side*2&&at[i]<side*2+2?b.w:0),0));}
+  occupancy(){return [0,1].map(side=>this.stock.filter(b=>b.at>=side*2&&b.at<side*2+2).length);}
+  prompt(p){
+    if(this.solved||this.held!==null||this.near(p))return super.prompt(p);
+    const [left,right]=this.occupancy(),[l,r]=this.sums();
+    const balance=l===r?'두 판이 수평이다':`${l>r?'왼쪽':'오른쪽'} 판이 더 무겁다`;
+    return `왼쪽 ${left}/2 · 오른쪽 ${right}/2 — ${left+right===0?'각 판에 상자 두 개씩 놓기':balance}`;
+  }
   check(){const [l,r]=this.sums();this.solved=this.stock.every(b=>b.at>=0)&&l===r;}
   update(dt,a){const sums=this.sums();this.plates.forEach((p,k)=>{p.bars.forEach((m,i)=>m.color.set(i<sums[k]?(this.solved?0xffd27a:0x77e6d6):0x174047));const offset=(sums[1-k]-sums[k])*.035;p.group.position.y=offset;for(let i=0;i<2;i++)this.cells[k*2+i].y=.3+offset;p.mat.color.set(this.solved?0xffd27a:0x56c9c1);});return super.update(dt,a);}
   valid(s){return super.valid(s)&&s.solved===(s.at.every(a=>a>=0)&&this.sums(s.at)[0]===this.sums(s.at)[1]);}

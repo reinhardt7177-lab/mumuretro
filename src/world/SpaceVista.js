@@ -1,78 +1,110 @@
 import * as THREE from 'three';
 
-// 배경은 한 번 구운 구면 텍스처. 매 프레임 성운 노이즈를 계산하지 않는다.
-function nebulaTexture() {
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
-  const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(1024,512);
-  const hash=(x,y,z)=>{const v=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return v-Math.floor(v);};
-  const noise=(x,y,z)=>{
-    const a=Math.floor(x),b=Math.floor(y),c=Math.floor(z);x-=a;y-=b;z-=c;
-    const u=x*x*(3-2*x),v=y*y*(3-2*y),w=z*z*(3-2*z),mix=(a,b,t)=>a+(b-a)*t;
-    return mix(mix(mix(hash(a,b,c),hash(a+1,b,c),u),mix(hash(a,b+1,c),hash(a+1,b+1,c),u),v),mix(mix(hash(a,b,c+1),hash(a+1,b,c+1),u),mix(hash(a,b+1,c+1),hash(a+1,b+1,c+1),u),v),w);
-  };
-  for(let y=0;y<512;y++)for(let x=0;x<1024;x++){
-    const theta=x/1024*Math.PI*2,phi=y/512*Math.PI;
-    const dx=Math.sin(phi)*Math.cos(theta),dy=Math.cos(phi),dz=Math.sin(phi)*Math.sin(theta);
-    let n=0,amp=.55,f=3;
-    for(let k=0;k<5;k++){n+=noise(dx*f+17,dy*f+31,dz*f+9)*amp;f*=2.03;amp*=.5;}
-    const band=Math.exp(-Math.pow((dy+.32*dx-.17*dz+(n-.5)*.5)/.4,2));
-    const cloud=band*Math.pow(Math.max(0,n-.23)*2,2),dust=1-.65*noise(dx*19+3,dy*19,dz*19);
-    const teal=(Math.sin(theta*2+.8)+1)*.5,i=(y*1024+x)*4;
-    pixels.data[i]=30+cloud*dust*(145-teal*85);
-    pixels.data[i+1]=36+cloud*dust*(65+teal*105);
-    pixels.data[i+2]=60+cloud*dust*190;pixels.data[i+3]=255;
+const textureDirectory = 'assets/textures/starsail/';
+
+export async function loadSpacePaint() {
+  const loader = new THREE.TextureLoader();
+  async function load(file, colour, fallback) {
+    let map;
+    try {
+      map = await loader.loadAsync(textureDirectory + file);
+    } catch {
+      map = new THREE.DataTexture(new Uint8Array([...fallback, 255]), 1, 1);
+      map.needsUpdate = true;
+    }
+    if (colour) map.colorSpace = THREE.SRGBColorSpace;
+    map.wrapS = THREE.RepeatWrapping;
+    return map;
   }
-  ctx.putImageData(pixels,0,0);
-  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-  texture.wrapS=THREE.RepeatWrapping;return texture;
+  const [sky, land, cloud] = await Promise.all([
+    load('pilgrim-nebula.jpg', true, [15, 24, 42]),
+    load('mumu-orbit.jpg', true, [51, 118, 132]),
+    load('mumu-clouds.jpg', false, [0, 0, 0]),
+  ]);
+  return { sky, land, cloud };
 }
 
-const noiseGLSL=`
-float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
- mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fbm(vec3 p){float n=0.,a=.5;for(int i=0;i<5;i++){n+=noise(p)*a;p=p*2.03+vec3(7.1,3.7,1.9);a*=.5;}return n;}
-`;
-
-export function buildSpaceVista(scene) {
-  const background=nebulaTexture();background.mapping=THREE.EquirectangularReflectionMapping;scene.background=background;
-  const sky=new THREE.Object3D();sky.name='별바다 — 청록과 보랏빛 성운';sky.userData.sky=true;scene.add(sky);
-  const positions=[],colors=[],color=new THREE.Color();
-  for(let i=0;i<2600;i++){
-    const a=i*2.399963,y=1-2*(i+.5)/2600,r=Math.sqrt(1-y*y);
-    positions.push(Math.cos(a)*r*145,y*145,Math.sin(a)*r*145);
-    color.set(i%7===0?0xffd5a1:i%3===0?0x9acfff:0xe5e9ff).multiplyScalar(.35+(i%11)/15);colors.push(color.r,color.g,color.b);
+function starField() {
+  const geometry = new THREE.BufferGeometry(), positions = [], colours = [], sizes = [];
+  let seed = 48021;
+  const next = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const tints = [0xb6cddd, 0xd4d7cf, 0xffdab0, 0xa7bebf];
+  const colour = new THREE.Color();
+  for (let i = 0; i < 2700; i++) {
+    const a = next() * Math.PI * 2, h = 2 * next() - 1, r = Math.sqrt(1 - h * h);
+    const prominence = Math.pow(next(), 5);
+    positions.push(145 * r * Math.cos(a), 145 * h, 145 * r * Math.sin(a));
+    colour.setHex(tints[Math.floor(next() * tints.length)]).multiplyScalar(.25 + prominence * 1.05);
+    colours.push(colour.r, colour.g, colour.b);
+    sizes.push(1.65 + 3.15 * prominence);
   }
-  const dot=document.createElement('canvas');dot.width=dot.height=32;const ctx=dot.getContext('2d');
-  const glow=ctx.createRadialGradient(16,16,0,16,16,16);glow.addColorStop(0,'white');glow.addColorStop(.12,'rgba(255,255,255,.95)');glow.addColorStop(.35,'rgba(180,215,255,.25)');glow.addColorStop(1,'rgba(180,215,255,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,32,32);
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  const stars=new THREE.Points(geo,new THREE.PointsMaterial({map:new THREE.CanvasTexture(dot),vertexColors:true,size:1.1,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));stars.userData.sky=true;scene.add(stars);
-  const material=new THREE.ShaderMaterial({uniforms:{cloudTurn:{value:0}},vertexShader:`varying vec3 p;varying vec3 world;void main(){p=position;world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
-    fragmentShader:`varying vec3 p;varying vec3 world;uniform float cloudTurn;${noiseGLSL}
-void main(){vec3 n=normalize(p),sun=normalize(vec3(-.7,.65,.8)),view=normalize(cameraPosition-world);
- float land=fbm(n*3.8+vec3(5.,1.,8.));float coast=smoothstep(.49,.525,land);
- vec3 ocean=mix(vec3(.012,.065,.16),vec3(.035,.32,.39),smoothstep(.35,.51,land));
- vec3 ground=mix(vec3(.08,.23,.14),vec3(.38,.43,.19),smoothstep(.52,.7,land));
- ground=mix(ground,vec3(.74,.81,.78),smoothstep(.76,.91,abs(n.y)+land*.14));
- vec3 base=mix(ocean,ground,coast);
- float c=cos(cloudTurn),s=sin(cloudTurn);vec3 cn=vec3(c*n.x+s*n.z,n.y,-s*n.x+c*n.z);
- float cloud=smoothstep(.51,.69,fbm(cn*6.+vec3(12.,4.,1.))+.045*sin(cn.y*32.+cn.x*8.));
- base=mix(base,vec3(.85,.92,1.),cloud*.86);
- float light=smoothstep(-.18,.85,dot(n,sun));vec3 rgb=base*(.11+light*1.3);
- float spec=pow(max(0.,dot(reflect(-sun,n),view)),38.)*(1.-coast)*(1.-cloud);
- rgb+=vec3(.55,.77,.85)*spec*.4;
- float rim=pow(1.-max(0.,dot(n,view)),3.);rgb+=vec3(.06,.32,.58)*rim*(.3+light*.7);
- gl_FragColor=vec4(rgb,1.);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
-}`});
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  geometry.setAttribute('size', new THREE.Float32BufferAttribute(sizes, 1));
+  const material = new THREE.ShaderMaterial({
+    vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float size; varying vec3 tint;
+      void main(){tint=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size;}`,
+    fragmentShader: `varying vec3 tint;void main(){
+      float d=2.*length(gl_PointCoord-.5);
+      float alpha=exp(-6.2*d*d)*(1.-smoothstep(.70,1.,d));
+      gl_FragColor=vec4(tint,alpha);
+      #include <colorspace_fragment>
+    }`,
+  });
+  material.userData.outlineParameters = {visible:false};
+  const stars = new THREE.Points(geometry, material);
+  stars.name = '별바다의 별빛';stars.userData.sky = true;
+  return stars;
+}
+
+export function buildSpaceVista(scene, paint) {
+  paint.sky.mapping = THREE.EquirectangularReflectionMapping;
+  scene.background = paint.sky;
+  const sky = starField();
+  scene.add(sky);
+  const material = new THREE.ShaderMaterial({
+    uniforms: { landMap:{value:paint.land}, cloudMap:{value:paint.cloud}, cloudTurn:{value:0} },
+    vertexShader: `
+      varying vec2 orbitUV; varying vec3 surface; varying vec3 world;
+      void main() {
+        orbitUV=uv;surface=normalize(position);
+        world=(modelMatrix*vec4(position,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 orbitUV; varying vec3 surface; varying vec3 world;
+      uniform sampler2D landMap,cloudMap;uniform float cloudTurn;
+      void main() {
+        vec3 n=normalize(surface),sun=normalize(vec3(-.90,.45,.52)),view=normalize(cameraPosition-world);
+        float lit=dot(n,sun),day=smoothstep(-.13,.82,lit);
+        vec2 uv=vec2(orbitUV.x+.09,orbitUV.y);
+        vec3 land=texture2D(landMap,uv).rgb;
+        vec2 flow=uv+vec2(cloudTurn,0.);
+        float cloud=texture2D(cloudMap,flow).r;
+        float shadow=texture2D(cloudMap,flow+vec2(.0025,.0015)).r;
+        vec3 ground=land*(1.-.29*shadow);
+        float edgeLight=pow(1.-max(0.,dot(n,view)),3.8);
+        vec3 albedo=mix(ground,vec3(.78,.83,.79),cloud*.91);
+        vec3 rgb=albedo*(.10+.98*day)+vec3(.008,.014,.027)*(1.-day);
+        float sea=smoothstep(.0,.11,land.b-land.r)*(1.-cloud);
+        rgb+=vec3(.52,.55,.43)*pow(max(0.,dot(reflect(-sun,n),view)),45.)*sea*.38;
+        rgb+=vec3(.16,.40,.46)*edgeLight*(.14+.86*day);
+        gl_FragColor=vec4(rgb,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
   material.userData.outlineParameters={visible:false};
-  const planet=new THREE.Mesh(new THREE.SphereGeometry(9,64,40),material);planet.position.set(-27,1,-65);planet.userData.sky=true;planet.name='무무 행성 — 바다·대륙·구름';scene.add(planet);
-  const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(9.35,48,32),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.BackSide,
-    vertexShader:`varying vec3 n;varying vec3 v;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
-    fragmentShader:`varying vec3 n;varying vec3 v;void main(){float rim=pow(max(0.,1.-abs(dot(normalize(n),normalize(v)))),3.);gl_FragColor=vec4(.12,.48,1.,rim*.48);}`}));
+  const planet=new THREE.Mesh(new THREE.SphereGeometry(9,64,40),material);
+  planet.position.set(-27,1,-65);planet.userData.sky=true;planet.name='무무 행성 — 바다·대륙·구름';
+  scene.add(planet);
+  const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(9.16,48,32),new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.BackSide,
+    vertexShader:`varying vec3 n,v;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-mv.xyz;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`varying vec3 n,v;void main(){float rim=pow(1.-abs(dot(normalize(n),normalize(v))),4.);gl_FragColor=vec4(.19,.54,.67,rim*.41);}`,
+  }));
   atmosphere.material.userData.outlineParameters={visible:false};
   atmosphere.position.copy(planet.position);atmosphere.userData.sky=true;scene.add(atmosphere);
-  return {sky,planet,update(dt){material.uniforms.cloudTurn.value+=dt*.003;}};
+  return {sky,planet,update(dt){material.uniforms.cloudTurn.value=(material.uniforms.cloudTurn.value+dt*.00031)%1;}};
 }

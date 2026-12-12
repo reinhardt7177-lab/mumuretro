@@ -9,6 +9,7 @@ import { sfx } from '../core/Audio.js';
 import { buildWaterCuff } from '../render/WaterBraceletFx.js';
 import { registerWaterCourts } from './WaterCourts.js';
 import { registerWaterDevices } from './WaterDevices.js';
+import { registerWaterParcelArt } from './WaterParcelArt.js';
 
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const inside=(p,r,pad=0)=>p.x>=r.x0-pad&&p.x<=r.x1+pad&&p.z>=r.z0-pad&&p.z<=r.z1+pad;
@@ -305,5 +306,5 @@ export function buildWaterAdventure(spec,seed){
   };
   // Keep the web save/return-hub contract; none of the former WaterCourt geometry is built.
   api.court={update(){},restart(){},prompt(p){return prize.taken&&p.distanceTo(final.altar)<2?'E — 입구로 돌아가기':null;}};
-  attachWaterAdventureProgress(api);return registerWaterDevices(registerWaterCourts(api));
+  attachWaterAdventureProgress(api);return registerWaterParcelArt(registerWaterDevices(registerWaterCourts(api)));
 }

@@ -1,0 +1,22 @@
+name: App CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check game, saves and release files
+        run: |
+          node --experimental-vm-modules tools/check-source.cjs
+          node tools/check-save.mjs
+          node tools/check-audio.cjs
+          node --experimental-vm-modules tools/check-state.cjs
+          node --experimental-vm-modules tools/check-twin-guidance-unit.cjs
+          node tools/check-web-rebuild.cjs
+          node tools/build-web.cjs
+          node tools/check-web-release.cjs

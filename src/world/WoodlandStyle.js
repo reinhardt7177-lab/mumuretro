@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { landmarkSpec } from './LandmarkAssets.js';
+import { whenWoodlandTexturesReady } from './FieldworkAssets.js';
 const foliageFocus={value:new THREE.Vector3()},foliageFocusEnabled={value:0};
 export function setFoliageFocus(player){if(!player){foliageFocusEnabled.value=0;return;}player.getFootPosition(foliageFocus.value).addScaledVector(player.up,.9);foliageFocusEnabled.value=1;}
 
@@ -50,8 +51,15 @@ export function injectFoliageFade(material){
 export function woodlandMaterials(trunk,canopy,time){
   if(!trunk||!canopy)return null;
   const bark=new THREE.MeshStandardMaterial({color:0xffffff,map:trunk.material.map,roughness:.96,vertexColors:true});
+  const paintedBark=shader=>{
+    // The mapped specimen now contains the full brown bark pigment; mixing
+    // back a small instance hue preserves regional variation without a second
+    // deep-brown reduction of the same surface.
+    shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',
+      '#include <color_vertex>\nvColor.rgb=color.rgb*mix(vec3(1.),instanceColor,.21);');
+  };
   const leaves=new THREE.MeshLambertMaterial({color:0xffffff,map:canopy.material.map,alphaTest:canopy.material.alphaTest||.45,side:THREE.DoubleSide,vertexColors:true});
-  const depth=new THREE.MeshDepthMaterial({map:canopy.material.map,alphaTest:leaves.alphaTest,side:THREE.DoubleSide,depthPacking:THREE.RGBADepthPacking});
+  const depth=new THREE.MeshDepthMaterial({map:leaves.map,alphaTest:leaves.alphaTest,side:THREE.DoubleSide,depthPacking:THREE.RGBADepthPacking});
   injectWoodlandWind(leaves,time);injectFoliageFade(leaves);injectWoodlandWind(depth,time);
   for(const m of[bark,leaves])m.userData.outlineParameters={visible:false};
   // Leaf-only low-energy sky scattering. It remains albedo/map/instance tinted,
@@ -60,6 +68,8 @@ export function woodlandMaterials(trunk,canopy,time){
   const beforeScatter=leaves.onBeforeCompile;
   leaves.onBeforeCompile=shader=>{
     beforeScatter(shader);
+    shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',
+      '#include <color_vertex>\nvColor.rgb=color.rgb*mix(instanceColor,vec3(.33,.46,.225),.22);');
     shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
       float mumuAlbedoLuma=max(.001,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
       float mumuIrradiance=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(.2126,.7152,.0722))/mumuAlbedoLuma;
@@ -68,5 +78,13 @@ export function woodlandMaterials(trunk,canopy,time){
     `);
   };
   leaves.userData.mumuLeafScatter={gain:.40,shadeFade:[.18,.85],emissive:false};
+  whenWoodlandTexturesReady(texture => {
+    bark.map=texture;
+    bark.onBeforeCompile=paintedBark;
+    bark.needsUpdate=true;
+  }, texture => {
+    leaves.map=depth.map=texture;
+    leaves.needsUpdate=depth.needsUpdate=true;
+  });
   return{bark,leaves,depth};
 }

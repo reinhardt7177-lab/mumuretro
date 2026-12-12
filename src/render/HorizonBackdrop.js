@@ -7,7 +7,7 @@ let loading;
 export function loadHorizonAssets(){
   return loading??=(async()=>{
     try{
-      const [response,gltf]=await Promise.all([fetch('assets/models/adventure/world-horizon-v03.json'),new GLTFLoader().loadAsync('assets/models/adventure/world-horizon-v03.glb')]);
+      const [response,gltf]=await Promise.all([fetch('assets/models/adventure/mumu-escarpments.json'),new GLTFLoader().loadAsync('assets/models/adventure/mumu-escarpments.glb')]);
       if(!response.ok)throw Error('HTTP '+response.status);const contract=await response.json();
       if(contract.version!==1||contract.planetRadius!==68||contract.localBottom!==0||contract.walkable!==false||contract.meshes?.length!==3||contract.fadeHeight?.length!==2||!contract.fadeHeight.every(Number.isFinite)||contract.fadeHeight[1]<=contract.fadeHeight[0]||!Number.isFinite(contract.anchorBelowGround)||!Number.isFinite(contract.runtimeScale)||contract.runtimeScale<=0||contract.runtimeScale>1)throw Error('Invalid distant landscape contract');
       gltf.scene.updateMatrixWorld(true);const meshes=[];
@@ -29,7 +29,7 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`;
 const FRAG=`
-uniform vec3 uAir,uCliff,uSun,uUp;
+uniform vec3 uAir,uSun,uUp;
 uniform vec2 uFade;
 uniform float uHaze,uShade;
 varying vec3 vHorizonLocal,vHorizonNormal,vHorizonTone;
@@ -37,7 +37,7 @@ void main(){
   float altitude=smoothstep(uFade.x,uFade.y,vHorizonLocal.y);
   float light=max(0.,dot(normalize(vHorizonNormal),uSun));
   float top=max(0.,dot(normalize(vHorizonNormal),uUp));
-  vec3 cliff=uCliff*(.60+.24*top+light*uShade*1.65)*vHorizonTone;
+  vec3 cliff=vHorizonTone*(vec3(.72,.79,.86)+.13*top+vec3(1.,.88,.72)*light*uShade*2.);
   float haze=clamp(uHaze+(1.-smoothstep(5.,42.,vHorizonLocal.y))*.22,0.,.98);
   gl_FragColor=vec4(mix(cliff,uAir,haze),altitude);
 }`;
@@ -45,7 +45,7 @@ export function buildHorizonBackdrop(){
   if(!horizonAssets.loaded)return null;
   const group=new THREE.Group();group.name='authored-world-horizon';group.userData.decorativeBackdrop=true;group.scale.setScalar(horizonAssets.contract.runtimeScale);
   const meshes=horizonAssets.meshes.map((part,i)=>{
-    const material=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,vertexColors:true,transparent:true,depthWrite:false,depthTest:true,side:THREE.FrontSide,uniforms:{uAir:{value:new THREE.Color(SKY.horizon)},uCliff:{value:new THREE.Color(HORIZON.layers[i])},uSun:{value:new THREE.Vector3(0,1,0)},uUp:{value:new THREE.Vector3(0,1,0)},uFade:{value:new THREE.Vector2(...horizonAssets.contract.fadeHeight)},uHaze:{value:part.haze},uShade:{value:HORIZON.shade}}});
+    const material=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,vertexColors:true,transparent:true,depthWrite:false,depthTest:true,side:THREE.FrontSide,uniforms:{uAir:{value:new THREE.Color(SKY.horizon)},uSun:{value:new THREE.Vector3(0,1,0)},uUp:{value:new THREE.Vector3(0,1,0)},uFade:{value:new THREE.Vector2(...horizonAssets.contract.fadeHeight)},uHaze:{value:part.haze},uShade:{value:HORIZON.shade}}});
     material.userData.outlineParameters={visible:false};
     const mesh=new THREE.Mesh(part.geometry,material);mesh.name=part.name;mesh.renderOrder=-96+i;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;mesh.userData.cameraOccluder=false;mesh.userData.decorativeBackdrop=true;group.add(mesh);return mesh;
   });

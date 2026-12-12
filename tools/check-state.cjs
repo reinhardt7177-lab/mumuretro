@@ -11,9 +11,11 @@ global.document = { createElement(type) {
   const calls = { draws: 0, clears: 0 };
   const ctx = new Proxy({
     createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
+    createRadialGradient() { return { addColorStop() {} }; },
+    translate(x,y) { calls.lastTranslation=[x,y]; }, rotate(angle) { calls.lastRotation=angle; },
     drawImage() { calls.draws++; }, clearRect() { calls.clears++; },
   }, { get(target, key) { return target[key] || (() => {}); } });
-  const canvas = { getContext: () => ctx, calls };
+  const canvas = { getContext: () => ctx, setAttribute(key,value) { this[key]=value; }, calls };
   canvases.push(canvas);
   return canvas;
 } };
@@ -23,11 +25,14 @@ async function moduleAt(file) {
   if (modules.has(file)) return modules.get(file);
   let source = fs.readFileSync(file, 'utf8');
   if (process.argv.includes('--break-map-restore') && file.endsWith('MapPage.js'))
-    source = source.replace('lctx.drawImage(base, x, y, CELL_W, CELL_H, x, y, CELL_W, CELL_H);', '/* mutation: do not rebuild the lit map */');
+    source = source.replace('lctx.drawImage(base, x, y, cellWidth, cellHeight, x, y, cellWidth, cellHeight);', '/* mutation: do not rebuild the lit map */');
   const m = new vm.SourceTextModule(source, { identifier: file });
   modules.set(file, m);
-  await m.link((specifier, owner) => moduleAt(specifier === 'three'
-    ? path.join(root, 'vendor/three/build/three.module.js') : path.resolve(path.dirname(owner.identifier), specifier)));
+  await m.link((specifier, owner) => {
+    if (specifier === 'three') return moduleAt(path.join(root,'vendor/three/build/three.module.js'));
+    if (specifier.startsWith('three/addons/')) return moduleAt(path.join(root,'vendor/three/examples/jsm',specifier.slice(13)));
+    return moduleAt(path.resolve(path.dirname(owner.identifier), specifier));
+  });
   return m;
 }
 async function use(file) { const m = await moduleAt(path.join(root, file)); if (m.status !== 'evaluated') await m.evaluate(); return m.namespace; }
@@ -49,6 +54,9 @@ const equalState = (a, b) => assert.deepEqual(copy(a.exportState()), copy(b.expo
   assert.equal(b.importState({ version: 1, dials: [NaN, 5, 8] }), false); equalState(a, b);
   const planet = { R: 68, heightAt: () => 0, slopeDegAt: () => 0,
     surfaceAt(dir) { return dir.clone().multiplyScalar(68); },
+    groundHeightAt() { return 0; },
+    groundSurfaceAt(dir, out = new THREE.Vector3()) { return out.copy(dir).normalize().multiplyScalar(this.R); },
+    colorAt(dir, height, slope, out) { return out.setRGB(.22, .32, .15); },
     frameAt(pos) { return { position: pos.clone(), quaternion: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), pos.clone().normalize()) }; },
   };
   const carpet = { liftAt: () => 0 };
@@ -110,10 +118,35 @@ const equalState = (a, b) => assert.deepEqual(copy(a.exportState()), copy(b.expo
   assert.equal(mb.importState({ version: 1, seen: [1] }), false); equalState(ma, mb);
   const wrongSeen = copy(ma.exportState()); wrongSeen.seen[0] = 2;
   assert.equal(mb.importState(wrongSeen), false); equalState(ma, mb);
+  const savedMap=mb.exportState();
+  mb.setNearby(false);
+  assert.match(mb.canvas['aria-label'],/행성 전체 지도/);
+  assert.deepEqual(mb.exportState(),savedMap,'changing map scale must preserve discoveries');
+  player.position.set(68,0,0);player.heading.set(0,0,1);mb.draw();
+  const primeX=mb.canvas.calls.lastTranslation[0];
+  assert.equal(primeX,400);
+  assert.ok(Math.abs(mb.canvas.calls.lastRotation-Math.PI/2)<1e-8,'east faces right');
+  player.position.set(0,0,68);mb.draw();
+  assert.ok(mb.canvas.calls.lastTranslation[0]>primeX,'east longitude appears right of the prime meridian');
+  assert.match(mb.canvas['aria-label'],/동경 90도/);
+  const south=new THREE.Vector3(0,-1,0);
+  mb.reveal(south);
+  assert.ok(mb.isSeenDir(south),'the last latitude row includes the south pole');
+  mb.reveal(new THREE.Vector3(.0001,0,-1).normalize());
+  assert.ok(mb.isSeenDir(new THREE.Vector3(-.0001,0,-1).normalize()),'the chart crosses the longitude seam');
+  const malformed={image:{width:800,height:400},chart:{projection:'equirectangular',radius:68,samples:'damaged'}};
+  const fallback=buildMapPage({...planet,meshGroundActive:true},player,{shrines:[]},[],()=>null,null,malformed);
+  assert.equal(fallback.artwork,'analytic');
+  const discovered=fallback.exportState();
+  const samples=[{lat:0,lon:0,height:0},{lat:18,lon:37,height:0},{lat:-26,lon:52,height:0},{lat:77,lon:1,height:0}];
+  assert.ok(fallback.installPlate({image:{width:1600,height:800},chart:{projection:'equirectangular',radius:68,samples}}));
+  assert.equal(fallback.artwork,'survey-relief');
+  assert.deepEqual(fallback.exportState(),discovered,'late terrain plate keeps the exploration mask');
   const result = { pass: true, modules: ['Lab', 'Forage', 'Kitchen', 'MapPage'],
     checks: ['lab real interaction and portal visuals', 'reseeded harvested site restore', 'bait is not charged twice',
       'approaching and caught trap visuals', 'invalid inventory rejected', 'kitchen plates and made recipes',
-      'map 20000-cell roundtrip and canvas reconstruction', 'invalid map remains unchanged'], map: ma.stats() };
+      'map 20000-cell roundtrip and canvas reconstruction', 'invalid map remains unchanged',
+      'map view scale, meridian, south pole and damaged survey fallback'], map: ma.stats() };
   fs.mkdirSync(path.join(root, 'tmp'), { recursive: true });
   fs.writeFileSync(path.join(root, 'tmp/state-roundtrip.json'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));

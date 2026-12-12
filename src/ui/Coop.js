@@ -6,16 +6,30 @@ export function attachCoop(settings,getState,hooks={}){
  settings.appendSection(root);const [create,join,leave,temple]=root.querySelectorAll('button'),code=root.querySelector('input'),status=root.querySelector('[role=status]');
  const configured=document.querySelector('meta[name="mumu-coop-endpoint"]')?.content.trim();
  let endpoint=null;try{const u=new URL(configured||'/api/coop',location.href);if(['http:','https:'].includes(u.protocol)&&!(location.protocol==='https:'&&u.protocol==='http:'))endpoint=u.href.replace(/\/$/,'');}catch{}
- let session=null,busy=false,polling=false,binding=null,latest=null,sending=false;const markers=new Map();
+ let session=null,busy=false,polling=false,binding=null,latest=null;const markers=new Map();
  const clear=()=>{for(const m of markers.values()){m.removeFromParent();m.geometry.dispose();m.material.dispose();}markers.clear();};
  const request=async(route,body)=>{const r=await fetch(endpoint+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(5000)});if(!r.headers.get('content-type')?.includes('application/json'))throw Error('unavailable');const data=await r.json();if(!r.ok)throw Error(data.error);return data;};
  const showError=e=>{const text=({full:'이미 3명이 있는 방이다',missing:'초대 코드를 확인하자',expired:'연결이 만료됐다. 다시 참여하자',unavailable:'이 주소에 공동 실험 서버가 연결되어 있지 않다'}[e.message]||'협동 서버에 연결하지 못했다');if(status.textContent!==text)hooks.notice?.(text);status.textContent=text;};
  const enter=async route=>{if(busy||session)return;if(!endpoint){status.textContent='함께하기 서버 주소를 확인하자';return;}busy=true;try{session=await request(route,{code:code.value.trim().toUpperCase()});code.value=session.code;status.textContent=`초대 코드 ${session.code} · 접속됨`;}catch(e){showError(e)}finally{busy=false;}};
- temple.onclick=()=>{if(!session||!latest||binding)return;const r=hooks.enter?.();if(!r)return;binding=bindCoopBalance(r,session.id,async command=>{if(sending)return;sending=true;try{const result=await request('/balance',{...session,command});binding?.apply(result.balance);}catch(e){showError(e)}finally{sending=false;}});binding.apply(latest);settings.setOpen(false);};
+ temple.onclick=()=>{
+  if(!session||!latest||binding)return;
+  const room=hooks.enter?.();if(!room)return;
+  const current=session;
+  let sending=false;
+  const active=bindCoopBalance(room,current.id,async command=>{
+   if(sending)return;
+   sending=true;
+   try{
+    const result=await request('/balance',{...current,command});
+    if(binding===active)active.apply(result.balance);
+   }catch(e){if(binding===active)showError(e);}finally{sending=false;}
+  });
+  binding=active;active.apply(latest);settings.setOpen(false);
+ };
  const stopBinding=()=>{binding?.dispose();binding=null;hooks.exit?.();};
  create.onclick=()=>enter('/create');join.onclick=()=>enter('/join');leave.onclick=async()=>{const old=session;stopBinding();session=null;latest=null;clear();status.textContent='방에서 나왔다';if(old)try{await request('/leave',old)}catch{}};
- setInterval(async()=>{if(!session||polling)return;polling=true;const current=session;try{const state=getState();const pose=['lab','planet','balance'].includes(state.mode)?{scene:state.mode,position:state.position.toArray()}:null;const data=await request('/state',{...current,pose});if(session!==current)return;latest=data.balance;if(binding&&!getState().cooperative){binding.dispose();binding=null;for(const [stage,s] of latest.stages.entries()){const box=s.owners.indexOf(current.id);if(box>=0)await request('/balance',{...current,command:{stage,type:'drop',box}});}}binding?.apply(latest);status.textContent=`초대 코드 ${current.code} · ${data.players.length}/3명`;
- const ids=new Set();for(const p of data.players){if(p.id===current.id)continue;ids.add(p.id);let m=markers.get(p.id);if(!m){m=new THREE.Mesh(new THREE.OctahedronGeometry(.35),new THREE.MeshBasicMaterial({color:0x77ffe0}));markers.set(p.id,m);}m.visible=!!pose&&p.pose?.scene===pose.scene;if(m.visible){state.scene.add(m);m.position.fromArray(p.pose.position);if(state.mode==='planet')m.position.multiplyScalar(1.012);else m.position.y+=1.8;}}
+ setInterval(async()=>{if(!session||polling)return;polling=true;const current=session;try{const state=getState();const pose=['lab','planet','balance'].includes(state.mode)?{scene:state.mode,position:state.position.toArray()}:null;const data=await request('/state',{...current,pose});if(session!==current)return;latest=data.balance;if(binding&&!getState().cooperative){binding.dispose();binding=null;for(const [stage,s] of latest.stages.entries()){const box=s.owners.indexOf(current.id);if(box>=0)await request('/balance',{...current,command:{stage,type:'drop',box}});}if(session!==current)return;}binding?.apply(latest);status.textContent=`초대 코드 ${current.code} · ${data.players.length}/3명`;
+ const view=getState(),ids=new Set();for(const p of data.players){if(p.id===current.id)continue;ids.add(p.id);let m=markers.get(p.id);if(!m){m=new THREE.Mesh(new THREE.OctahedronGeometry(.35),new THREE.MeshBasicMaterial({color:0x77ffe0}));markers.set(p.id,m);}m.visible=p.pose?.scene===view.mode;if(m.visible){view.scene.add(m);m.position.fromArray(p.pose.position);if(view.mode==='planet')m.position.multiplyScalar(1.012);else m.position.y+=1.8;}}
  for(const [id,m]of markers)if(!ids.has(id)){m.removeFromParent();m.geometry.dispose();m.material.dispose();markers.delete(id);}
- }catch(e){clear();showError(e);if(e.message==='expired'){stopBinding();session=null;}}finally{polling=false;}},150);
+ }catch(e){if(session===current){clear();showError(e);if(e.message==='expired'){stopBinding();session=null;latest=null;}}}finally{polling=false;}},150);
 }

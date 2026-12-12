@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MEADOW,PATH,GROUND} from '../data/lighting.js';
 import {terrainColor} from '../sphere/Planet.js';
 import {MEADOW_LAYERS,plantPatchAt,fieldCoverAt} from './MeadowLayers.js';
+import { fieldSurfaceShader } from './FieldSurface.js';
 
 export const meadowAssets={clusters:[],texture:null,metadata:null,modelLoaded:false,surfaceLoaded:false};
 let loading;
@@ -69,6 +70,7 @@ export function applyMeadowField(meshes,planet,first,world){
     const material=mesh.material,previous=material.onBeforeCompile;
     material.onBeforeCompile=shader=>{
       previous?.(shader);shader.uniforms.uMeadowField={value:meadowAssets.texture};
+      const detail=fieldSurfaceShader(shader);
       const rockDeclaration=shader.vertexShader.includes('attribute float aExposedRock;')?'':'attribute float aExposedRock;';
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\n'+rockDeclaration+'\nattribute vec3 meadowUV; varying vec3 vMeadowUV; varying vec3 vMeadowPosition; varying float vMeadowRock;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMeadowUV=meadowUV;vMeadowPosition=position;vMeadowRock=aExposedRock;');
       // The ground stays rigid; wind belongs to the actual authored leaves.
@@ -76,16 +78,18 @@ export function applyMeadowField(meshes,planet,first,world){
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMeadowUV; varying vec3 vMeadowPosition; varying float vMeadowRock; uniform sampler2D uMeadowField;').replace('#include <color_fragment>',`#include <color_fragment>
         vec2 fieldUV=vMeadowUV.xy;
         if(vMeadowUV.z>.5){vec3 d=normalize(vMeadowPosition);fieldUV=vec2(atan(d.z,d.x)*.15915494309189535+.5,asin(clamp(d.y,-1.,1.))*.3183098861837907+.5);}
-        vec3 mumuFieldColour=texture2D(uMeadowField,fieldUV).rgb;
+        vec4 fieldSample=texture2D(uMeadowField,fieldUV);
+        vec3 mumuFieldColour=fieldSample.rgb;
         // The image's finite-difference slope cannot represent narrow rock walls.
         // Retain the actual triangle-slope limestone colour on those faces.
         #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
           diffuseColor.rgb=mix(mumuFieldColour,vColor.rgb,step(.5,vMeadowRock));
         #else
           diffuseColor.rgb=mumuFieldColour;
-        #endif`);
+        #endif
+        ${detail}`);
     };
-    material.customProgramCacheKey=()=> 'mumu-meadow-field-v02-triangle-rock-'+index;material.needsUpdate=true;material.userData.meadowField=signature;record.materials++;
+    material.customProgramCacheKey=()=> 'mumu-fieldwork-surface-v01-'+index;material.needsUpdate=true;material.userData.meadowField=signature;record.materials++;
   }
   return record;
 }
