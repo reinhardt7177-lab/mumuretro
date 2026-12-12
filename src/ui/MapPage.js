@@ -1,26 +1,9 @@
-// 지도 — **길을 알려주는 것이 아니라 다녀온 것을 기록하는 것.**
-//
-// ★ 처음에 지도를 기각했던 이유는 "화살표가 정답을 알려주기" 때문이었다.
-//   여기 지도는 반대다. 처음엔 온통 검고, 걸어간 자리만 밝아진다.
-//   가 보지 않은 곳은 끝까지 검은 채로 남는다 — 지도가 아이를 이끄는 게 아니라
-//   아이가 지도를 그린다.
-//
-// 그래서 이 화면이 대답하는 것은 "어디로 가야 하나"가 아니라 이 셋이다.
-//   내가 어디까지 갔나 · 사당을 몇 개 깼나 · 아직 검은 데가 어디인가
-//
-// 구현
-//   · 정거원통도법(경도 ↔ 가로, 위도 ↔ 세로). 구를 펴는 가장 단순한 방법이고,
-//     극이 늘어나지만 이 행성은 극에 아무것도 없다.
-//   · 지면 색은 Planet.terrainColor를 그대로 쓴다. 지도용 색을 따로 적으면
-//     지형을 손볼 때마다 어긋나고, 아이 눈에는 "지도가 틀렸다"로 보인다.
-//   · 밝히기는 **칸 단위**다. 부드럽게 번지게 할 수도 있지만, 이 게임은
-//     로우폴리라 각진 편이 오히려 결에 맞는다.
+// 북쪽이 위인 탐사 수첩 지도. 방문한 칸은 기존 저장 형식으로 기록한다.
+// 기본 그림은 행성 지면에서 뜬 Blender 등고선판이고 다른 지형에는 지면색을 그린다.
 import * as THREE from 'three';
-import { SHRINE } from '../data/lighting.js';
 
 const CW = 800, CH = 400;          // 지도 그림 크기(2:1)
 const GX = 200, GY = 100;          // 밝히는 칸 수
-const CELL_W = CW / GX, CELL_H = CH / GY;
 const REVEAL_U = 26;               // 이만큼 안이 밝아진다. 안개가 걷히는 거리와 맞춘다
 const STEP_U = 1.2;                // 이만큼 걸을 때마다 한 번 칠한다
 
@@ -30,15 +13,39 @@ const latLonOf = (d) => ({
 });
 const dirOf = (lat, lon, out) => out.set(
   Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon));
+// The saved exploration grid is cut along +Z. Planet locations are authored
+// from +X, with east toward +Z, so the readable chart uses that longitude.
+const surveyLongitude=dir=>Math.atan2(dir.z,dir.x);
 
-export function buildMapPage(planet, player, shrines, specs, getLanding, getLandmarks) {
+// A Blender relief of the actual terrain. The fallback also supports other planet layouts.
+export async function loadSurveyPlate() {
+  try {
+    const image = new Image();
+    image.src = 'assets/ui/survey-relief.webp';
+    const [_, response] = await Promise.all([image.decode(), fetch('assets/ui/survey-relief.json')]);
+    if (!response.ok || image.width !== 2 * image.height) return null;
+    return {image, chart:await response.json()};
+  } catch {
+    return null;
+  }
+}
+
+function matchesTerrain(plate,planet) {
+  const chart=plate?.chart;
+  if (!plate?.image || chart?.projection !== 'equirectangular' || chart.radius !== planet.R || !planet.meshGroundActive) return false;
+  if (!Array.isArray(chart.samples) || chart.samples.length < 4) return false;
+  const direction = new THREE.Vector3();
+  return chart.samples.every(sample => {
+    if (!sample || ![sample.lat,sample.lon,sample.height].every(Number.isFinite)) return false;
+    const {lat,lon,height}=sample;
+    if (Math.abs(lat)>90) return false;
+    dirOf(lat*Math.PI/180,lon*Math.PI/180,direction);
+    return Math.abs(planet.groundHeightAt(direction)-height)<.08;
+  });
+}
+
+function paintAnalyticTerrain(bctx,planet) {
   const R = planet.R;
-
-  // ── 바탕 그림 — 행성 전체를 한 번만 그려 둔다 ──────────────────────────
-  // 지형은 변하지 않으므로 다시 그릴 일이 없다. 밝힐 때는 여기서 칸을 오려 붙인다.
-  const base = document.createElement('canvas');
-  base.width = CW; base.height = CH;
-  const bctx = base.getContext('2d');
   const img = bctx.createImageData(CW, CH);
   const _d = new THREE.Vector3(), _d1 = new THREE.Vector3(), _d2 = new THREE.Vector3();
   const _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3(), _c = new THREE.Color();
@@ -50,7 +57,7 @@ export function buildMapPage(planet, player, shrines, specs, getLanding, getLand
       dirOf(lat, lon, _d);
       const h = planet.heightAt(_d);
       // 경사 — 접선 두 방향으로 조금 움직여 높이차를 본다
-      _t1.set(-Math.sin(lon), 0, Math.cos(lon));
+      _t1.set(Math.cos(lon), 0, -Math.sin(lon));
       _t2.crossVectors(_d, _t1).normalize();
       _d1.copy(_d).addScaledVector(_t1, EPS).normalize();
       _d2.copy(_d).addScaledVector(_t2, EPS).normalize();
@@ -68,14 +75,41 @@ export function buildMapPage(planet, player, shrines, specs, getLanding, getLand
     }
   }
   bctx.putImageData(img, 0, 0);
+}
+
+export function buildMapPage(planet, player, shrines, specs, getLanding, getLandmarks, plate) {
+  const R = planet.R;
+
+  // ── 바탕 그림 — 행성 전체를 한 번만 그려 둔다 ──────────────────────────
+  // 지형은 변하지 않으므로 다시 그릴 일이 없다. 밝힐 때는 여기서 칸을 오려 붙인다.
+  const base = document.createElement('canvas');
+  let printed = matchesTerrain(plate, planet);
+  base.width = printed ? plate.image.width : CW;
+  base.height = printed ? plate.image.height : CH;
+  let cellWidth=base.width/GX, cellHeight=base.height/GY;
+  const bctx = base.getContext('2d');
+  if (printed) bctx.drawImage(plate.image, 0, 0);
+  else paintAnalyticTerrain(bctx,planet);
+
 
   // ── 밝혀진 곳 ──────────────────────────────────────────────────────────
   const seen = new Uint8Array(GX * GY);
   let seenCount = 0;
   const lit = document.createElement('canvas');
-  lit.width = CW; lit.height = CH;
+  lit.width = base.width; lit.height = base.height;
   const lctx = lit.getContext('2d');
   const lastAt = new THREE.Vector3(1e9, 0, 0);
+
+  function repaintVisited() {
+    seenCount=0;
+    lctx.clearRect(0, 0, lit.width, lit.height);
+    for (let i=0;i<seen.length;i++) {
+      if (!seen[i]) continue;
+      seenCount++;
+      const x=(i%GX)*cellWidth, y=Math.floor(i/GX)*cellHeight;
+      lctx.drawImage(base, x, y, cellWidth, cellHeight, x, y, cellWidth, cellHeight);
+    }
+  }
 
   const reveal = (dir) => {
     const { lat, lon } = latLonOf(dir);
@@ -94,16 +128,15 @@ export function buildMapPage(planet, player, shrines, specs, getLanding, getLand
         const k = iy * GX + wx;
         if (seen[k]) continue;
         seen[k] = 1; seenCount++;
-        lctx.drawImage(base, wx * CELL_W, iy * CELL_H, CELL_W, CELL_H,
-          wx * CELL_W, iy * CELL_H, CELL_W, CELL_H);
+        lctx.drawImage(base, wx * cellWidth, iy * cellHeight, cellWidth, cellHeight,
+          wx * cellWidth, iy * cellHeight, cellWidth, cellHeight);
       }
     }
   };
   const isSeenDir = (dir) => {
     const { lat, lon } = latLonOf(dir);
     const ix = Math.floor((lon / (Math.PI * 2) + 0.5) * GX);
-    const iy = Math.floor((0.5 - lat / Math.PI) * GY);
-    if (iy < 0 || iy >= GY) return false;
+    const iy = THREE.MathUtils.clamp(Math.floor((0.5 - lat / Math.PI) * GY), 0, GY - 1);
     return !!seen[iy * GX + ((ix % GX) + GX) % GX];
   };
 
@@ -116,30 +149,71 @@ export function buildMapPage(planet, player, shrines, specs, getLanding, getLand
   //   여기는 이제 **캔버스와 그리는 법만** 갖는다. 껍데기는 Notebook이 맡는다.
   const view = document.createElement('canvas');
   view.id = 'mp-canvas';
+  view.setAttribute('role', 'img');
   view.width = CW; view.height = CH;
   const vctx = view.getContext('2d');
   let has = false;   // 별에 내려서기 전에는 이 별의 지도가 없다
 
-  const mark = (dir, draw) => {
-    const { lat, lon } = latLonOf(dir);
-    draw((lon / (Math.PI * 2) + 0.5) * CW, (0.5 - lat / Math.PI) * CH);
+  let nearby = true;
+  const project = dir => {
+    const {lat}=latLonOf(dir);
+    return [(surveyLongitude(dir)/(Math.PI*2)+.5)*CW,(.5-lat/Math.PI)*CH];
   };
 
   const draw = () => {
-    vctx.fillStyle = '#05080a';
-    vctx.fillRect(0, 0, CW, CH);
-    vctx.drawImage(lit, 0, 0);
-
-    // 위도·경도 눈금 — 아주 옅게. 검은 데가 얼마나 남았는지 가늠하는 자
-    vctx.strokeStyle = 'rgba(120,150,160,.10)';
-    vctx.lineWidth = 1;
-    for (let i = 1; i < 8; i++) {
-      const x = CW * i / 8;
-      vctx.beginPath(); vctx.moveTo(x, 0); vctx.lineTo(x, CH); vctx.stroke();
-    }
-    for (let i = 1; i < 4; i++) {
-      const y = CH * i / 4;
-      vctx.beginPath(); vctx.moveTo(0, y); vctx.lineTo(CW, y); vctx.stroke();
+    // Map units stay in the original projection. The output follows the available
+    // page area so a touch reader can distinguish the terrain around their feet.
+    // Page turning transforms the paper visually without changing its layout.
+    const frame=view.parentElement;
+    const width=frame?.clientWidth || CW, height=frame?.clientHeight || CH;
+    const density=Math.min(globalThis.devicePixelRatio || 1, 1.5);
+    const pixelsX=Math.round(width*density), pixelsY=Math.round(height*density);
+    if (view.width!==pixelsX || view.height!==pixelsY) { view.width=pixelsX; view.height=pixelsY; }
+    vctx.setTransform(density,0,0,density,0,0);
+    vctx.fillStyle='#152b31';vctx.fillRect(0,0,width,height);
+    const playerDirection=player.position.clone().normalize();
+    const [mx,my]=project(playerDirection);
+    const {lat}=latLonOf(playerDirection);
+    // Survey coordinates use the quest designers' +X prime meridian. The
+    // painted relief and older save masks keep their original chart cut.
+    const lon=surveyLongitude(playerDirection);
+    const degrees=angle=>Math.round(Math.abs(angle)*180/Math.PI);
+    view.setAttribute('aria-label',
+      (nearby?'내 주변 지도':'행성 전체 지도')+' · 북쪽이 위. 현재 '+(lat>=0?'북위 ':'남위 ')+degrees(lat)+'도, '+(lon>=0?'동경 ':'서경 ')+degrees(lon)+'도.');
+    const scale=nearby ? Math.min(width/128,height/125) : Math.min(width/CW,height/CH);
+    const centerX=nearby ? mx : CW/2;
+    const radiusY=Math.min(CH/2,height*.5/scale);
+    const centerY=nearby ? Math.max(radiusY,Math.min(CH-radiusY,my)) : CH/2;
+    const left=centerX-width*.5/scale, top=centerY-height*.5/scale;
+    const mark = (dir,paint) => {
+      const [wx,wy]=project(dir);
+      const dx=THREE.MathUtils.euclideanModulo(wx-centerX+CW/2,CW)-CW/2;
+      const x=width/2+dx*scale, y=(wy-top)*scale;
+      if (x>=-12 && x<=width+12 && y>=-12 && y<=height+12) paint(x,y);
+    };
+    // Repeat longitude at the date line and leave the polar margins empty.
+    const first=nearby ? Math.floor(left/CW) : 0;
+    const last=nearby ? Math.floor((left+width/scale)/CW) : 0;
+    for(let tile=first;tile<=last;tile++) {
+      vctx.save();vctx.translate((tile*CW-left)*scale,-top*scale);vctx.scale(scale,scale);
+      // Rotate the chart cut by a quarter turn and put increasing longitude
+      // to the right. Keep the pixels in the original save grid untouched.
+      const quarter=lit.width/4;
+      vctx.save();
+      vctx.scale(-1,1);
+      vctx.drawImage(lit,0,0,quarter,lit.height,-CW/4,0,CW/4,CH);
+      vctx.drawImage(lit,quarter,0,lit.width-quarter,lit.height,-CW,0,3*CW/4,CH);
+      vctx.restore();
+      vctx.lineWidth=1/scale;vctx.strokeStyle='rgba(164,191,183,.22)';vctx.beginPath();
+      for(let i=1;i<8;i++) { const x=CW*i/8;vctx.moveTo(x,0);vctx.lineTo(x,CH); }
+      for(let i=1;i<4;i++) { const y=CH*i/4;vctx.moveTo(0,y);vctx.lineTo(CW,y); }
+      vctx.stroke();
+      vctx.strokeStyle='rgba(204,202,161,.48)';vctx.beginPath();
+      for(let i=0;i<=48;i++) {
+        const x=i*CW/48,tick=(i%6 ? 3 : 7)/scale;
+        vctx.moveTo(x,0);vctx.lineTo(x,tick);vctx.moveTo(x,CH);vctx.lineTo(x,CH-tick);
+      }
+      vctx.stroke();vctx.restore();
     }
 
     // 사당 — **밝혀진 자리에 있는 것만** 보인다. 안 가 본 사당은 지도에 없다.
@@ -149,10 +223,12 @@ export function buildMapPage(planet, player, shrines, specs, getLanding, getLand
       mark(s.dir, (x, y) => {
         vctx.save();
         vctx.translate(x, y); vctx.rotate(Math.PI / 4);
-        vctx.fillStyle = done ? '#ffd27a' : '#' + (specs[i % specs.length].theme.glow).toString(16).padStart(6, '0');
-        vctx.strokeStyle = 'rgba(0,0,0,.65)'; vctx.lineWidth = 2;
-        vctx.strokeRect(-6, -6, 12, 12);
-        vctx.fillRect(-6, -6, 12, 12);
+        const accent=done ? '#ffdd8a' : '#' + specs[i % specs.length].theme.glow.toString(16).padStart(6,'0');
+        vctx.fillStyle=done ? accent : '#1d3031';
+        vctx.fillRect(-6,-6,12,12);
+        vctx.strokeStyle='#1a2b2b';vctx.lineWidth=4;vctx.strokeRect(-6,-6,12,12);
+        vctx.strokeStyle=accent;vctx.lineWidth=2;vctx.strokeRect(-6,-6,12,12);
+        if (done) { vctx.fillStyle='#52604a';vctx.fillRect(-2,-2,4,4); }
         vctx.restore();
       });
     });
@@ -164,11 +240,9 @@ export function buildMapPage(planet, player, shrines, specs, getLanding, getLand
     if (landing && isSeenDir(landing.dir)) {
       mark(landing.dir, (x, y) => {
         vctx.save();
-        vctx.translate(x, y); vctx.rotate(Math.PI / 4);
-        vctx.fillStyle = '#7fd8ff';
-        vctx.strokeStyle = 'rgba(0,0,0,.65)'; vctx.lineWidth = 2;
-        vctx.strokeRect(-6, -6, 12, 12);
-        vctx.fillRect(-6, -6, 12, 12);
+        vctx.translate(x,y);vctx.beginPath();vctx.arc(0,0,6,0,Math.PI*2);
+        vctx.fillStyle='#1c343f';vctx.fill();vctx.strokeStyle='#91d6f0';vctx.lineWidth=2.5;vctx.stroke();
+        vctx.fillStyle='#d6f2ed';vctx.fillRect(-2,-2,4,4);
         vctx.restore();
       });
     }
@@ -185,11 +259,10 @@ export function buildMapPage(planet, player, shrines, specs, getLanding, getLand
       });
     }
     // 나 — 흰 점과 바라보는 방향
-    const up = player.position.clone().normalize();
+    const up = playerDirection;
     mark(up, (x, y) => {
-      const north = new THREE.Vector3(0, 1, 0);
-      const e = new THREE.Vector3().crossVectors(north, up).normalize();
-      const n = new THREE.Vector3().crossVectors(up, e).normalize();
+      const e = new THREE.Vector3(-Math.sin(lon),0,Math.cos(lon));
+      const n = new THREE.Vector3().crossVectors(e,up).normalize();
       const a = Math.atan2(player.heading.dot(e), player.heading.dot(n));
       vctx.save();
       vctx.translate(x, y); vctx.rotate(a);
@@ -216,20 +289,30 @@ export function buildMapPage(planet, player, shrines, specs, getLanding, getLand
       reveal(up);
     },
     canvas: view,
+    get nearby() { return nearby; },
+    setNearby(value) { nearby=!!value; draw(); },
+    get artwork() { return printed ? 'survey-relief' : 'analytic'; },
+    installPlate(next) {
+      if (printed || !matchesTerrain(next,planet)) return false;
+      base.width=next.image.width;
+      base.height=next.image.height;
+      bctx.drawImage(next.image,0,0);
+      cellWidth=base.width/GX;
+      cellHeight=base.height/GY;
+      lit.width=base.width;
+      lit.height=base.height;
+      printed=true;
+      repaintVisited();
+      if (view.isConnected) draw();
+      return true;
+    },
     draw,
     exportState() { return { version: 1, has, seen: Array.from(seen) }; },
     importState(saved) {
       if (!saved || saved.version !== 1 || !Array.isArray(saved.seen) || saved.seen.length !== seen.length
         || !saved.seen.every((v) => v === 0 || v === 1)) return false;
       seen.set(saved.seen);
-      seenCount = 0;
-      lctx.clearRect(0, 0, CW, CH);
-      for (let i = 0; i < seen.length; i++) {
-        if (!seen[i]) continue;
-        seenCount++;
-        const x = (i % GX) * CELL_W, y = Math.floor(i / GX) * CELL_H;
-        lctx.drawImage(base, x, y, CELL_W, CELL_H, x, y, CELL_W, CELL_H);
-      }
+      repaintVisited();
       has = saved.has === true;
       lastAt.set(1e9, 0, 0);
       draw();

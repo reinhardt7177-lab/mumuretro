@@ -60,14 +60,23 @@ const SHELF_X = 5.25, SHELF_Z = -0.2, SHELF_L = 2.8;
 
 const digitTex = (n) => {
   const cv = document.createElement('canvas');
-  cv.width = 128; cv.height = 128;
+  cv.width = 192; cv.height = 192;
   const c = cv.getContext('2d');
-  c.fillStyle = '#241a10'; c.fillRect(0, 0, 128, 128);
-  c.strokeStyle = '#c79a4e'; c.lineWidth = 6; c.strokeRect(8, 8, 112, 112);
-  c.fillStyle = '#f0d79a';
-  c.font = '700 84px Consolas, monospace';
+  c.fillStyle = '#273c40'; c.fillRect(0, 0, 192, 192);
+  const glaze = c.createRadialGradient(81, 65, 9, 96, 96, 87);
+  glaze.addColorStop(0, '#f0e9d3');glaze.addColorStop(.82, '#e5d9b9');glaze.addColorStop(1, '#bfa57b');
+  c.fillStyle = glaze; c.beginPath();c.arc(96,96,83,0,Math.PI*2);c.fill();
+  c.strokeStyle = '#876d48'; c.lineWidth = 3;
+  c.beginPath();c.arc(96,96,78,0,Math.PI*2);c.stroke();
+  for(let i=0;i<30;i++){
+    const a=i*Math.PI/15,r=i%3===0?63:69;
+    c.beginPath();c.moveTo(96+Math.sin(a)*r,96+Math.cos(a)*r);
+    c.lineTo(96+Math.sin(a)*74,96+Math.cos(a)*74);c.stroke();
+  }
+  c.fillStyle = '#264043';
+  c.font = 'bold 111px Georgia, serif';
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText(String(n), 64, 70);
+  c.fillText(String(n), 96, 102);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -457,7 +466,7 @@ export function buildLab() {
   return {
     scene, rects, obstacles, dials, state: st, ENTRY_Z: LAB_ENTRY_Z,
     // 새 거점 외형도 기존 퍼즐·저장 객체를 공유한다.
-    visualBindings: { table, parcelG, noteG, con, gimbal, jars },
+    visualBindings: { table, parcelG, parcelLid: lid, noteG, con, gimbal, jars },
     CIRCLE: { x: 0, z: DAIS_Z + 3.0 },
     exportState() {
       return { version: 1, dials: dials.map((d) => d.value), hasNote: !!st.hasNote,

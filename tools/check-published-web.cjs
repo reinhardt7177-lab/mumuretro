@@ -14,7 +14,11 @@ const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
  check('served gameplay, notebook and guardian exactly match the release source',!diffs.length,diffs);
  const leaked=[];for(const file of ['AGENTS.md','server/app.cjs','tools/build-web.cjs','reports/2026-10-21/APP_COMPLETION_AUDIT.md','.git/config']){const r=await fetch(base+'/'+file);if(r.status!==404)leaked.push({file,status:r.status});}
  check('static output excludes authoring files and classroom server',!leaked.length,leaked);
- browser=await chromium.launch({channel:'msedge',headless:true});const p=await browser.newPage({viewport:{width:1280,height:800}});p.on('pageerror',e=>report.errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/THREE|shader|WebGL/i.test(m.text()))report.errors.push(m.text());});
+ browser=await chromium.launch({channel:'msedge',headless:true});const p=await browser.newPage({serviceWorkers:'block',viewport:{width:1280,height:800}});
+ // Do not register automated visits in production.
+ await p.route('https://mumu-visit-counter.reinhardt7177.workers.dev/**', route =>
+   route.request().url().endsWith('/counter.js') ? route.fulfill({contentType:'application/javascript', body:''}) : route.abort());
+ p.on('pageerror',e=>report.errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/THREE|shader|WebGL/i.test(m.text()))report.errors.push(m.text());});
  if(broken)await p.route('**/assets/models/chronicle-temple/guardian-v01.glb',route=>route.fulfill({status:404,body:'Injected missing model'}));
  await p.goto(base);await p.waitForFunction(()=>window.game,null,{timeout:90000});await p.locator('#title .go').click();
  const loaded=await p.evaluate(async()=>{game.loop.stop();game.dialogue.close();game.brief.hide();const fire=game.roomFor(game.shrines.shrines[4]),strata=game.roomFor(game.shrines.shrines[5]);await fire.ready;await strata.final.heritagePromise;game.engine.render();return{fire:!!fire.fireAdventure,guardian:strata.final.artReady===true,seals:strata.final.memorySeals?.length||0,webgl:!!game.engine.renderer.getContext(),canvas:game.engine.renderer.domElement.width};});

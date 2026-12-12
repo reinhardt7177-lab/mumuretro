@@ -18,7 +18,7 @@ const FIRE_BLOCK = 0.55;        // 불 둘레 충돌 반경. REACH − 0.32 보�
 const _up = new THREE.Vector3(), _t = new THREE.Vector3(), _b = new THREE.Vector3();
 const _gv = new THREE.Vector3(), _gn = new THREE.Vector3();
 
-export function buildKitchen(scene, planet, landing, carpet, forage) {
+export function buildKitchen(scene, planet, landing, carpet, forage, art = {}) {
   const R = planet.R;
   // 내림판에서 6.5u 옆. 판 반경 2.4 + 여유. 착지 섬광이 여기까지 안 온다.
   const dir = landing.dir.clone();
@@ -95,6 +95,7 @@ export function buildKitchen(scene, planet, landing, carpet, forage) {
   broth.position.set(0, groundY(0, 0) + 1.27, 0);
   g.add(broth);
   const potAt = { x: 0, z: 0 };
+  const fallback = g.children.filter(o => o.isMesh && o !== broth);
 
   // ── 접시 셋 — 불 앞에 반원으로. 서는 자리가 곧 고르는 접시 ─────────────
   const plates = [-1, 0, 1].map((k) => {
@@ -103,18 +104,19 @@ export function buildKitchen(scene, planet, landing, carpet, forage) {
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 0.12, 10), stone);
     base.position.set(x, groundY(x, z) + 0.06, z);
     g.add(base);
+    fallback.push(base);
     const ringMat = glow(0x3f4a52);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.04, 5, 16), ringMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(x, groundY(x, z) + 0.13, z);
     g.add(ring);
-    // 올린 재료 — 색 덩이 하나. 무엇인지는 프롬프트가 말한다.
+    // 표본을 불러오지 못했을 때도 색과 기존 프롬프트로 고른 재료를 확인한다.
     const itemMat = glow(0xffffff);
     const item = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), itemMat);
     item.position.set(x, groundY(x, z) + 0.3, z);
     item.visible = false;
     g.add(item);
-    return { i: k + 2, x, z, key: null, ringMat, item, itemMat };
+    return { i: k + 2, x, z, key: null, ring, ringMat, item, itemMat };
   });
 
   const COLORS = {
@@ -129,6 +131,7 @@ export function buildKitchen(scene, planet, landing, carpet, forage) {
   const made = new Set();
   let msg = null, msgT = 0;
   let lastCook = null;
+  let specimens = art.specimens, craft;
 
   const paint = () => {
     for (const p of plates) {
@@ -136,7 +139,22 @@ export function buildKitchen(scene, planet, landing, carpet, forage) {
       if (p.key) p.itemMat.color.set(COLORS[p.key] || 0xffffff);
       p.ringMat.color.set(p.key ? 0xffd27a : 0x3f4a52);
     }
+    craft?.sync(lastCook);
   };
+  function attachCraft(kit) {
+    if (!kit || craft) return;
+    craft = kit.attach({group:g, plates, fallback, broth, groundY, specimens});
+    for (const part of fallback) part.geometry.dispose();
+    fallback.length = 0;
+    paint();
+    art.onVisualChange?.(g);
+  }
+  if (art.kit) attachCraft(art.kit);
+  else { paint(); art.kitReady?.then(attachCraft); }
+  if (!specimens) art.specimensReady?.then(library => {
+    specimens = library;
+    if (library?.size && craft) { craft.setSpecimens(library); paint(); }
+  });
 
   // ── 충돌 — 불 둘레만 막는다. 접시는 밟아도 된다 ─────────────────────────
   let fireDir = null;
@@ -207,8 +225,8 @@ export function buildKitchen(scene, planet, landing, carpet, forage) {
     },
     resolve, at,
     update(dt) {
-      flame.scale.y = 1 + Math.sin(performance.now() * 0.012) * 0.12;
-      flame2.rotation.y += dt * 3;
+      (craft?.flame || flame).scale.y = 1 + Math.sin(performance.now() * 0.012) * 0.12;
+      (craft?.heart || flame2).rotation.y += dt * 3;
       if (msgT > 0) msgT -= dt;
     },
     prompt(position) {
@@ -252,10 +270,10 @@ export function buildKitchen(scene, planet, landing, carpet, forage) {
       // 재료는 맞을 때만 하나씩 쓴다. 들에서 다시 난다.
       for (const k of r.needs) forage.bag[k] = Math.max(0, (forage.bag[k] || 0) - 1);
       for (const p of plates) p.key = null;
-      paint();
       const first = !made.has(r.id);
       made.add(r.id);
       lastCook = r;
+      paint();
       brothMat.color.set(COLORS[r.needs[0]] || 0x8a5a3a);
       msg = `🍲 ${r.name}`; msgT = 2.2;
       return { ok: true, recipe: r, first };

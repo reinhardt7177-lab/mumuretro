@@ -1,0 +1,48 @@
+{
+  "projection": "equirectangular",
+  "radius": 68,
+  "contourInterval": 2,
+  "majorContourInterval": 8,
+  "samples": [
+    {
+      "lat": 6,
+      "lon": -18,
+      "height": -0.13487
+    },
+    {
+      "lat": 22,
+      "lon": 0,
+      "height": -0.07253
+    },
+    {
+      "lat": 0,
+      "lon": 0,
+      "height": -0.04071
+    },
+    {
+      "lat": 37.25,
+      "lon": 70,
+      "height": 5.66974
+    },
+    {
+      "lat": -42,
+      "lon": -103,
+      "height": 8.21267
+    },
+    {
+      "lat": 71,
+      "lon": 156,
+      "height": 0.69799
+    },
+    {
+      "lat": -68,
+      "lon": 26,
+      "height": 0.16047
+    },
+    {
+      "lat": 15,
+      "lon": -156,
+      "height": 4.67955
+    }
+  ]
+}

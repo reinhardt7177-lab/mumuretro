@@ -4,6 +4,7 @@ import { FIRST_TRAIL, TRAIL_TEXT, TRAIL_COLORS as C } from '../data/expedition.j
 import { fitHeritageFootprint } from '../core/HeritageAssets.js';
 import { observatoryPart, landmarkFrame, landmarkSpec } from './LandmarkAssets.js';
 import { buildMeshGroundCollider } from './MeshGroundCollider.js';
+import { fieldworkPart, whenFieldworkReady } from './FieldworkAssets.js';
 
 // 산포보다 먼저 계획한다. 길은 지면을 따르고 충돌 바닥을 따로 만들지 않는다.
 export function planFirstTrail(planet) {
@@ -29,10 +30,11 @@ export function planFirstTrail(planet) {
   };
 }
 
-export function buildFirstTrail(scene, planet, plan, carpet, waterway) {
+export function buildFirstTrail(scene, planet, plan, carpet, waterway, windDiscovery = null) {
   const liftAt = d => carpet.liftAt(d) + 0.035;
   const surface = (d, lift = 0) => planet.surfaceAt(d).addScaledVector(d, liftAt(d) + lift);
   const group = new THREE.Group(); scene.add(group);
+  if (windDiscovery) group.add(windDiscovery.group);
   // 길은 Planet/GrassCarpet의 같은 마스크로 칠한다. 겹친 바닥 메시가 지면을 뚫지 않는다.
 
   const stone = toon(C.stone), brass = toon(C.brass), wood = toon(C.wood), cloth = toon(C.cloth);
@@ -50,7 +52,7 @@ export function buildFirstTrail(scene, planet, plan, carpet, waterway) {
   equipment.position.x=landmarkSpec.overlookSite.equipmentSideOffset;
   add(equipment, new THREE.BoxGeometry(1.4, 0.13, 0.7), wood, 0, 0.45, 0);
   for (const x of [-0.52, 0.52]) add(equipment, new THREE.CylinderGeometry(0.04, 0.07, 0.5, 5), brass, x, 0.25, 0);
-  const folded = add(equipment, new THREE.ConeGeometry(0.48, 1.22, 4), cloth, 0, 0.76, 0);
+  let folded = add(equipment, new THREE.ConeGeometry(0.48, 1.22, 4), cloth, 0, 0.76, 0);
   folded.rotation.z = Math.PI / 2; folded.scale.z = 0.3;
   const flagDir = plan.overlook.clone().addScaledVector(new THREE.Vector3().crossVectors(plan.overlook, plan.waterway).normalize(), landmarkSpec.observatory.mastOffsetFromOverlook / planet.R).normalize();
   const mast = at(flagDir);
@@ -70,7 +72,7 @@ export function buildFirstTrail(scene, planet, plan, carpet, waterway) {
     mast.userData.adventureAsset='observatory-v03';
   }
   const landmarkCollider=buildMeshGroundCollider(planet,mast);
-  const equipmentCollider=buildMeshGroundCollider(planet,equipment);
+  let equipmentCollider=buildMeshGroundCollider(planet,equipment);
   const movingRing=observatory?.getObjectByName('survey_ring');
   // The soil belongs to the actual terrain. Small horizontal marker tiles
   // floated on steep relief; keep their source asset but retire that decoration.
@@ -92,9 +94,28 @@ export function buildFirstTrail(scene, planet, plan, carpet, waterway) {
   const near = (position, d, radius) => position.clone().normalize().dot(d) > Math.cos(radius / planet.R);
   const entryOpen=()=>waterway.entranceOpen||state.restored;
   function sync() { folded.visible = !state.glider; gateMat.opacity = entryOpen() ? 0.24 : 0.035; }
+  let refreshVisuals;
+  whenFieldworkReady(()=>{
+    const rack=fieldworkPart('SurveyRack'), wing=fieldworkPart('Stormfold');
+    if(!rack||!wing)return;
+    for(const old of [...equipment.children]){
+      old.visible=false;
+      old.removeFromParent();
+      old.geometry.dispose();
+    }
+    add(equipment,rack.geometry,rack.material,0,0,0).name='ridge-field-desk';
+    folded=add(equipment,wing.geometry,wing.material,0,0,0);
+    folded.name='folded-survey-sail';
+    // Collect the sail while visible. A future checkpoint may equip or return it.
+    equipmentCollider=buildMeshGroundCollider(planet,equipment);
+    sync();
+    refreshVisuals?.(group);
+  });
   return {
-    group, plan, gateDir, equipment, gateModel, mast, observatory, flagDir, landmarkCollider,
-    resolve(position,radius,height){return landmarkCollider.resolve(position,radius,height)+equipmentCollider.resolve(position,radius,height);},
+    group, plan, gateDir, equipment, gateModel, mast, observatory, flagDir, landmarkCollider, windDiscovery,
+    set onVisualChange(listener){refreshVisuals=listener;},
+    resolve(position,radius,height){return landmarkCollider.resolve(position,radius,height)+equipmentCollider.resolve(position,radius,height)
+      +(windDiscovery?.resolve(position,radius,height) ?? 0);},
     update(dt, player) {
       t += dt; flag.rotation.y = Math.sin(t * 1.8) * 0.12; ring.rotation.z = entryOpen() ? t * 0.13 : 0;
       if(movingRing)movingRing.rotation.y=Math.sin(t*.18)*.22;
@@ -102,7 +123,8 @@ export function buildFirstTrail(scene, planet, plan, carpet, waterway) {
       if (!state.overlook && near(player.position, plan.overlook, 4.5)) { state.overlook = true; message = TRAIL_TEXT.found; }
       if (!state.water && (waterway.discovered||waterway.entranceOpen&&near(player.position,gateDir,8))) { state.water = true; message = waterway.entranceOpen?'물의 사당 입구를 찾았다. 문으로 바로 들어갈 수 있다.':TRAIL_TEXT.water; }
       if (!waterway.entranceOpen&&!state.restored && waterway.solved) { state.restored = true; message = TRAIL_TEXT.restored; }
-      sync(); return message;
+      sync();
+      return windDiscovery?.update(dt, player) ? windDiscovery.record.text : message;
     },
     getPrompt(position) {
       if (!state.glider && near(position, plan.overlook, landmarkSpec.observatory.gliderReachPreserved)) return 'E — 접이식 활공막 챙기기';
@@ -114,20 +136,27 @@ export function buildFirstTrail(scene, planet, plan, carpet, waterway) {
       if (entryOpen() && near(position, gateDir, 2.6)) return { kind: 'water-shrine' };
       return null;
     },
-    exportState() { return { ...state }; },
+    exportState() { return windDiscovery ? { ...state, windBell: windDiscovery.discovered } : { ...state }; },
     importState(s) {
       if (!s || s.version !== 1 || ['overlook', 'glider', 'water', 'restored'].some(k => typeof s[k] !== 'boolean')) return false;
       Object.assign(state, s); state.restored = waterway.solved; state.water ||= waterway.discovered;
-      state.overlook ||= state.glider; sync(); return true;
+      state.overlook ||= state.glider;
+      windDiscovery?.restore(s.windBell);
+      sync(); return true;
     },
     get glider() { return state.glider; },
-    get records() { return Object.entries(TRAIL_TEXT).flatMap(([key, text]) => {
-      const has = ({ found: state.overlook, equipped: state.glider, water: state.water, restored: state.restored })[key];
-      return has ? [{ key: 'trail-' + key, text: key==='water'&&waterway.entranceOpen?'물의 사당 입구를 발견했다. 문으로 바로 들어갈 수 있다.':key === 'restored' ? `${text} ${waterway.record}` : text }] : [];
-    }); },
+    get records() {
+      const records = Object.entries(TRAIL_TEXT).flatMap(([key, text]) => {
+        const has = ({ found: state.overlook, equipped: state.glider, water: state.water, restored: state.restored })[key];
+        return has ? [{ key: 'trail-' + key, text: key==='water'&&waterway.entranceOpen?'물의 사당 입구를 발견했다. 문으로 바로 들어갈 수 있다.':key === 'restored' ? `${text} ${waterway.record}` : text }] : [];
+      });
+      if (windDiscovery?.discovered) records.push(windDiscovery.record);
+      return records;
+    },
     get landmarks() { return [
       ...(state.overlook ? [{ dir: plan.overlook, label: '바람고개', done: state.glider }] : []),
       ...(state.water ? [{ dir: waterway.entranceOpen?gateDir:plan.waterway, label: waterway.entranceOpen?'물의 사당 입구':'물길 유적', done: entryOpen() }] : []),
+      ...(windDiscovery?.discovered ? [{ dir: windDiscovery.dir, label: '바람종', done: true }] : []),
     ]; },
   };
 }

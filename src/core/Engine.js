@@ -5,6 +5,7 @@ import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 import { quality } from '../render/Quality.js';
 import { orthonormalizeHeading } from '../sphere/SurfaceTransform.js';
 import { smoothK } from '../util/math.js';
+import { OutdoorFrame } from '../render/OutdoorFrame.js';
 import { prepareInteriorScene, syncInteriorScene } from '../render/InteriorDirection.js';
 import { LIGHT, SKY as SKY_C, INTENSITY, FOG_DENSITY, SUN_ELEV_DEG, SUN_AZIM_DEG, OUTDOOR } from '../data/lighting.js';
 
@@ -13,8 +14,7 @@ const _ray = new THREE.Raycaster();
 const _camOff = new THREE.Vector3();
 const _ground = new THREE.Vector3();
 // 태양 방향 계산용 — 매 프레임 할당하지 않는다
-const _WY = new THREE.Vector3(0, 1, 0), _WX = new THREE.Vector3(1, 0, 0);
-const _east = new THREE.Vector3(), _north = new THREE.Vector3(), _sunDir = new THREE.Vector3();
+const _north = new THREE.Vector3(), _sunDir = new THREE.Vector3();
 
 // 그림자/안개는 행성 반지름에 그대로 비례시키면 안 된다.
 // 그림자: 맵 해상도는 고정인데 커버 범위만 커지면 텍셀 밀도가 R에 반비례해 뭉갠다 → 절대 범위로 상한.
@@ -199,32 +199,35 @@ export class Engine {
   }
 
   // Low frequency, linear radiance from sky and ground; no geometry or texture edits.
-  // PMREM is reused until local up changes by 8 degrees. Direct sun remains a light.
+  // Reuse the environment until local up, or the transported polar sun, changes by 8°.
   // Shared outdoor lighting entry point: gameplay camera and fresh-title sky.
   syncOutdoorLighting(player) {
     const up=player.up;
-    const ref = Math.abs(up.y) > 0.99 ? _WX : _WY;
-    _east.crossVectors(ref, up).normalize();
-    _north.crossVectors(up, _east).normalize();
+    const frame=this.outdoorFrame??=new OutdoorFrame();
+    frame.update(up,player.traversalRevision,player.position);
+    const east=frame.east;
+    _north.crossVectors(up, east).normalize();
     const el = SUN_ELEV_DEG * Math.PI / 180, az = SUN_AZIM_DEG * Math.PI / 180;
     _sunDir.copy(up).multiplyScalar(Math.sin(el))
       .addScaledVector(_north, Math.cos(az) * Math.cos(el))
-      .addScaledVector(_east, Math.sin(az) * Math.cos(el))
+      .addScaledVector(east, Math.sin(az) * Math.cos(el))
       .normalize();
     this.sun.position.copy(player.position).addScaledVector(_sunDir, SUN_HEIGHT);
     this.sun.target.position.copy(player.position);
     this.sun.target.updateMatrixWorld();
     // All exterior lights use the same spherical local frame as the ground.
     this.hemi.position.copy(up);
-    this.fill.position.copy(player.position).addScaledVector(up,38).addScaledVector(_north,24).addScaledVector(_east,-28);
+    this.fill.position.copy(player.position).addScaledVector(up,38).addScaledVector(_north,24).addScaledVector(east,-28);
     this.fill.target.position.copy(player.position);this.fill.target.updateMatrixWorld();
     this._updateOutdoorEnvironment(up, _sunDir);
     this._lightingPosition??=new THREE.Vector3();this._lightingPosition.copy(player.position);
   }
 
   _updateOutdoorEnvironment(up,sunDir) {
-    if(this._environmentUp&&this._environmentUp.dot(up)>.9903)return;
+    if(this._environmentUp&&this._environmentUp.dot(up)>.9903
+      &&(!this.outdoorFrame?.polar||this._environmentSun?.dot(sunDir)>.9903))return;
     this._environmentUp??=new THREE.Vector3();this._environmentUp.copy(up);
+    this._environmentSun??=new THREE.Vector3();this._environmentSun.copy(sunDir);
     const w=OUTDOOR.environmentWidth,h=OUTDOOR.environmentHeight;
     const top=new THREE.Color(SKY_C.top),air=new THREE.Color(SKY),ground=new THREE.Color(OUTDOOR.ground),key=new THREE.Color(LIGHT.sun),c=new THREE.Color(),d=new THREE.Vector3(),data=new Float32Array(w*h*4);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){

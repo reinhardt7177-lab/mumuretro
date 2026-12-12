@@ -32,6 +32,7 @@ export class Player extends SurfaceActor {
 
   resetTraversal() {
     super.resetTraversal();
+    this.traversalRevision=(this.traversalRevision||0)+1;
     this.groundMotion?.reset();this.travelSpeed=0;
     // 다음 장면이 대사 때문에 곧바로 멈추더라도 활공하던 팔이 남지 않는다.
     if (this.body) { animateLimbs(this.body, 1, false, false); this.syncMesh(); }

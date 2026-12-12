@@ -10,12 +10,9 @@
      떴다. og:* 가 하나도 없었기 때문이다 — 메신저는 페이지를 열어 보지 않고
      이 <head>만 읽는다. 여기가 비어 있으면 게임이 아무리 좋아도 링크는 빈칸이다.
 
-     · 그림은 실제 게임 화면이다(사당 앞, 걷는 자세). 따로 그린 일러스트를 쓰면
-       열었을 때와 달라서, 그건 예고가 아니라 낚시가 된다.
+     · 그림은 바람고개에서 활공하는 실제 게임 화면이다.
      · 주소는 반드시 절대경로. 상대경로를 쓰면 카카오·페이스북이 못 가져간다.
-     · 파일 이름을 og.jpg가 아니라 cover.jpg로 새로 뒀다. 메신저는 주소 단위로
-       미리보기를 캐시하므로, 같은 이름에 덮어쓰면 예전 그림이 계속 나온다.
-       (assets/og.jpg는 예전 판(집배원)의 것이라 안 쓴다.) -->
+     · 메신저가 미리보기를 주소 단위로 저장하므로 촬영본마다 새 파일 이름을 쓴다. -->
 <link rel="canonical" href="https://mumuretro.vercel.app/">
 <meta name="description" content="작은 별을 걸어 다니며 사당 여섯을 풀고, 들에서 모으고, 수첩을 채우는 탐험. 초등 4학년 과학.">
 <meta name="theme-color" content="#c2dce6">
@@ -26,25 +23,26 @@
 <meta property="og:url" content="https://mumuretro.vercel.app/">
 <meta property="og:title" content="무무 행성 — 작은 별을 걸어서">
 <meta property="og:description" content="사당 여섯을 풀고, 들에서 모으고, 수첩을 채운다. 브라우저에서 바로 시작.">
-<meta property="og:image" content="https://mumuretro.vercel.app/assets/cover.jpg">
-<meta property="og:image:secure_url" content="https://mumuretro.vercel.app/assets/cover.jpg">
+<meta property="og:image" content="https://mumuretro.vercel.app/assets/ui/windridge-glide-v01.jpg">
+<meta property="og:image:secure_url" content="https://mumuretro.vercel.app/assets/ui/windridge-glide-v01.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="빛기둥이 솟은 사당을 향해 걸어가는 탐험가">
+<meta property="og:image:alt" content="바람고개에서 활공막을 펼친 항해사와 산맥 앞을 나는 제비 세 마리">
 
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="무무 행성 — 작은 별을 걸어서">
 <meta name="twitter:description" content="사당 여섯을 풀고, 들에서 모으고, 수첩을 채운다. 브라우저에서 바로 시작.">
-<meta name="twitter:image" content="https://mumuretro.vercel.app/assets/cover.jpg">
+<meta name="twitter:image" content="https://mumuretro.vercel.app/assets/ui/windridge-glide-v01.jpg">
+<meta name="twitter:image:alt" content="바람고개에서 활공막을 펼친 항해사와 산맥 앞을 나는 제비 세 마리">
 
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
-<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/ui/windrose-icon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/ui/windrose-icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/ui/windrose-icon-180.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
 <style>
   /* 재설계 v2 — UI는 아직 없다. 지형·빛·대기가 실제로 되는지 보는 빌드다.
      상시 화면 규칙(상시 5개 · flex 컬럼 · 색 5계열)은 UI가 들어올 때 다시 적용한다. */
@@ -90,7 +88,7 @@
 </head>
 <body>
   <canvas id="c"></canvas>
-  <div id="load" role="status" aria-live="polite">행성을 빚는 중…</div>
+  <div id="load" role="status" aria-live="polite"><img src="assets/ui/navigation-rose.webp" width="76" height="76" alt=""><span>행성을 빚는 중…</span></div>
   <div id="prompt"></div>
   <div id="note"></div>
   <div id="hint"></div>
@@ -107,7 +105,6 @@
 </script>
 
 <script type="module" src="src/core/loader.js"></script>
-
 <script defer src="https://mumu-visit-counter.reinhardt7177.workers.dev/counter.js" data-app="mumuretro" data-api="https://mumu-visit-counter.reinhardt7177.workers.dev"></script>
 </body>
 </html>

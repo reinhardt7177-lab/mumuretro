@@ -1,5 +1,9 @@
 # 무무 행성 검사 도구
 
+## 웹 통합 · 2026-12-12
+
+[App CI](../.github/workflows/ci.yml)의 명령은 push와 pull request에서 동일하다. 새 작업 폴더에서 실행한다. 빌드 명령은 기존 `dist/`를 다시 만든다. `node tools/check-web-release.cjs`는 빌드 결과의 전체 파일 해시와 두 화면의 집계 설정을 검사한다. 공개판 검사에서는 `RELEASE_EVIDENCE`에 매번 새 결과 폴더를 지정한다. 두 공개판 검사 도구는 방문 집계 스크립트를 브라우저에서 로컬 응답으로 대체한다. [검증 범위](../reports/2026-12-12/WEB_INTEGRATION.md)
+
 ## 착륙지 역할색·같은 지형의 정점 공유 · 2026-10-28
 
 `validate-arrival-refinement.cjs`는guard설치후제품6판정/동일3카메라·실제PC7/touch7·기존11그룹156/로컬3브라우저·갤러리2폭×3·기본/476빌드를순차실행했다. `check-arrival-refinement.cjs goal --fault=color`는실제정점색을꺼첫재질판정에서만실패했다. GLB DevTools body누락의첫엄격실패는보존하고원래fetch응답clone(SHA,추가요청없음)을함께관찰한다. normal/native/fault출력을서로덮지않는다.

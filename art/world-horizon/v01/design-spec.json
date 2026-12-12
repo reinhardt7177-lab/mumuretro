@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "scope": "Sculpted atmospheric backdrop plus physical shrine approach clearings and actor foliage visibility; full-game goal stays active",
+  "evidence": {
+    "official": "https://www.nintendo.com/us/store/products/the-legend-of-zelda-breath-of-the-wild-switch/",
+    "video": "https://www.youtube.com/watch?v=12_Z1pJgClo",
+    "stills": [
+      "locations-008.png (player UI 0:09)",
+      "locations-023.png (0:23)"
+    ],
+    "observation": "Readable separate cliff masses, open foreground and a visible destination; not original game code or measured physics"
+  },
+  "camera": {
+    "width": 1280,
+    "height": 800,
+    "fov": 62,
+    "distance": 7.6,
+    "pitch": 0.32
+  },
+  "surface": {
+    "width": 1024,
+    "height": 512,
+    "channels": "sRGB albedo and linear path mask alpha",
+    "coordinates": "planet-centred equirectangular, longitude repeat, latitude clamp",
+    "routeSignatureRequired": true,
+    "geometryChanged": false,
+    "colourCover": "continuous slope18..34deg,height6.5..8; shared rock transitions30..40deg/44..52deg",
+    "groundWind": false
+  },
+  "sites": [
+    {
+      "id": "landing",
+      "latLon": [
+        6,
+        -18
+      ],
+      "lookLatLon": [
+        22,
+        0
+      ]
+    },
+    {
+      "id": "ridge",
+      "latLon": [
+        13,
+        -10
+      ],
+      "lookLatLon": [
+        22,
+        0
+      ]
+    },
+    {
+      "id": "meadow",
+      "latLon": [
+        3,
+        -2
+      ],
+      "lookLatLon": [
+        9,
+        14
+      ]
+    },
+    {
+      "id": "overlook",
+      "latLon": [
+        22,
+        0
+      ],
+      "lookLatLon": [
+        9,
+        14
+      ]
+    },
+    {
+      "id": "waterway",
+      "latLon": [
+        9,
+        14
+      ],
+      "lookLatLon": [
+        22,
+        0
+      ]
+    }
+  ],
+  "palette": {
+    "horizon": "#c2dce6",
+    "far": "#9db8cc",
+    "middle": "#7b93ad",
+    "near": "#697f91",
+    "rockLight": "#9ba79b"
+  },
+  "backdrop": {
+    "anchorBelowFoot": 26,
+    "layers": [
+      {
+        "name": "HorizonFar",
+        "radius": 158,
+        "depth": 48,
+        "height": 48,
+        "count": 7,
+        "offsetDegrees": 9,
+        "haze": 0.55
+      },
+      {
+        "name": "HorizonMiddle",
+        "radius": 133,
+        "depth": 44,
+        "height": 44,
+        "count": 6,
+        "offsetDegrees": 39,
+        "haze": 0.4
+      },
+      {
+        "name": "HorizonNear",
+        "radius": 112,
+        "depth": 40,
+        "height": 38,
+        "count": 5,
+        "offsetDegrees": 18,
+        "haze": 0.26
+      }
+    ],
+    "angularSamples": 33,
+    "radialSamples": 13,
+    "minimumY": 0,
+    "fadeHeight": [
+      2,
+      19
+    ],
+    "walkable": false,
+    "runtimeScale": 0.9
+  },
+  "approach": {
+    "fromPortal": 3,
+    "toPortal": 18,
+    "nearHalfWidth": 2.8,
+    "farHalfWidth": 4.2,
+    "canopyAllowance": 1.7,
+    "minimumKeepDistance": 24,
+    "rule": "Remove paired wood and crown only after consuming the unchanged scatter RNG sequence; retain all other placements and all rocks. The real colliders follow removal. Re-bake route surface if the path changes."
+  },
+  "foliage": {
+    "heroCoreRadius": 0.48,
+    "heroSoftRadius": 0.78,
+    "rule": "Only non-solid foliage around the camera-to-hero ray fades. Rigid trunks and rocks remain visible and solid."
+  },
+  "classification": {
+    "facts": "Current source uses three flat monochrome strips at camera position; previous actual shadow entry image is obscured by nearby wood/leaves.",
+    "design": "All numeric dimensions, palette, clearings and fade radii are Mumu choices.",
+    "estimate": "Triangle, vertex and download budgets are estimates until exported and loaded.",
+    "unknown": "Original game internals, student fun and school-device performance."
+  }
+}

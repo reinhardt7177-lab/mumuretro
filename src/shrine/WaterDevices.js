@@ -18,7 +18,10 @@ export function registerWaterDevices(room){
     const staging=new T.Group();staging.name='Water apparatus';
     function place(name,position,scale=[1,1,1],body=true){
       const root=new T.Group();root.name='Water device '+name;root.position.fromArray(position);root.scale.fromArray(scale);root.add(source.getObjectByName(name).clone(true));staging.add(root);record.models.push(root);
-      for(const mesh of meshList(root)){mesh.material=mesh.material.clone();mesh.material.userData.outlineParameters={visible:false};mesh.material.envMapIntensity=.50;if(mesh.material.transparent)mesh.material.depthWrite=false;mesh.castShadow=!mesh.material.transparent;mesh.receiveShadow=true;mesh.userData.waterDevice=name;if(!mesh.material.transparent)record.cameraMeshes.push(mesh);}
+      for(const mesh of meshList(root)){mesh.material=mesh.material.clone();mesh.material.userData.outlineParameters={visible:false};mesh.material.envMapIntensity=.50;if(mesh.material.transparent)mesh.material.depthWrite=false;
+        // v02 retained BLEND on the tank glass but lost the native Blender alpha.
+        if(name==='ReceiverFrame'&&mesh.material.name==='Water devices glass')mesh.material.opacity=.16;
+        mesh.castShadow=!mesh.material.transparent;mesh.receiveShadow=true;mesh.userData.waterDevice=name;if(!mesh.material.transparent)record.cameraMeshes.push(mesh);}
       if(body)for(const box of spec.parts[name].solids){const[x,y,z]=box.position.map((n,i)=>n*scale[i]+position[i]),[w,h,d]=box.size.map((n,i)=>n*scale[i]);const collider={shape:'box',x,z,r:Math.hypot(w,d)/2+.28,x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,minY:y-h/2,maxY:y+h/2,padding:.28,waterDevice:name};record.colliders.push(collider);
         // Tops above the existing fail zone are real jump/landing surfaces. The
         // lower bowl remains below the current temple's non-playable fall plane.

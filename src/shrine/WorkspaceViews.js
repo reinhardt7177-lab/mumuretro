@@ -38,7 +38,7 @@ export function registerWorkspaceViews(room){
       if(!record.actor)return;
       const known=new Set(rects.cameraOccluders);
       room.scene.traverse(m=>{
-        if(!m.isMesh||m.material?.transparent)return;
+        if(!m.isMesh||m.material?.transparent||m.userData.shrineCraft)return;
         for(let parent=m;parent;parent=parent.parent)if(parent===record.actor.mesh)return;
         if(!known.has(m)){installStaticRaycastTree(m);rects.cameraOccluders.push(m);record.cameraAdditions.push(m);known.add(m);}
       });

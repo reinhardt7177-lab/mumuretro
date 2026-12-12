@@ -15,6 +15,51 @@ function convexHull(points){
   return [...half(unique),...half(unique.slice().reverse())];
 }
 
+// A fossil shelf can cross a terrace on two levels. For a buried stone, read
+// the slope over the width of its foot and seat its diagonal on that shelf.
+// This pose keeps the authored world direction and footprint radius.
+function fitBuriedStone(planet,carpet,dir,source,east,north,yaw){
+  const radiusAt=d=>planet.R+planet.groundHeightAt(d)+carpet.liftAt(d);
+  function pointAt(axis,angularOffset){
+    const d=dir.clone().addScaledVector(axis,angularOffset).normalize();
+    return d.multiplyScalar(radiusAt(d));
+  }
+  const origin=dir.clone().multiplyScalar(radiusAt(dir)),vertical=new THREE.Vector3(0,1,0);
+  const feet=source.vertices.filter(p=>p.y<.025);
+  const sole=convexHull(feet.filter(p=>p.y<.001));
+  if(sole.length<3)return null;
+  const samples=[...new Map(feet.map(v=>[v.toArray().join(','),v])).values()];
+  for(let i=0;i<sole.length;i++){
+    const a=sole[i],b=sole[(i+1)%sole.length];
+    for(let j=1;j<5;j++)samples.push(new THREE.Vector3(
+      THREE.MathUtils.lerp(a[0],b[0],j/5),0,THREE.MathUtils.lerp(a[1],b[1],j/5)));
+  }
+  const world=new THREE.Vector3();
+  function measure(q,position){
+    let minGap=Infinity,maxGap=-Infinity;
+    for(const v of samples){
+      world.copy(v).applyQuaternion(q).add(position);
+      const r=world.length(),gap=r-radiusAt(world.multiplyScalar(1/r));
+      minGap=Math.min(minGap,gap);maxGap=Math.max(maxGap,gap);
+    }
+    return {minGap,maxGap};
+  }
+  // This diagonal across the granite foot follows the exposed shelf.
+  // Its bearing and sampling width were fitted on the native terrace.
+  const stride=source.radius*.55/planet.R;
+  const eastSlope=pointAt(east,stride).sub(pointAt(east,-stride));
+  const northSlope=pointAt(north,stride).sub(pointAt(north,-stride));
+  const normal=eastSlope.cross(northSlope).normalize();
+  if(normal.dot(dir)<.45)return null;
+  const x=east.clone().projectOnPlane(normal).normalize(),z=x.clone().cross(normal);
+  const frame=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,normal,z));
+  const quaternion=frame.multiply(new THREE.Quaternion().setFromAxisAngle(vertical,yaw+9*Math.PI/16));
+  const position=origin.clone();
+  for(let pass=0;pass<2;pass++)position.addScaledVector(dir,-measure(quaternion,position).maxGap-.018);
+  const seating=measure(quaternion,position);
+  return seating.maxGap<0?{position,quaternion,seating}:null;
+}
+
 // The reference route is a calibration slice, not the whole planet redesign.
 // All placements are derived from the existing route and preserve its save coordinates.
 export function buildAdventureScenery(scene,planet,plan,carpet,exclude){
@@ -55,8 +100,15 @@ export function buildAdventureScenery(scene,planet,plan,carpet,exclude){
     let maxGap=-Infinity,minGap=Infinity;
     for(const v of source.vertices)if(v.y<.025){const w=v.clone().applyQuaternion(q).add(p),up=w.clone().normalize(),ground=planet.surfaceAt(up).length()+carpet.liftAt(up),gap=w.length()-ground;maxGap=Math.max(maxGap,gap);minGap=Math.min(minGap,gap);}
     const sink=(maxGap+.015)/Math.max(.1,normal.dot(radial));p.addScaledVector(normal,-sink);
+    let seating={maxGap:maxGap-sink*normal.dot(radial),minGap:minGap-sink*normal.dot(radial)};
+    if(seating.minGap<-.4&&planet.meshGroundActive){
+      const fit=fitBuriedStone(planet,carpet,d,source,east,north,n*2.39996);
+      if(fit&&fit.seating.minGap>seating.minGap+.12){
+        p.copy(fit.position);q.copy(fit.quaternion);seating=fit.seating;
+      }
+    }
     const matrix=new THREE.Matrix4().compose(p,q,new THREE.Vector3(1,1,1));
-    const item={dir:d,position:p,quaternion:q,inverse:matrix.clone().invert(),matrix,variant,radius:source.radius,height:source.box.max.y,hull:source.hull,pathClearance:nearestPath(d)-source.radius,seating:{maxGap:maxGap-sink*normal.dot(radial),minGap:minGap-sink*normal.dot(radial)}};
+    const item={dir:d,position:p,quaternion:q,inverse:matrix.clone().invert(),matrix,variant,radius:source.radius,height:source.box.max.y,hull:source.hull,pathClearance:nearestPath(d)-source.radius,seating};
     items.push(item);bins[variant].push(item);
   }
   bins.forEach((list,i)=>{if(!list.length)return;const source=sources[i],mesh=new THREE.InstancedMesh(source.geometry,source.material,list.length);mesh.name='adventure-granite-'+i;mesh.castShadow=mesh.receiveShadow=true;list.forEach((it,j)=>mesh.setMatrixAt(j,it.matrix));mesh.computeBoundingSphere();group.add(mesh);meshes.push(mesh);});

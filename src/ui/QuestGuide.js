@@ -13,11 +13,16 @@ export function currentQuest(g) {
     if(!g.lab.starsail.recovered)return q('recover','우현 손잡이로 소포 건져 올리기',point(STARSAIL.winch.x-1.2,STARSAIL.winch.z),'E · 소포 회수');
     if(g.lab.starsail.recovering)return q('recovering','소포가 갑판에 도착하기를 기다리기',null,'소포를 끌어올리는 중');
     if(!s.hasNote)return q('parcel','소포에서 수첩 찾기',point(v.table.position.x,v.table.position.z+2));
-    if(!s.read)return q('read','수첩을 펼쳐 목적지 단서 읽기',null,'📓 수첩 버튼 · PC는 N');
-    if(!s.open)return q('navigation','수첩의 단서로 항해 고리 맞추기',point(0,v.con.position.z+1.5),'E · 항해 고리 조작');
+    if(!s.read)return q('read','수첩의 편지에서 항해 단서 읽기',null,'📓 수첩 버튼 · PC는 N · 편지 면');
+    if(!s.open)return q('navigation','편지의 단서로 항해 고리 맞추기',point(0,v.con.position.z+1.5),'수첩의 편지 면 · E로 고리 조작');
     return q('depart','출항 장치에서 무무 행성으로 출발하기',point(3.3,v.gimbal.position.z),'E · 출발');
   }
   if(g.mode==='planet'){
+    if(g.firstTrail?.windDiscovery){
+      if(g.firstTrail.windDiscovery.discovered)return null;
+      if(!g.firstTrail.glider)return q('wind-glider','바람고개에서 활공막 챙기기',g.firstTrail.plan.overlook,'E · 활공막 챙기기');
+      return q('wind-look','기슭의 금빛 천 찾아가기',null,'점프를 누른 채 내려가면 활공한다');
+    }
     const count=g.shrines.clearedCount();
     const candidates=g.shrines.shrines.filter((s,i)=>!s.cleared&&count>=(g.SHRINES[i].locked||0));
     candidates.sort((a,b)=>g.player.position.angleTo(a.dir)-g.player.position.angleTo(b.dir));
@@ -36,6 +41,41 @@ export function currentQuest(g) {
     if(pending?.room==='r3')return q('strata-five-marks','수첩의 표지와 색을 보고 다섯 손잡이 맞추기',point(0,pending.gate.levers[0].z+1.5),'N · 물음 면의 표지와 색 확인');
     if(!pending&&r.final.lit<5){const d=r.final,o=d.orbs.find(o=>!o.placed);return d.held?q('strata-offer-'+d.held.id,'제단 표지를 살펴 구슬의 짝 찾기',point(0,d.gz+7),'N · 수첩의 표지와 색 비교 · E · 바치기'):q('strata-pick-offering','입구에서 지혜의 구슬 들어 올리기',o?.home.clone()||null,'E · 구슬 들기');}
     if(!pending&&r.final.awake<1)return q('strata-awakening','시간의 수호자가 깨어나는 모습을 지켜보기',null,'다섯 지혜가 하나의 기록으로 이어진다');
+  }
+  if(r.spec.id==='balance'){
+    const order=r.gates[0],d=order.gate;
+    if(order.solved&&g.roomActor.position.z>d.seg.z0-.4)
+      return q('balance-order-exit','첫 문이 열렸다 — 다음 방으로 이동하기',point(0,d.seg.z0-2),'열린 중앙 문을 지나가자');
+    if(!order.solved){
+      const active=d.stock.slice(0,d.count),placed=active.filter(b=>b.at>=0&&b.at<d.count).length;
+      const pan=i=>active.some(b=>b.at===i),scale=point(0,d.scale.position.z+2);
+      if(pan(5)&&pan(6))return q('balance-observe','내려간 접시가 더 무겁다 — 두 상자 비교하기',scale,'상자 표식을 기억하고, 다른 쌍도 비교하자');
+      if(placed===d.count)return q('balance-retry','순서가 다르다 — 저울로 다시 비교하기',scale,'번호 받침의 상자도 다시 들 수 있다');
+      if(d.comparisonSeen||placed){
+        const slot=d.cells.find((c,i)=>i<d.count&&!active.some(b=>b.at===i));
+        return q('balance-place-'+placed,`비교한 상자를 가벼운 순서대로 놓기 (${placed}/${d.count})`,point(slot.x,slot.z+1.4),'확신이 없으면 저울에서 다른 쌍을 비교하자');
+      }
+      if(d.held!==null){const c=d.cells[pan(5)?6:5];return q('balance-pan','빈 저울 접시에 상자 놓기',point(c.x,c.z+1.4),'접시 가까이에서 E · 터치는 놓기 버튼');}
+      return q('balance-compare','저울에 상자 두 개를 올려 비교하기',scale,'3·4·5개 받침으로 도전 선택 · E로 들고 놓기');
+    }
+    const twin=r.gates.find(x=>x.room==='r2'),t=twin?.gate;
+    if(twin?.solved&&g.roomActor.position.z>t.seg.z0-.4)
+      return q('balance-twin-exit','두 판이 균형을 이뤘다 — 열린 문으로 이동하기',point(0,t.seg.z0-2),'열린 중앙 문을 지나가자');
+    if(twin&&!twin.solved){
+      const [left,right]=t.occupancy(),status=`왼쪽 ${left}/2 · 오른쪽 ${right}/2`;
+      const actor=g.roomActor.position;
+      if(t.held!==null){
+        // Pick by walking distance only. Guidance must not choose a weight combination.
+        const empty=t.cells.filter((c,i)=>!t.stock.some(b=>b.at===i));
+        empty.sort((a,b)=>Math.hypot(a.x-actor.x,a.z+1.2-actor.z)-Math.hypot(b.x-actor.x,b.z+1.2-actor.z));
+        const c=empty[0];
+        return q('balance-twin-place',`빈 칸에 상자 놓기 — ${status}`,point(c.x,c.z+1.2),'빈 칸 가까이에서 E · 터치는 놓기 버튼');
+      }
+      if(left+right===4)return q('balance-twin-retry','네 칸을 채웠지만 기울어졌다 — 무게 맞추기',point(0,t.seg.z0+7.5),'판 위 상자도 E로 다시 들어 바꿀 수 있다');
+      const stock=t.stock.filter(b=>b.at===-1).sort((a,b)=>actor.distanceToSquared(a.home)-actor.distanceToSquared(b.home));
+      const b=stock[0];
+      return q('balance-twin-fill',`각 판에 두 상자씩 놓기 — ${status}`,b?point(b.home.x,b.home.z+1.2):point(0,t.seg.z0+7.5),'E로 상자를 들고, 각 판의 빈 칸에서 놓자');
+    }
   }
   const gate=r.gates.find(x=>!x.solved);
   if(gate){const seg=r.dungeon.rectOf(gate.room);
@@ -72,12 +112,18 @@ export function floorRoute(from,to,rects,obstacles=[]) {
 
 export function buildQuestGuide(getGame) {
   const style=document.createElement('style');style.textContent=`
-  #questGuide{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 300px));z-index:30;font:14px system-ui;color:#fff3d1;text-align:center}
+  #questGuide{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(370px,calc(100% - 300px));z-index:30;font:18px/1.4 system-ui;color:#fff3d1;text-align:center}
   #questGuide[hidden],#questGuide [hidden]{display:none!important}
-  #questGuide button{width:100%;min-height:52px;border:1px solid #d6b87888;border-radius:14px;background:linear-gradient(120deg,#102732ef,#29403aeb);color:inherit;padding:8px 16px;cursor:pointer;font:inherit;box-shadow:0 4px 20px #0004}
-  #questGuide button:focus-visible{outline:3px solid #ffe1a2;outline-offset:3px}#questGuide small{display:block;font-size:11px;color:#cfc8ad;margin-bottom:3px}#questText{display:block}
+  #questGuide button{width:100%;min-height:48px;display:grid;grid-template-columns:29px minmax(0,1fr);grid-template-areas:'rose quest' 'rose help';align-items:center;gap:1px 10px;border:1px solid #b0b19a99;border-left:3px solid #c9aa6f;border-radius:5px;background:linear-gradient(105deg,#102b2dee,#16332fe6);color:inherit;padding:6px 12px;cursor:pointer;font:inherit;text-align:left;box-shadow:0 3px 14px #0b252942}
+  #questGuide button::before{content:'';grid-area:rose;width:29px;height:29px;background:center/contain no-repeat url('assets/ui/navigation-rose.webp');opacity:.8}
+  #questGuide button[aria-pressed=true]{border-left-color:#ffe6a2}
+  #questGuide button[aria-pressed=true]::before{opacity:1}
+  #questGuide button:focus-visible{outline:3px solid #ffe1a2;outline-offset:3px}#questGuide small{grid-area:help;display:block;font-size:12px;line-height:1.33;color:#c5d4c8}#questText{grid-area:quest;display:block;font-weight:650}
+  @media(max-width:320px){#questGuide button{grid-template-columns:minmax(0,1fr);grid-template-areas:'quest' 'help'}#questGuide button::before{display:none}}
   #questDirection{margin:8px auto;padding:5px 12px;border-radius:20px;background:#12242bd9;width:fit-content;max-width:100%;font-size:12px}#questArrow{display:inline-block;font-size:25px;color:#ffe09a;text-shadow:0 0 12px #ffc760;vertical-align:middle;margin-right:9px}#questSparks{color:#edc478;animation:questGlow 1.6s ease-in-out infinite;margin-right:7px}@keyframes questGlow{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){#questSparks{animation:none}}
-  @media(max-width:650px){#questGuide{top:calc(108px + env(safe-area-inset-top));width:calc(100% - 32px);font-size:13px}#questGuide button{padding:7px 12px;min-height:48px}}
+  @media(max-width:650px){#questGuide{top:calc(124px + env(safe-area-inset-top));width:calc(100% - 32px)}#questGuide button{padding:7px 12px;min-height:48px}}
+  body.touch-mode #questGuide{font-size:18px}
+  @media(max-height:300px){#questGuide{top:12px;left:12px;transform:none;width:calc(100% - 156px)}#questGuide small,#questDirection{display:none!important}#questGuide button{padding:6px 10px;max-height:64px;overflow-y:auto}}
   `;document.head.appendChild(style);
   const el=document.createElement('section');el.id='questGuide';el.hidden=true;el.setAttribute('aria-label','현재 퀘스트');
   el.innerHTML='<button type="button" aria-pressed="false"><small>현재 퀘스트 · 눌러서 길 안내</small><span id="questText" aria-live="polite"></span></button><div id="questDirection" hidden><span id="questSparks" aria-hidden="true">✦ ·</span><span id="questArrow" aria-hidden="true">↑</span><span id="questDistance"></span></div>';document.body.appendChild(el);
@@ -106,7 +152,7 @@ export function buildQuestGuide(getGame) {
     const g=getGame();
     document.body.classList.toggle('chronicle-overview',!hidden&&g.mode==='room'&&g.room?.spec.id==='strata'&&(g.roomActor?.cameraProfile()?.overviewMix??0)>.9);
     quest=currentQuest(g);el.hidden=hidden||!quest;if(el.hidden)return;
-    if(quest.id!==lastId){lastId=quest.id;label.textContent=quest.text;}
+    if(quest.id!==lastId||label.textContent!==quest.text){lastId=quest.id;label.textContent=quest.text;}
     button.querySelector('small').textContent=enabled?'현재 퀘스트 · 안내 끄기':'현재 퀘스트 · 눌러서 길 안내';
     direction.hidden=!enabled;if(!enabled)return;
     if(!quest.target){arrow.hidden=true;detail.textContent=quest.hint;return;}

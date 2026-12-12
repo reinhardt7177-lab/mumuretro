@@ -22,7 +22,11 @@ const VERT = `
 // 지평선 → 천정 그라데이션. t를 그대로 쓰면 띠가 보이므로 smoothstep으로 부드럽게 민다.
 const FRAG = `
   uniform vec3 uTop, uHorizon;
+  uniform vec3 uSunDirection;
   uniform float uSkyTime, uSkyTransition;
+  #ifdef HAS_CLOUD_ATLAS
+    uniform sampler2D uCloudAtlas;
+  #endif
   varying vec3 vLocal;
   float skyHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
   float skyNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(skyHash(i),skyHash(i+vec2(1.,0.)),f.x),mix(skyHash(i+vec2(0.,1.)),skyHash(i+1.),f.x),f.y);}
@@ -32,12 +36,29 @@ const FRAG = `
     float t = clamp(d.y, 0.0, 1.0);
     t = smoothstep(0.0, uSkyTransition, t);
     vec3 color=mix(uHorizon,uTop,t);
+    float sunAngle=max(dot(d,uSunDirection),0.);
+    color+=vec3(.25,.17,.08)*pow(sunAngle,18.)*smoothstep(.01,.16,d.y);
+    #ifdef HAS_CLOUD_ATLAS
+    // The Blender camera captured every longitude and sixty degrees above level.
+    vec2 cloudUV=vec2(atan(d.z,d.x)*.15915494+.5+uSkyTime*.00012,
+                      asin(clamp(d.y,0.,1.))*.95492966);
+    vec4 bank=texture2D(uCloudAtlas,cloudUV);
+    float opacity=bank.a*smoothstep(.01,.105,d.y)*(1.-smoothstep(.97,1.,cloudUV.y));
+    vec3 cloud=mix(uHorizon,bank.rgb,.70)+vec3(.10,.085,.055);
+    color=mix(color,cloud,opacity);
+    #else
     // Soft bounded cloud banks. Their opacity fades at the same horizon as fog.
     vec2 uv=d.xz/(max(.0,d.y)+.22)*1.65+vec2(uSkyTime*.006,uSkyTime*.0028);
     float bank=skyFbm(uv),detail=skyNoise(uv*8.);
     float mask=smoothstep(.48,.68,bank+detail*.07)*smoothstep(.01,.15,d.y)*(1.-smoothstep(.7,.98,d.y));
     vec3 cloud=mix(uHorizon,vec3(.94,.96,.96),.62+.32*detail);
     color=mix(color,cloud,mask*.88);
+    #endif
+    float sun=smoothstep(cos(.014),cos(.0095),sunAngle)*smoothstep(.015,.09,d.y);
+    #ifdef HAS_CLOUD_ATLAS
+    sun*=1.-opacity;
+    #endif
+    color=mix(color,vec3(1.19,1.09,.88),sun);
     gl_FragColor = vec4(color, 1.0);
   }
 `;
@@ -53,6 +74,8 @@ export class Sky {
       uHorizon: { value: new THREE.Color(SKY.horizon) },
       uSkyTime: { value: 0 },
       uSkyTransition: { value: OUTDOOR.skyTransition },
+      uSunDirection: { value: new THREE.Vector3(0,1,0) },
+      uCloudAtlas: { value: null },
     };
 
     // 돔 — 안쪽에서 보므로 BackSide. depthWrite를 끄고 renderOrder를 낮춰 항상 맨 뒤에 둔다.
@@ -61,6 +84,17 @@ export class Sky {
       side: THREE.BackSide, depthWrite: false, fog: false,
     });
     domeMat.userData.outlineParameters = { visible: false };
+    new THREE.TextureLoader().load('assets/sky/afternoon-clouds.webp', texture => {
+      texture.colorSpace=THREE.SRGBColorSpace;
+      texture.wrapS=THREE.RepeatWrapping;
+      // Adjacent fragments at the panorama cut jump from U=1 to U=0.
+      // An inferred mip level there averages the whole sky into a visible line.
+      texture.minFilter=THREE.LinearFilter;
+      texture.generateMipmaps=false;
+      this.uniforms.uCloudAtlas.value=texture;
+      domeMat.defines.HAS_CLOUD_ATLAS=1;
+      domeMat.needsUpdate=true;
+    }, undefined, () => { /* The dome can draw its procedural cloud banks offline. */ });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(R * 2.4, 32, 20), domeMat);
     this.dome.renderOrder = -100;
     this.dome.frustumCulled = false;
@@ -79,6 +113,7 @@ export class Sky {
     for (const m of this.ridges) engine.scene.add(m);
 
     this._up = new THREE.Vector3(0, 1, 0);
+    this._inverseOrientation=new THREE.Quaternion();
     this._ground = new THREE.Vector3();
     this.backdrop=null;this._scene=engine.scene;
   }
@@ -136,10 +171,14 @@ export class Sky {
   // 돔은 카메라를, 입체 원경은 실제 지면을 따른다. 둘 다 구면의 up을 쓴다.
   update(player, camera, dt=0) {
     // Title owns its camera directly, but uses the same globe lighting frame.
-    if(!this.engine._lightingPosition?.equals(player.position))this.engine.syncOutdoorLighting(player);
+    if(!this.engine.outdoorFrame||!this.engine._lightingPosition?.equals(player.position)||this.engine.outdoorFrame.revision!==player.traversalRevision)this.engine.syncOutdoorLighting(player);
     this.uniforms.uSkyTime.value+=Math.max(0,dt);
     const up = this._up.copy(player.position).normalize();
-    const q = new THREE.Quaternion().setFromUnitVectors(_Y, up);
+    const q=this.engine.outdoorFrame.dome;
+    this._inverseOrientation.copy(q).invert();
+    const sun=this.engine.sun;
+    this.uniforms.uSunDirection.value.copy(sun.position).sub(sun.target.position)
+      .normalize().applyQuaternion(this._inverseOrientation);
     if(!this.backdrop&&horizonAssets.loaded){
       this.backdrop=buildHorizonBackdrop();
       if(this.backdrop){for(const old of this.ridges){this._scene.remove(old);old.geometry.dispose();old.material.dispose();}this.ridges=this.backdrop.meshes;this._scene.add(this.backdrop.group);}
@@ -152,5 +191,4 @@ export class Sky {
   }
 }
 
-const _Y = new THREE.Vector3(0, 1, 0);
 export { LIGHT };

@@ -16,6 +16,7 @@ import { toon } from '../render/Toon.js';
 import { RULES, KINDS, WRONG, BEASTS, LEGEND } from '../data/forage.js';
 import { josa } from '../util/josa.js';
 import { batchStaticChildren } from './StaticMeshBatch.js';
+import { createFieldTracks, fieldTrackSurface } from './FieldWildlife.js';
 
 // ★ 씨앗 난수를 `(s * 1103515245 + 12345) % 2147483648`로 굴리고 있었다.
 //   s가 2^31까지 가면 곱이 **2.4e18** — 자바스크립트 안전 정수(9.0e15)를 넘어
@@ -155,7 +156,22 @@ export function pickLegendSpots(planet, landingDir) {
   ];
 }
 
-export function buildForage(scene, planet, spots, legendSpots, carpet) {
+export function buildForage(scene, planet, spots, legendSpots, carpet, art = {}) {
+  const sharedGeometry = new WeakSet();
+  let specimens = art.specimens;
+  function placeSpecimen(name, parent) {
+    const source = specimens?.get(name);
+    if (!source) return null;
+    const mesh = source.clone();
+    sharedGeometry.add(mesh.geometry);
+    parent.add(mesh);
+    return mesh;
+  }
+  function removeVisual(part) {
+    part.removeFromParent();
+    part.traverse(o => { if (o.isMesh && !sharedGeometry.has(o.geometry)) o.geometry.dispose(); });
+  }
+
   const R = planet.R;
 
   const green = toon(0x4c7a3e), greenD = toon(0x355a2c);
@@ -183,7 +199,6 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
     const g = new THREE.Group();
     g.position.copy(fr.position);
     g.quaternion.copy(fr.quaternion);
-    scene.add(g);
     return g;
   };
 
@@ -272,11 +287,12 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
   // 1) 열매 나무 — 익은 것은 **무거워서 처지고 짙다**
   const buildFruit = (dir, seed) => {
     const g = plant(dir);
-    box(0.5, 2.6, 0.5, bark, 0, 1.3, 0, g);
-    blocks.push({ g, x: 0, z: 0, r: 0.75 });
-    for (let k = 0; k < 3; k++) {
-      const c = new THREE.Mesh(new THREE.ConeGeometry(1.9 - k * 0.45, 1.3, 7), green);
-      c.position.y = 2.4 + k * 0.75; c.castShadow = true; g.add(c);
+    if (!placeSpecimen('orchard_crown', g)) {
+      box(0.5, 2.6, 0.5, bark, 0, 1.3, 0, g);
+      for (let k = 0; k < 3; k++) {
+        const c = new THREE.Mesh(new THREE.ConeGeometry(1.9 - k * 0.45, 1.3, 7), green);
+        c.position.y = 2.4 + k * 0.75; c.castShadow = true; g.add(c);
+      }
     }
     const cands = [];
     const rnd = mkRnd(seed);
@@ -288,11 +304,17 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
       const cg = cand(g, x, z);
       // 익은 것은 아래(1.45), 덜 익은 것은 위(2.5). 색도 다르다 — 규칙이 그렇다.
       const y = ripe ? 1.45 : 2.5 + (k % 2) * 0.25;
-      const f = new THREE.Mesh(new THREE.IcosahedronGeometry(ripe ? 0.30 : 0.20, 0),
-        toon(ripe ? 0xb8402c : 0x9fbe5a));
-      f.position.y = y; f.castShadow = true; cg.add(f);
-      // 익은 건 가지가 처진 것으로 보이게 줄기를 길게
-      box(0.06, ripe ? 0.5 : 0.22, 0.06, bark, 0, y + (ripe ? 0.4 : 0.16), 0, cg);
+      const fruit = placeSpecimen(ripe ? 'fruit_ripe' : 'fruit_green', cg);
+      if (fruit) {
+        fruit.position.y=y;
+        fruit.rotation.y=a;
+      } else {
+        const f = new THREE.Mesh(new THREE.IcosahedronGeometry(ripe ? 0.30 : 0.20, 0),
+          toon(ripe ? 0xb8402c : 0x9fbe5a));
+        f.position.y = y; f.castShadow = true; cg.add(f);
+        // 익은 건 가지가 처진 것으로 보이게 줄기를 길게
+        box(0.06, ripe ? 0.5 : 0.22, 0.06, bark, 0, y + (ripe ? 0.4 : 0.16), 0, cg);
+      }
       cands.push({ x, z, ok: ripe, why: WRONG.fruit, grp: cg });
     }
     return { kind: 'fruit', dir, group: g, cands };
@@ -323,20 +345,23 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
       const a = (k / 4) * Math.PI * 2 + 0.5;
       const x = Math.sin(a) * 1.25, z = Math.cos(a) * 1.25;
       const cg = cand(g, x, z);
-      box(0.16, 0.62, 0.16, stem, 0, 0.31, 0, cg);
-      if (sp.ring) {                                      // 대의 고리
-        const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 8), stem);
-        r2.position.y = 0.42; cg.add(r2);
+      const specimenName='mushroom_'+(sp.dome ? 'umbrella' : 'cup')+(sp.ring ? '_ring' : '_plain');
+      if (!placeSpecimen(specimenName, cg)) {
+        box(0.16, 0.62, 0.16, stem, 0, 0.31, 0, cg);
+        if (sp.ring) {                                      // 대의 고리
+          const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 8), stem);
+          r2.position.y = 0.42; cg.add(r2);
+        }
+        // ★ 맞는 것만 주황으로 칠해 놨었다. 그러면 **규칙을 안 읽어도 색으로 풀린다** —
+        //   퍼즐이 통째로 사라진다. 색은 갓 모양만 따라간다(모양은 어차피 보이니까).
+        //   숨겨야 하는 건 고리다.
+        const cap = new THREE.Mesh(
+          sp.dome ? new THREE.ConeGeometry(0.42, 0.3, 9)     // 우산처럼 덮인
+            : new THREE.CylinderGeometry(0.44, 0.18, 0.18, 9), // 접시처럼 뒤집힌
+          sp.dome ? capMat : capBad);
+        cap.position.y = sp.dome ? 0.76 : 0.7;
+        cap.castShadow = true; cg.add(cap);
       }
-      // ★ 맞는 것만 주황으로 칠해 놨었다. 그러면 **규칙을 안 읽어도 색으로 풀린다** —
-      //   퍼즐이 통째로 사라진다. 색은 갓 모양만 따라간다(모양은 어차피 보이니까).
-      //   숨겨야 하는 건 고리다.
-      const cap = new THREE.Mesh(
-        sp.dome ? new THREE.ConeGeometry(0.42, 0.3, 9)     // 우산처럼 덮인
-          : new THREE.CylinderGeometry(0.44, 0.18, 0.18, 9), // 접시처럼 뒤집힌
-        sp.dome ? capMat : capBad);
-      cap.position.y = sp.dome ? 0.76 : 0.7;
-      cap.castShadow = true; cg.add(cap);
       cands.push({ x, z, ok: sp.ring && sp.dome, grp: cg,
         why: !sp.ring ? WRONG.mushroom_ring : WRONG.mushroom_cap });
     });
@@ -357,19 +382,21 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
       const a = (k / 3) * Math.PI * 2 + 0.4;
       const x = Math.sin(a) * 1.5, z = Math.cos(a) * 1.5;
       const cg = cand(g, x, z);
-      box(0.09, 1.0, 0.09, greenD, 0, 0.5, 0, cg);
-      // 잎 — 마주나기는 같은 높이에 둘씩, 어긋나기는 번갈아 하나씩
-      for (let n = 0; n < 3; n++) {
-        const y = 0.34 + n * 0.24;
-        const sides = sp.opp ? [-1, 1] : [n % 2 ? 1 : -1];
-        for (const sd of sides) {
-          // 색은 셋 다 같다. 톱니는 **톱니로** 보여야지 색으로 보이면 안 된다 —
-          // 버섯에서 색이 답을 흘리던 것과 같은 실수다.
-          const leaf = box(0.44, 0.05, 0.2, green, sd * 0.26, y, 0, cg);
-          leaf.rotation.z = sd * 0.25;
-          if (sp.saw) {                                   // 톱니 — 가장자리에 이가 난다
-            for (let t2 = 0; t2 < 3; t2++) {
-              box(0.09, 0.05, 0.09, green, sd * (0.13 + t2 * 0.15), y + 0.02, 0.13, cg);
+      if (!placeSpecimen('herb_'+(sp.opp ? 'paired' : 'alternate')+(sp.saw ? '_toothed' : '_smooth'), cg)) {
+        box(0.09, 1.0, 0.09, greenD, 0, 0.5, 0, cg);
+        // 잎 — 마주나기는 같은 높이에 둘씩, 어긋나기는 번갈아 하나씩
+        for (let n = 0; n < 3; n++) {
+          const y = 0.34 + n * 0.24;
+          const sides = sp.opp ? [-1, 1] : [n % 2 ? 1 : -1];
+          for (const sd of sides) {
+            // 색은 셋 다 같다. 톱니는 **톱니로** 보여야지 색으로 보이면 안 된다 —
+            // 버섯에서 색이 답을 흘리던 것과 같은 실수다.
+            const leaf = box(0.44, 0.05, 0.2, green, sd * 0.26, y, 0, cg);
+            leaf.rotation.z = sd * 0.25;
+            if (sp.saw) {                                   // 톱니 — 가장자리에 이가 난다
+              for (let t2 = 0; t2 < 3; t2++) {
+                box(0.09, 0.05, 0.09, green, sd * (0.13 + t2 * 0.15), y + 0.02, 0.13, cg);
+              }
             }
           }
         }
@@ -394,31 +421,34 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
       const a = (k / 3) * Math.PI * 2 + 0.6;
       const x = Math.sin(a) * 1.9, z = Math.cos(a) * 1.9;
       const cg = cand(g, x, z);
-      const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(0.85, 0), rockM);
-      rock.position.y = 0.5; rock.castShadow = true; cg.add(rock);
-      // ★ 0.95였다. 밀려나는 거리 0.95+0.32=1.27인데 손이 1.4라 여유가 0.13u뿐 —
-      //   각도가 조금만 틀어져도 프롬프트가 깜박인다. 바위 반지름은 0.85이므로
-      //   0.78이면 표면에서 0.07 안쪽까지만 들어가고 여유는 0.30u가 된다.
-      blocks.push({ g, x, z, r: 0.78 });
-      // 빛나는 결 — 셋 다 빛난다. 이것만 보고는 못 고른다.
-      for (let n = 0; n < 4; n++) {
-        const a2 = (n / 4) * Math.PI * 2;
-        const sh = box(0.22, 0.05, 0.22, saltM,
-          Math.sin(a2) * 0.6, 0.62 + (n % 2) * 0.18, Math.cos(a2) * 0.6, cg);
-        sh.rotation.y = a2;
+      if (!placeSpecimen('salt_outcrop', cg)) {
+        const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(0.85, 0), rockM);
+        rock.position.y = 0.5; rock.castShadow = true; cg.add(rock);
+        // ★ 0.95였다. 밀려나는 거리 0.95+0.32=1.27인데 손이 1.4라 여유가 0.13u뿐 —
+        //   각도가 조금만 틀어져도 프롬프트가 깜박인다. 바위 반지름은 0.85이므로
+        //   0.78이면 표면에서 0.07 안쪽까지만 들어가고 여유는 0.30u가 된다.
+        // 빛나는 결 — 셋 다 빛난다. 이것만 보고는 못 고른다.
+        for (let n = 0; n < 4; n++) {
+          const a2 = (n / 4) * Math.PI * 2;
+          const sh = box(0.22, 0.05, 0.22, saltM,
+            Math.sin(a2) * 0.6, 0.62 + (n % 2) * 0.18, Math.cos(a2) * 0.6, cg);
+          sh.rotation.y = a2;
+        }
       }
       // 발치의 **깨진 조각** — 여기에 답이 있다
       for (let n = 0; n < 5; n++) {
         const a2 = (n / 5) * Math.PI * 2 + 0.3;
-        let frag;
-        if (sp === 'cube') frag = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), saltM);
-        else if (sp === 'hex') frag = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.14, 0.14, 0.32, 6), saltM);
-        else frag = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), saltM);
+        let frag = placeSpecimen('shard_'+sp, cg);
+        if (!frag) {
+          if (sp === 'cube') frag = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), saltM);
+          else if (sp === 'hex') frag = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.32, 6), saltM);
+          else frag = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), saltM);
+          cg.add(frag);
+        }
         frag.position.set(Math.sin(a2) * 0.78, 0.12, Math.cos(a2) * 0.78);
         if (sp !== 'cube') frag.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
         else frag.rotation.y = a2;                        // 정육면체는 반듯하게 놓인다
-        frag.castShadow = true; cg.add(frag);
+        frag.castShadow = true;
       }
       cands.push({ x, z, ok: sp === 'cube', grp: cg,
         why: sp === 'hex' ? WRONG.salt_hex : WRONG.salt_rough });
@@ -520,6 +550,18 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
   //
   // ★ 미끼가 넷이고 짐승이 넷이다. **무엇을 거느냐가 무엇이 오느냐를 정한다.**
   //   틀린 미끼는 빈 덫이 아니라 **다른 짐승도 안 오는 것**이다(그 자리엔 그 짐승만 산다).
+  function fitTracks(id, yaw, g) {
+    const ground = fieldTrackSurface(planet, carpet, g) || ((x, z) => {
+      const y = groundY(g, x, z);
+      return y + lift(g.localToWorld(_gv.set(x, y, z)).normalize());
+    });
+    return createFieldTracks(id, yaw, ground);
+  }
+  function authoredBeast(id) {
+    const model = art.createBeast?.(id);
+    model?.traverse(part => { if (part.isMesh) sharedGeometry.add(part.geometry); });
+    return model;
+  }
   const buildTrap = (dir, seed, beastId) => {
     const g = plant(dir);
     const rnd = mkRnd(seed);
@@ -530,51 +572,57 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
     const su = Math.sin(A), cu = Math.cos(A);
     const at = (u, v) => ({ x: su * u + cu * v, z: cu * u - su * v });
 
-    // 다져진 길 — 폭·각도·간격을 흔든다. 규칙적이면 널판으로 보인다.
-    const PATH = toon(0x6b5940), FOOT = toon(0x2e2419);
-    for (let k = 0; k < 8; k++) {
-      const p2 = at(-3.3 + k * 0.62, (rnd() - 0.5) * 0.4);
-      layFlat(box(0.85 + rnd() * 0.6, 0.08, 0.5 + rnd() * 0.3, PATH, 0, 0, 0, g),
-        g, p2.x, p2.z, A + (rnd() - 0.5) * 0.5, 0.02);
-    }
-    for (let k = 0; k < 5; k++) {
-      const u = -3.0 + k * 0.62;
-      for (const sd of [-0.3, 0.3]) {
-        const p2 = at(u, sd);
-        footPrint(g, beast.id, p2.x, p2.z, A, FOOT);
-      }
-    }
-
-    // 먹다 만 것 — **미끼가 무엇인지 여기 적혀 있다.** 밝은 돌판 위에 크게.
-    const lk = beast.eats;
-    const lp = at(-2.5, 1.45);
     const LC = { fruit: 0xb8402c, mushroom: 0xb9663f, herb: 0x6f9c52, salt: 0xcfe3ea };
-    layFlat(box(0.8, 0.1, 0.8, toon(0xa8a49a), 0, 0, 0, g), g, lp.x, lp.z, A, 0.04);
-    const lgy = groundY(g, lp.x, lp.z);
-    // ★ 처음엔 0.34였다. 토끼(몸통 0.4)만 한 열매가 굴러다녀서 축척이 무너졌다 —
-    //   "먹다 만 것"은 짐승보다 작아야 먹다 만 것으로 읽힌다.
-    const left = new THREE.Mesh(
-      lk === 'fruit' ? new THREE.IcosahedronGeometry(0.19, 0)
-        : lk === 'mushroom' ? new THREE.ConeGeometry(0.18, 0.24, 7)
-          : lk === 'salt' ? new THREE.BoxGeometry(0.18, 0.18, 0.18)
-            : new THREE.BoxGeometry(0.38, 0.06, 0.18),
-      toon(LC[lk]));
-    left.position.set(lp.x, lgy + 0.19, lp.z);
-    left.rotation.set(0.4, A, 0.25);
-    left.castShadow = true; g.add(left);
-    for (let k = 0; k < 3; k++) {
-      const q = at(-2.5 + (k - 1) * 0.32, 1.45 + (k % 2 ? 0.3 : -0.3));
-      const bit = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 0), toon(LC[lk]));
-      bit.position.set(q.x, groundY(g, q.x, q.z) + 0.08, q.z); g.add(bit);
-    }
-    for (let k = 0; k < 4; k++) {                       // 털 몇 올
-      const fp2 = at(-2.0 - k * 0.18, -1.3 - (k % 2) * 0.2);
-      layFlat(box(0.05, 0.05, 0.28, furM, 0, 0, 0, g), g, fp2.x, fp2.z, A + 0.4, 0.03);
+    const tracks = fitTracks(beast.id, A, g);
+    let fallbackTracks;
+    if (tracks) {
+      g.add(tracks);
+    } else {
+      // 다져진 길 — 폭·각도·간격을 흔든다. 규칙적이면 널판으로 보인다.
+      const PATH = toon(0x6b5940), FOOT = toon(0x2e2419);
+      for (let k = 0; k < 8; k++) {
+        const p2 = at(-3.3 + k * 0.62, (rnd() - 0.5) * 0.4);
+        layFlat(box(0.85 + rnd() * 0.6, 0.08, 0.5 + rnd() * 0.3, PATH, 0, 0, 0, g),
+          g, p2.x, p2.z, A + (rnd() - 0.5) * 0.5, 0.02);
+      }
+      for (let k = 0; k < 5; k++) {
+        const u = -3.0 + k * 0.62;
+        for (const sd of [-0.3, 0.3]) {
+          const p2 = at(u, sd);
+          footPrint(g, beast.id, p2.x, p2.z, A, FOOT);
+        }
+      }
+
+      // 먹다 만 것 — **미끼가 무엇인지 여기 적혀 있다.** 밝은 돌판 위에 크게.
+      const lk = beast.eats;
+      const lp = at(-2.5, 1.45);
+      layFlat(box(0.8, 0.1, 0.8, toon(0xa8a49a), 0, 0, 0, g), g, lp.x, lp.z, A, 0.04);
+      const lgy = groundY(g, lp.x, lp.z);
+      // ★ 처음엔 0.34였다. 토끼(몸통 0.4)만 한 열매가 굴러다녀서 축척이 무너졌다 —
+      //   "먹다 만 것"은 짐승보다 작아야 먹다 만 것으로 읽힌다.
+      const left = new THREE.Mesh(
+        lk === 'fruit' ? new THREE.IcosahedronGeometry(0.19, 0)
+          : lk === 'mushroom' ? new THREE.ConeGeometry(0.18, 0.24, 7)
+            : lk === 'salt' ? new THREE.BoxGeometry(0.18, 0.18, 0.18)
+              : new THREE.BoxGeometry(0.38, 0.06, 0.18),
+        toon(LC[lk]));
+      left.position.set(lp.x, lgy + 0.19, lp.z);
+      left.rotation.set(0.4, A, 0.25);
+      left.castShadow = true; g.add(left);
+      for (let k = 0; k < 3; k++) {
+        const q = at(-2.5 + (k - 1) * 0.32, 1.45 + (k % 2 ? 0.3 : -0.3));
+        const bit = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 0), toon(LC[lk]));
+        bit.position.set(q.x, groundY(g, q.x, q.z) + 0.08, q.z); g.add(bit);
+      }
+      for (let k = 0; k < 4; k++) {                       // 털 몇 올
+        const fp2 = at(-2.0 - k * 0.18, -1.3 - (k % 2) * 0.2);
+        layFlat(box(0.05, 0.05, 0.28, furM, 0, 0, 0, g), g, fp2.x, fp2.z, A + 0.4, 0.03);
+      }
+      fallbackTracks = g.children.slice();
     }
 
     // ── 눌림덫 ────────────────────────────────────────────────────────────
     const tp0 = at(2.7, 0);
-    blocks.push({ g, x: tp0.x, z: tp0.z, r: TRAP_BLOCK });
     const trapG = new THREE.Group();
     trapG.position.set(tp0.x, groundY(g, tp0.x, tp0.z), tp0.z);
     trapG.rotation.y = A;
@@ -634,7 +682,12 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
     box(0.16, 0.16, 0.36, furM, 0.3, 0.26, -1.0, stuck).rotation.x = 0.4;
     box(0.12, 0.34, 0.08, furM, -0.32, 0.34, -0.96, stuck).rotation.z = -0.3;
 
-    const beastG = buildBeast(beast.id, g);
+    let beastG = authoredBeast(beast.id);
+    if (beastG) {
+      g.add(beastG);
+    } else {
+      beastG = buildBeast(beast.id, g);
+    }
 
     const dishes = [];
     ['fruit', 'mushroom', 'herb', 'salt'].forEach((k, i) => {
@@ -653,7 +706,7 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
       dishes.push({ x: p2.x, z: p2.z, kind: k, mark });
     });
 
-    return { kind: 'meat', dir, group: g, beast, dishes, A, at,
+    return { kind: 'meat', dir, group: g, beast, dishes, A, at, fallbackTracks,
       trap: { x: tp0.x, z: tp0.z, set: null, t: 0, done: false, caught: false,
         crate, stick, baitM, beastG, stuck, wob: 0 } };
   };
@@ -667,8 +720,12 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
   // 다시 지을 때 옛 블록을 걷어내야 하니까.
   let seedTick = 1;
   const raise = (kind, dir, seed, id, beastId) => {
-    const before = blocks.length;
     const site = BUILD[kind](dir, seed, beastId);
+    scene.add(site.group);
+    const addBlock = (x, z, r) => blocks.push({g:site.group, x, z, r, site:id});
+    if (kind === 'fruit') addBlock(0, 0, .75);
+    if (kind === 'salt') for (const c of site.cands) addBlock(c.x, c.z, .78);
+    if (site.trap) addBlock(site.trap.x, site.trap.z, TRAP_BLOCK);
     // Only these parents own static child transforms. Candidates remain
     // separate so harvesting, regrowth and imported saves hide one choice.
     if (site.cands) {
@@ -676,7 +733,6 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
       for (const candidate of site.cands) batchStaticChildren(candidate.grp);
     }
     if (site.trap) batchStaticChildren(site.trap.crate);
-    for (let k = before; k < blocks.length; k++) blocks[k].site = id;
     site.id = id; site.dir = dir; site.seed = seed; site.regrowT = -1;
     site.beastId = beastId;
     return site;
@@ -730,9 +786,8 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
   };
   for (const spec of legendSpots || []) {
     found[spec.id] = false; bag[spec.id] = 0;
-    const before = blocks.length;
     const site = buildLegend(spec);
-    for (let k = before; k < blocks.length; k++) blocks[k].site = spec.id;
+    scene.add(site.group);
     site.id = spec.id; site.seed = 1; site.regrowT = -1;
     BUILD[spec.id] = () => buildLegend(spec);      // 다시 날 때도 같은 모양
     sites.push(site);
@@ -742,10 +797,10 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
   const replaceSite = (site, seed) => {
     const i = sites.indexOf(site);
     if (i < 0) return;
-    scene.remove(site.group);
-    site.group.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+    removeVisual(site.group);
     for (let k = blocks.length - 1; k >= 0; k--) if (blocks[k].site === site.id) blocks.splice(k, 1);
     sites[i] = raise(site.kind, site.dir, seed, site.id, site.beastId);
+    art.onVisualChange?.(site.group, sites[i].group);
     return sites[i];
   };
   // 다시 난다 — 자리는 그대로, **문제만 새로 섞인다.**
@@ -772,6 +827,7 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
       const rate = s.beast.id === 'rabbit' ? 15 : s.beast.id === 'chicken' ? 34 : 22;
       t.beastG.position.set(p2.x, gy + Math.abs(Math.sin(k * rate)) * hop, p2.z);
       t.beastG.rotation.y = s.A + Math.PI;
+      art.poseBeast?.(t.beastG, k);
     }
     if (t.t >= TRAP_WAIT && !t.done) {
       t.done = true; t.caught = right;
@@ -785,6 +841,62 @@ export function buildForage(scene, planet, spots, legendSpots, carpet) {
       t.crate.rotation.x = Math.abs(Math.sin(t.wob * 0.7)) * 0.05;
     }
   };
+
+  // Late art changes only the displayed children. Keep the live site, seed,
+  // body colliders, harvested flags, regrowth clock and trap mechanism intact.
+  if (!specimens && art.specimensReady) art.specimensReady.then(library => {
+    if (!library?.size) return;
+    specimens = library;
+    for (const site of sites) {
+      if (!site.cands || site.legend) continue;
+      const fresh = BUILD[site.kind](site.dir, site.seed);
+      const candidates = new Map(fresh.cands.map((c,i) => [c.grp, site.cands[i].grp]));
+      for (const live of candidates.values()) live.removeFromParent();
+      for (const child of [...site.group.children]) removeVisual(child);
+      for (const child of [...fresh.group.children]) {
+        const live = candidates.get(child);
+        if (live) {
+          for (const old of [...live.children]) removeVisual(old);
+          live.add(...child.children.slice());
+          site.group.add(live);
+          batchStaticChildren(live);
+        } else site.group.add(child);
+      }
+      batchStaticChildren(site.group);
+      art.onVisualChange?.(site.group);
+    }
+  });
+  function replaceTrapVisual(parts, next) {
+    const parent = parts[0].parent, slot = parent.children.indexOf(parts[0]);
+    for (const part of parts) removeVisual(part);
+    parent.add(next);
+    // Match the tree and camera traversal order of an already-loaded model.
+    parent.children.pop();
+    parent.children.splice(slot, 0, next);
+  }
+  art.whenWildlifeReady?.(kind => {
+    for (const site of sites) {
+      const t = site.trap;
+      if (!t) continue;
+      if (kind === 'tracks' && site.fallbackTracks) {
+        const tracks = fitTracks(site.beast.id, site.A, site.group);
+        if (!tracks) continue;
+        replaceTrapVisual(site.fallbackTracks, tracks);
+        site.fallbackTracks = null;
+      } else if (kind === 'beasts' && t.beastG.name !== 'field_' + site.beast.id) {
+        const beast = authoredBeast(site.beast.id);
+        if (!beast) continue;
+        const old = t.beastG;
+        beast.position.copy(old.position);
+        beast.quaternion.copy(old.quaternion);
+        beast.visible = old.visible;
+        replaceTrapVisual([old], beast);
+        t.beastG = beast;
+        if (beast.visible) art.poseBeast?.(beast, (t.t - (TRAP_WAIT - APPROACH)) / APPROACH);
+      } else continue;
+      art.onVisualChange?.(site.group);
+    }
+  });
 
   // ── 판정 ─────────────────────────────────────────────────────────────────
   const _up = new THREE.Vector3(), _p = new THREE.Vector3();
