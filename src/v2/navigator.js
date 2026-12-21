@@ -1,0 +1,161 @@
+import * as T from 'three';
+import {loadNavigator,buildNavigator} from '../sphere/Navigator.js';
+import {actionContract} from '../sphere/ActionPoses.js';
+import {V} from './paint.js';
+
+// The GLB has wrist weights but no finger joints. Keep the source geometry
+// intact and replace only the hand triangles on this preview instance.
+function gloves(actor,nav,motion){
+ const body=actor.getObjectByProperty('isSkinnedMesh',true);
+ if(!motion||!body?.geometry.index)return null;
+ const {index,attributes:{skinWeight,skinIndex}}=body.geometry;
+ const hands=['Right','Left'].map(side=>body.skeleton.bones.indexOf(nav.bones[side+'Hand']));
+ if(hands.includes(-1))return null;
+ const distal=new Uint8Array(skinIndex.count);
+ for(let i=0;i<distal.length;++i)for(let k=4*i;k<4*i+4;++k)
+   if(skinWeight.array[k]>.5&&hands.includes(skinIndex.array[k]))distal[i]=1;
+ const kept=[];
+ for(let i=0;i<index.count;i+=3){
+   const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2);
+   if(!distal[a]||!distal[b]||!distal[c])kept.push(a,b,c);
+ }
+ if(kept.length===index.count)return null;
+ const geometry=new T.BufferGeometry();
+ for(const [name,attribute] of Object.entries(body.geometry.attributes))geometry.setAttribute(name,attribute);
+ body.geometry=geometry.setIndex(kept);
+ const material=new T.MeshLambertMaterial({vertexColors:true,emissive:0x080506});
+ return ['Right','Left'].map((side,i)=>{
+   const {geo,update}=motion.glove(i);
+   const mesh=new T.Mesh(geo,material);
+   mesh.name='Navigator glove '+side;
+   mesh.quaternion.copy(nav.poseLayer.grips[side].quaternion);
+   mesh.scale.setScalar(100); // armature units are centimetres
+   mesh.castShadow=mesh.receiveShadow=true;
+   mesh.frustumCulled=false;
+   nav.bones[side+'Hand'].add(mesh);
+   return {mesh,update};
+ });
+}
+
+// The original navigator has skinned hands. Keep the prop origins in player
+// space, with the palm sockets sampled after locomotion and the action pose.
+export async function navigatorPreview(glider,art){
+ if(!await loadNavigator()||!actionContract())return null;
+ const actor=buildNavigator(glider),nav=actor.userData.navigator;
+ const vector=V();
+ const right=new T.Group(),left=new T.Group(),band=new T.Group(),badge=new T.Group();
+ actor.add(right,left,band,badge);
+ function grip(side,mount){
+   const local=actor.worldToLocal(nav.gripWorld(side,vector));
+   mount.position.copy(local);
+ }
+ function moveBand(){
+   actor.updateMatrixWorld(true);
+   const wrist=actor.worldToLocal(nav.bones.RightHand.getWorldPosition(vector));
+   band.position.copy(wrist);
+   const elbow=actor.worldToLocal(nav.bones.RightForeArm.getWorldPosition(vector));
+   const axis=elbow.sub(band.position).normalize();
+   band.quaternion.setFromUnitVectors(up,axis);
+   band.position.addScaledVector(axis,.24);
+ }
+ const up=V(0,1,0);
+ right.scale.setScalar(.8);left.scale.setScalar(.8);
+ left.rotation.x=-1.32;
+ band.scale.setScalar(.84);
+ badge.position.set(0,.96,-.163);
+ badge.scale.setScalar(.74);
+ function pose(a,p,active){
+   const ready=active&&a.foe&&p.grounded&&a.hp;
+   if(ready){
+     const f=a.swing?1-a.swing/(a.combo===3?.51:.33):0;
+     const sweep=Math.sin(Math.PI*f);
+     if(a.art==='sword'){
+       const side=a.combo===2?-1:1;
+       nav.solvePalm('Right',vector.set(-.32+.26*side*Math.sin((f-.5)*Math.PI)*sweep,.855+.23*sweep,.23+.31*sweep),1);
+       right.rotation.x=-.52+.59*sweep;
+     }else{
+       nav.solvePalm('Left',vector.set(.28,1.08,.52),1);
+       nav.solvePalm('Right',vector.set(-.21,1.055,a.art==='spell'?.51:.19+.23*a.cast),1);
+     }
+     grip('Right',right);grip('Left',left);
+   }
+   moveBand();
+ }
+ const motion=art?.effects;
+ const digits=gloves(actor,nav,motion);
+ if(digits)band.scale.setScalar(.69);
+ const wrist=new T.Quaternion(),goal=new T.Quaternion();
+ const align=[new T.Quaternion().setFromEuler(new T.Euler(0,-Math.PI/2,2.90,'ZYX')),
+   new T.Quaternion().setFromAxisAngle(V(0,0,1),-Math.PI/2)];
+ const forward=V(0,0,1);
+ const unalign=align.map(q=>q.clone().invert());
+ const correction=new T.Quaternion();
+ const offset=new T.Quaternion(),basis=new T.Quaternion(),local=new T.Quaternion();
+ const rotation=new T.Euler(0,0,0,'YXZ');
+ // Apply actor-space deltas to the freshly sampled skeleton. The imported
+ // bones have different rest axes on the two sides.
+ function turn(name,x,y,z){
+   const bone=nav.bones[name];
+   bone.parent.getWorldQuaternion(basis).invert().multiply(actor.quaternion);
+   offset.setFromEuler(rotation.set(x,y,z));
+   bone.quaternion.premultiply(local.copy(basis).multiply(offset).multiply(basis.invert()));
+ }
+ function leg(side,i,spread){
+   const v=motion.joints;
+   turn(side+'UpLeg',-v[i],0,spread);
+   turn(side+'Leg',v[i+1],0,0);
+   turn(side+'Foot',v[i]-v[i+1],0,-spread);
+ }
+ function palm(i,side,mount,wet){
+   const v=motion.joints,hold=v[28+i];
+   wrist.copy(mount.quaternion);
+   if(digits&&!wet){
+     goal.copy(wrist).multiply(align[i]);
+     wrist.setFromAxisAngle(forward,v[30+i]).slerp(goal,hold);
+   }
+   nav.solvePalm(side,vector.fromArray(v,6+i*3),wet?1:v[27],wrist);
+   if(!digits){grip(side,mount);return}
+   const {mesh}=digits[i],hand=mesh.parent;
+   mesh.worldToLocal(nav.bones[side+'ForeArm'].getWorldPosition(vector)).negate();
+   motion.wrist(vector.x,vector.y,vector.z,hold);
+   correction.fromArray(motion.correction);
+   hand.quaternion.multiply(mesh.quaternion).multiply(correction)
+     .multiply(local.copy(mesh.quaternion).invert());
+   grip(side,mount);
+   if(hold>.001){
+     mesh.localToWorld(vector.set(0,-.035,.078));
+     mount.position.lerp(actor.worldToLocal(vector),hold);
+     actor.getWorldQuaternion(basis).invert();
+     mesh.getWorldQuaternion(goal).premultiply(basis).multiply(unalign[i]);
+     mount.quaternion.slerp(goal,hold);
+   }
+ }
+ function animate(a,p,active,t,dt){
+   const wet=p.swim&&active;
+   const ready=active&&p.grounded&&(a.hurt||a.hp&&(a.foe||a.swing||a.cast||a.dash));
+   const mode=!active?5:wet?4:!ready?0:a.art==='bow'?2:a.art==='spell'?3:1;
+   motion.motion(t,dt,mode,Math.hypot(p.vx,p.vz),a.combo,a.swing,a.cast,a.dash,a.hurt,
+     a.shot?a.shot.t/a.shot.duration:0,actor.rotation.y,a.dx,a.dz);
+   const v=motion.joints;
+   actor.rotation.set(wet?v[3]:0,active?v[34]:actor.rotation.y,wet?v[5]:0,'YXZ');
+   if(digits){digits[0].update();digits[1].update()}
+   if(wet){
+     // Pivot around the shoulders without changing the travel collider.
+     vector.set(0,1.128*actor.scale.y,0).applyQuaternion(actor.quaternion);
+     actor.position.set(p.x,v[4],p.z).sub(vector);
+   }
+   if(wet||v[1]>.002){
+     if(!wet)actor.position.y=p.y-v[24]*actor.scale.y;
+     turn('Spine02',v[12],v[13],v[14]);
+     turn('Head',v[15],-v[13]*.78,v[39]);
+     leg('Right',16,v[38]-v[25]);leg('Left',18,v[38]+v[25]);
+     right.rotation.set(v[20],v[21],v[22],'YXZ');
+     left.rotation.set(0,0,v[23]);
+     palm(0,'Right',right,wet);palm(1,'Left',left,wet);
+   }
+   moveBand();
+ }
+ actor.userData.sockets={right,left,band,badge,pose:motion?animate:pose,motion,
+   reach(amount){nav.solvePalm('Right',vector.set(-.24,1.22,.51),amount)}};
+ return actor;
+}

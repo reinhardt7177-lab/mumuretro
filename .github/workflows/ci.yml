@@ -18,5 +18,6 @@ jobs:
           node --experimental-vm-modules tools/check-state.cjs
           node --experimental-vm-modules tools/check-twin-guidance-unit.cjs
           node tools/check-web-rebuild.cjs
+          node tools/check-planet-v2.mjs
           node tools/build-web.cjs
           node tools/check-web-release.cjs

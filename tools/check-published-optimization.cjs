@@ -1,6 +1,6 @@
 // Deployment audit only: fresh Edge context; no personal profile, save, or downloaded asset files.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),entries=['index.html','fire-trial.html','src','assets','vendor'];
+const root=path.resolve(__dirname,'..'),entries=['index.html','classic.html','fire-trial.html','src','assets','vendor'];
 const broken=process.argv.includes('--break-guardian'),revision=(process.env.EXPECTED_REVISION||'').trim();
 const base=(process.env.AUDIT_URL||'https://mumuretro.vercel.app').replace(/\/$/,'');
 assert(/^[a-f0-9]{40}$/.test(revision),'EXPECTED_REVISION must be the full intended Git commit');
@@ -34,7 +34,7 @@ async function publicBytes(files,expected){
 }
 (async()=>{let browser,context;try{
  const expected={};for(const entry of entries)inventory(entry,expected);const files=Object.keys(expected).sort();report.localFiles=expected;
- check('local runtime contains both entry points and the Windridge build',['index.html','fire-trial.html','src/world/WindDiscovery.js','assets/models/starsail-v03.glb'].every(f=>files.includes(f)),{files:files.length});
+ check('local runtime contains all three entry points and the Windridge build',['index.html','classic.html','fire-trial.html','src/world/WindDiscovery.js','assets/models/starsail-v03.glb'].every(f=>files.includes(f)),{files:files.length});
  const response=await request('assets/release.json');
  check('public release manifest is accessible without authentication bypass',response.status===200,{status:response.status,location:response.headers.get('location')});
  const manifest=await response.json();report.revision=manifest.sourceRevision;report.compatibilityLabel=manifest.release;
@@ -55,7 +55,7 @@ async function publicBytes(files,expected){
  page.on('pageerror',error=>report.errors.push({type:'pageerror',message:error.message}));
  page.on('console',message=>{if(message.type()==='error'&&/THREE|shader|WebGL|compil|program.*(?:link|validat)/i.test(message.text()))report.errors.push({type:'shader-console',message:message.text()});});
  if(broken)await page.route('**/assets/models/chronicle-temple/guardian-v0*.glb',route=>{report.blocked.push(route.request().url());return route.fulfill({status:404,body:'Injected missing guardian model'});});
- const navigation=await page.goto(base,{waitUntil:'domcontentloaded',timeout:90000});
+ const navigation=await page.goto(base+'/classic.html',{waitUntil:'domcontentloaded',timeout:90000});
  check('browser opens the intended deployment without redirects',navigation?.status()===200&&!navigation.request().redirectedFrom()&&new URL(page.url()).origin===target.origin,{status:navigation?.status(),url:page.url()});
  await page.waitForFunction(()=>window.game,null,{timeout:90000});await page.locator('#title .go').click();
  const loaded=await page.evaluate(async()=>{

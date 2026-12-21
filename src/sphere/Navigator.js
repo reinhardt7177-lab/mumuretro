@@ -176,5 +176,6 @@ export function buildNavigator(glider){
     if(reading){if(book.parent!==k){k.add(book);book.position.set(0,.99,.37);book.rotation.set(-.8,0,Math.PI/2);}bones.Head.rotation.x+=.12;}else if(book.parent!==bookSlot){bookSlot.add(book);book.position.set(0,0,0);book.rotation.set(0,0,0);}
     book.visible=u.hasNotebook!==false;scope.rotation.z=-.06+Math.sin(time*4)*.015*locomotion;
   }};
+  if(poseLayer)u.navigator.solvePalm=solvePalm;
   u.navigator.update(0,false,false);return k;
 }

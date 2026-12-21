@@ -1,5 +1,11 @@
 # 무무 행성 (Mumu Planet)
 
+**[무무 행성 2.0 플레이](https://mumuretro.vercel.app/) · [루미라 연습전](https://mumuretro.vercel.app/?boss) · [기존 사당 탐험](https://mumuretro.vercel.app/classic.html)**
+
+별돛나루에서 금빛 깃발을 따라 바람고개로 올라가세요. 점프를 길게 누르면 활공막이 펼쳐집니다. 수첩에서 길을 살펴보거나 루미라 연습전과 기존 게임을 열 수 있습니다. 2.0은 현재 탭에 진행 지점을 저장합니다. 기존 사당 탐험은 같은 사이트의 기존 브라우저 기록을 이어갑니다.
+
+개발 서버는 `node tools/serve-local.cjs 5512`로 엽니다. [배포·검사·이전 버전 복구](DEPLOYMENT.md)
+
 **2026-10-29 웹 최적화 릴리스:** 현재 웹 실행 파일 476개와 카메라·후처리 최적화를 반영했습니다. 로컬 착륙지 ABBA 측정 평균 프레임 간격은 27.99→25.90ms이며 전체 게임·학교 기기 성능을 뜻하지 않습니다. PC/터치 이동·점프·격리 저장, 21조건 색 비교와 지정 고장 검출을 확인했습니다. [최적화 보고서](reports/2026-10-29/PERFORMANCE_OPTIMIZATION.md). 대형 Blender 원본·전체 제작/검증 보관함은 로컬에 유지합니다. 장기 그래픽 확장은 일시중지 상태입니다.
 
 **웹 배포 · 2026-10-22:** 공개 주소는 [mumuretro.vercel.app](https://mumuretro.vercel.app/)입니다. `main` 변경을 기존 Vercel 연결이 배포하며, `node tools/build-web.cjs`로 실행 파일만 `dist/`에 만듭니다. 공개 `/assets/release.json`의 소스 해시·커밋과 실제 파일을 비교해 반영 여부를 확인할 수 있습니다. 교실 함께하기는 아래 교사 PC 서버를 사용합니다. [배포 구성과 원본 보존 범위](DEPLOYMENT.md).

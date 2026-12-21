@@ -75,7 +75,7 @@ async function installHarness(page) {
       const context = await browser.newContext({viewport: {width: 1440, height: 900}});
       await context.route('**/*', r => r.request().url().startsWith(base + '/') ? r.continue() : r.abort());
       const page = await context.newPage(); page.on('pageerror', e => report.errors.push(e.message));
-      await page.goto(base, {waitUntil: 'domcontentloaded'});
+      await page.goto(base+'/classic.html', {waitUntil: 'domcontentloaded'});
       await page.waitForFunction(() => window.game?.firstTrail && window.game?.waterway, null, {timeout: 45000});
       await page.locator('#title .go').click();
       await page.waitForFunction(() => game.mode === 'lab'); await page.waitForTimeout(700);

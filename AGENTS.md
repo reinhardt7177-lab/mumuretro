@@ -2,7 +2,7 @@
 
 ## 현재 개발 기준 · 2026-10-02
 
-- 사용자 결정으로 **웹 Three.js 버전을 주 개발 대상으로 사용한다.** 진입점은 `index.html`과 `src/boot.js`다.
+- 사용자 결정으로 **웹 Three.js 버전을 주 개발 대상으로 사용한다.** 2.0은 `index.html`에서 `src/v2/start.js`와 `src/v2/play.js`로 진입한다. 기존 사당 탐험은 `classic.html`에서 `src/core/loader.js`와 `src/boot.js`를 사용한다. 두 버전의 저장 공간은 분리한다.
 - Unity 버전은 개발 종료 상태다. 사용자 요청에 따라 자산 이전 검증 후 `unity/` 프로젝트를 삭제했다. 사용자가 다시 요청하기 전에는 Unity 프로젝트·빌드·C# 실행 환경을 재생성하지 않는다.
 - Unity의 재사용 모델·텍스처·설계·동작 참고 자료는 `art/engine-transfer/`에 보존하고 웹 모델은 `assets/models/heritage/`를 사용한다. 기존 Blender 원본·보고서·저장 데이터와 다른 사용자 변경은 보존한다.
 - 현재 방향과 후속 작업은 `SECOND_BRAIN.md`, 상세 제작 규칙은 `CLAUDE.md`를 읽는다. 이전 문서와 충돌하면 이 문서의 현재 개발 기준과 사용자의 최신 요청을 우선한다.

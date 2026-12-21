@@ -1,0 +1,25 @@
+// Keep a way back to the previous game even if a 3D module cannot start.
+const overlay = document.getElementById('load');
+const recovery = document.getElementById('recovery');
+const message = overlay.querySelector('small');
+recovery.querySelector('button').addEventListener('click', () => location.reload());
+function explain(text) {
+  message.textContent = text;
+  recovery.hidden = false;
+  overlay.hidden = false;
+}
+const slow = setTimeout(() => {
+  explain('아직 준비 중이에요. 기다리거나 다시 열 수 있어요.');
+}, 25000);
+document.getElementById('view').addEventListener('webglcontextlost', () => {
+  clearTimeout(slow);
+  explain('3D 화면 연결이 끊겼어요. 게임을 다시 열어 주세요.');
+});
+try {
+  await import('./play.js');
+} catch (error) {
+  console.error('[무무 행성 2.0]', error);
+  explain('게임을 시작할 수 없어요. 인터넷 연결과 브라우저의 그래픽 가속을 확인해 주세요.');
+} finally {
+  clearTimeout(slow);
+}
