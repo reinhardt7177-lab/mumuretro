@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>무무 행성</title>
+
+<!-- ── 링크로 보냈을 때 보이는 것 ────────────────────────────────────────────
+     카카오톡에 링크를 붙였더니 제목 아래에 "여기를 눌러 링크를 확인하세요."만
+     떴다. og:* 가 하나도 없었기 때문이다 — 메신저는 페이지를 열어 보지 않고
+     이 <head>만 읽는다. 여기가 비어 있으면 게임이 아무리 좋아도 링크는 빈칸이다.
+
+     · 그림은 바람고개에서 활공하는 실제 게임 화면이다.
+     · 주소는 반드시 절대경로. 상대경로를 쓰면 카카오·페이스북이 못 가져간다.
+     · 메신저가 미리보기를 주소 단위로 저장하므로 촬영본마다 새 파일 이름을 쓴다. -->
+<link rel="canonical" href="https://mumuretro.vercel.app/">
+<meta name="description" content="작은 별을 걸어 다니며 사당 여섯을 풀고, 들에서 모으고, 수첩을 채우는 탐험. 초등 4학년 과학.">
+<meta name="theme-color" content="#c2dce6">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="무무 행성">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://mumuretro.vercel.app/">
+<meta property="og:title" content="무무 행성 — 작은 별을 걸어서">
+<meta property="og:description" content="사당 여섯을 풀고, 들에서 모으고, 수첩을 채운다. 브라우저에서 바로 시작.">
+<meta property="og:image" content="https://mumuretro.vercel.app/assets/ui/windridge-glide-v01.jpg">
+<meta property="og:image:secure_url" content="https://mumuretro.vercel.app/assets/ui/windridge-glide-v01.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="바람고개에서 활공막을 펼친 항해사와 산맥 앞을 나는 제비 세 마리">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="무무 행성 — 작은 별을 걸어서">
+<meta name="twitter:description" content="사당 여섯을 풀고, 들에서 모으고, 수첩을 채운다. 브라우저에서 바로 시작.">
+<meta name="twitter:image" content="https://mumuretro.vercel.app/assets/ui/windridge-glide-v01.jpg">
+<meta name="twitter:image:alt" content="바람고개에서 활공막을 펼친 항해사와 산맥 앞을 나는 제비 세 마리">
+
+<link rel="icon" type="image/png" sizes="32x32" href="assets/ui/windrose-icon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/ui/windrose-icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/ui/windrose-icon-180.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
+<style>
+  /* 재설계 v2 — UI는 아직 없다. 지형·빛·대기가 실제로 되는지 보는 빌드다.
+     상시 화면 규칙(상시 5개 · flex 컬럼 · 색 5계열)은 UI가 들어올 때 다시 적용한다. */
+  :root{ --air:#c2dce6; --ink:#2a3a44; }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--air);
+    font-family:'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    -webkit-user-select:none;user-select:none;}
+  #c{display:block;width:100vw;height:100vh;touch-action:none;}
+  #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:var(--air);color:var(--ink);font-size:15px;letter-spacing:3px;z-index:50;}
+  /* 상호작용 프롬프트 — 화면에 겹치는 유일한 것. 나머지는 월드 안에 있다(§9). */
+  #prompt{position:fixed;bottom:64px;left:50%;transform:translateX(-50%) translateY(10px);
+    background:rgba(111,227,210,.92);color:#0d1519;font-size:15px;font-weight:700;
+    letter-spacing:1px;padding:10px 24px;border-radius:22px;z-index:22;
+    opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;
+    box-shadow:0 4px 0 rgba(63,168,155,.9);}
+  #prompt.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  /* 잠깐 뜨는 알림 — **프롬프트와 다른 줄이다.**
+     ★ 예전엔 알림이 프롬프트 자리를 통째로 차지했다(prompt = noteMsg). 그래서
+       사당에 들어선 3.4초 동안 "E — 상자 들기"가 사라졌고, 터치 E 버튼은
+       프롬프트가 'E '로 시작할 때만 뜨므로 **버튼째 없어졌다**(폰에서 확인).
+       방금 무슨 일이 있었는지와 지금 무엇을 누를 수 있는지는 다른 정보다.
+     색도 다르다 — 프롬프트는 청록(누를 것), 알림은 잉크(일어난 일). */
+  #note{position:fixed;bottom:calc(64px + var(--prompt-height,34px) + 8px);left:50%;transform:translateX(-50%) translateY(6px);
+    background:rgba(24,38,44,.88);color:#eef4f5;font-size:13.5px;font-weight:600;
+    letter-spacing:.4px;padding:8px 18px;border-radius:18px;z-index:23;
+    opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+    max-width:min(86vw,520px);text-align:center;word-break:keep-all;
+    backdrop-filter:blur(3px);}
+  #note.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  @media (max-width:640px){#note{font-size:12.5px;padding:7px 14px;}}
+  #hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);
+    background:rgba(40,70,80,.5);color:#fff;font-size:12px;padding:7px 16px;border-radius:18px;
+    letter-spacing:1px;z-index:20;white-space:nowrap;
+    animation:fade .5s ease-in 30s forwards;}
+  @keyframes fade{to{opacity:0;visibility:hidden;}}
+  @media (max-width:640px){#hint{font-size:11px;white-space:normal;text-align:center;
+    left:14px;transform:none;max-width:264px;}}
+#load.failed{flex-direction:column;gap:18px;padding:28px;text-align:center;letter-spacing:0;line-height:1.7}#load.failed p{max-width:460px;font-size:14px}#load button{border:0;border-radius:28px;padding:14px 28px;background:#17695f;color:white;font:inherit;cursor:pointer}#save-status{position:fixed;left:16px;top:14px;z-index:25;background:#f4faf0e8;color:#27453e;padding:6px 12px;border-radius:18px;font-size:11px;pointer-events:none}#save-status[hidden]{display:none}body.titling #save-status{display:none}
+</style>
+<link rel="stylesheet" href="assets/ui/field-hud-v01.css">
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="load" role="status" aria-live="polite"><img src="assets/ui/navigation-rose.webp" width="76" height="76" alt=""><span>행성을 빚는 중…</span></div>
+  <div id="prompt"></div>
+  <div id="note"></div>
+  <div id="hint"></div>
+  <div id="save-status" role="status" aria-live="polite" hidden></div>
+  <noscript>무무 행성은 JavaScript를 켠 브라우저에서 실행할 수 있다.</noscript>
+
+
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+}}
+</script>
+
+<script type="module" src="src/core/loader.js"></script>
+<script defer src="https://mumu-visit-counter.reinhardt7177.workers.dev/counter.js" data-app="mumuretro" data-api="https://mumu-visit-counter.reinhardt7177.workers.dev"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+/* Match the field guide, notebook and prompts from the first expedition. */
+body.navigator{--pad:clamp(12px,1.1vw,18px);font-family:system-ui,"Malgun Gothic",sans-serif}
+.navigator #hud #quest,.navigator #meter,.navigator.trial #meter{
+ background:linear-gradient(105deg,#102b2df2,#16332feb);color:#fff4d6;
+ border:1px solid #b0b19a99;border-left:3px solid #c9aa6f;border-radius:5px;
+ box-shadow:0 3px 14px #0b252942;
+}
+.navigator #hud #quest{padding:6px 12px;gap:10px}
+.navigator #quest small{color:#c5d4c8;font-size:12px;letter-spacing:0;line-height:1.33;margin:1px 0 0;order:1}
+.navigator #quest span:nth-child(2){display:flex;flex-direction:column}
+.navigator #goal{font-size:17px}
+.navigator #metres{font:600 13px system-ui;color:#fae3a4;margin-left:auto}
+.navigator .compass{background:center/contain no-repeat url('../ui/navigation-rose.webp');width:32px;height:32px;border:none}
+.navigator #needle{filter:drop-shadow(0 1px 2px #102824)}
+.navigator #needle path{transform:scale(.57);transform-origin:50% 50%;fill:#ffda85}
+.navigator #hud #journal{position:relative;margin-left:auto;min-height:46px;justify-content:center;border:2px solid #ebc567;
+ background:#fff0c6;color:#342714;border-radius:13px;font-size:17px;box-shadow:0 3px 12px #261c1355}
+.navigator #journal::before{content:'';width:30px;height:30px;background:center/contain no-repeat url('../ui/notebook-icon.webp')}
+.navigator #journal svg{display:none}
+.navigator #journal kbd{position:absolute;right:-4px;bottom:-4px;background:#e5edf1;color:#233039;font:bold 11px system-ui;border-radius:4px}
+.navigator #controls{background:#152f326b;border:0;box-shadow:none;color:#fffef2;border-radius:18px;font-size:13px;padding:6px 14px}
+.navigator #hint{background:#152f32ed;color:#f5efda;border:none;border-radius:6px}
+body.navigator #use,body.navigator.rehearsal:not(.battling) #use{background:linear-gradient(110deg,#d2e9d7,#acd6c6);color:#15332e;
+ border:1px solid #6d9f8c;border-radius:6px;box-shadow:0 2px 0 #446e62,0 4px 10px #183b3526}
+.navigator #hearts{color:#ff9378}
+.navigator #tell{color:#f2e4bc;font-weight:600}
+.navigator #enemy::-webkit-progress-bar{background:#4b5f55}
+.navigator #enemy::-webkit-progress-value,.navigator.trial #enemy::-webkit-progress-value{background:linear-gradient(90deg,#d39a58,#ffe1a0)}
+.navigator #tech :is(#bow,#strike,#spell,#dodge),.navigator #leap{
+ color:#fff4d6;background:#102829de;border:1px solid #cecfb3b0;box-shadow:0 2px 6px #0c262a40;
+}
+.navigator #tech button:disabled{opacity:.7}
+.navigator #tech button:enabled:is(:hover,:active){color:#142e30;background:#fbe8b4}
+@media(min-width:761px) and (min-height:481px){
+ .navigator:not(.battling) #hud #quest{position:absolute;left:50%;transform:translateX(-50%);width:min(370px,50vw);min-height:56px}
+ .navigator:not(.battling) #goal{font-size:18px}
+ .navigator #meter{width:min(370px,40vw)}
+}
+@media(pointer:fine) and (min-width:761px) and (min-height:481px){
+ .navigator #tech{left:50%;right:auto;transform:translateX(-50%);gap:0;border-radius:22px;overflow:hidden;background:#102829da;border:1px solid #cecfb37a}
+ .navigator #tech :is(#bow,#strike,#spell,#dodge){background:transparent;box-shadow:none;border:0;min-width:96px;min-height:44px;border-radius:0;font-size:14px}
+ .navigator #tech button+button{border-left:1px solid #b0b19a77!important}
+}
+@media(max-width:950px),(max-height:480px){
+ .navigator.battling #hud #quest{padding:4px;min-width:44px;justify-content:center}
+ .navigator.battling #hud #quest span:not(.compass){display:none}
+ .navigator.battling #journal::before{display:none}
+ .navigator #hud #journal{padding:5px 9px;font-size:14px}
+ .navigator #goal{font-size:14px}
+}
+@media(max-width:380px){
+ .navigator #journal::before,.navigator #metres{display:none}
+ .navigator #hud #journal{padding:4px;min-width:44px}
+ .navigator #hud #quest{padding:5px;gap:5px}
+}
+@media(max-width:265px){
+ .navigator #quest small{display:none}
+ .navigator.battling #quest .compass{display:block}
+}

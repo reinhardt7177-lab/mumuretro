@@ -8,7 +8,7 @@ function check(name,ok,details){report.checks.push({name,pass:!!ok,details});ass
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 (async()=>{let browser;try{
  const response=await fetch(base+'/assets/release.json',{cache:'no-store'});check('release manifest is available',response.status===200,{status:response.status});const manifest=await response.json();report.revision=manifest.sourceRevision;
- check('release identifies the intended web build',manifest.release==='2026-10-22-web'&&Object.keys(manifest.files||{}).length>250,{release:manifest.release,files:Object.keys(manifest.files||{}).length});
+ check('release identifies the intended web build',manifest.release==='mumu-planet-2.0'&&Object.keys(manifest.files||{}).length>250,{release:manifest.release,files:Object.keys(manifest.files||{}).length});
  const files=['src/boot.js','src/ui/Notebook.js','src/ui/Coop.js','src/shrine/ChronicleArt.js','src/shrine/FireAdventure.js','src/shrine/WaterAdventure.js','assets/models/chronicle-temple/guardian-v01.glb'];
  const diffs=[];for(const file of files){const input=fs.readFileSync(path.join(root,file)),expected=hash(file.endsWith('.js')?Buffer.from(input.toString('utf8').replace(/\r\n/g,'\n')):input),r=await fetch(base+'/'+file,{cache:'no-store'});if(r.status!==200||manifest.files[file]!==expected||hash(Buffer.from(await r.arrayBuffer()))!==expected)diffs.push(file);}
  check('served gameplay, notebook and guardian exactly match the release source',!diffs.length,diffs);
@@ -20,7 +20,7 @@ const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
    route.request().url().endsWith('/counter.js') ? route.fulfill({contentType:'application/javascript', body:''}) : route.abort());
  p.on('pageerror',e=>report.errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&/THREE|shader|WebGL/i.test(m.text()))report.errors.push(m.text());});
  if(broken)await p.route('**/assets/models/chronicle-temple/guardian-v01.glb',route=>route.fulfill({status:404,body:'Injected missing model'}));
- await p.goto(base);await p.waitForFunction(()=>window.game,null,{timeout:90000});await p.locator('#title .go').click();
+ await p.goto(base+'/classic.html');await p.waitForFunction(()=>window.game,null,{timeout:90000});await p.locator('#title .go').click();
  const loaded=await p.evaluate(async()=>{game.loop.stop();game.dialogue.close();game.brief.hide();const fire=game.roomFor(game.shrines.shrines[4]),strata=game.roomFor(game.shrines.shrines[5]);await fire.ready;await strata.final.heritagePromise;game.engine.render();return{fire:!!fire.fireAdventure,guardian:strata.final.artReady===true,seals:strata.final.memorySeals?.length||0,webgl:!!game.engine.renderer.getContext(),canvas:game.engine.renderer.domElement.width};});
  check('real WebGL loads new fire rooms and decoded guardian with five seals',loaded.webgl&&loaded.fire&&loaded.guardian&&loaded.seals===5&&loaded.canvas>0,loaded);
  await p.screenshot({path:path.join(out,'published-title.png')});

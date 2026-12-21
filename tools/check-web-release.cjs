@@ -1,4 +1,4 @@
-// Run after build-web.cjs. Checks both entry points without contacting analytics.
+// Run after build-web.cjs. Check every entry point without contacting analytics.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -8,7 +8,7 @@ const dist = path.join(root, 'dist');
 const manifest = JSON.parse(fs.readFileSync(path.join(dist, 'assets/release.json'), 'utf8'));
 const worker = 'https://mumu-visit-counter.reinhardt7177.workers.dev';
 const tag = '<script defer src="' + worker + '/counter.js" data-app="mumuretro" data-api="' + worker + '"></script>';
-const entries = ['index.html', 'fire-trial.html'];
+const entries = ['index.html', 'classic.html', 'fire-trial.html'];
 for (const entry of entries) {
   const html = fs.readFileSync(path.join(dist, entry), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
   const tags = html.match(/<script\b[^>]*\bcounter\.js[^>]*>\s*<\/script>/gi) || [];
@@ -31,4 +31,17 @@ for (const name of inputs) {
   const bytes = fs.readFileSync(path.join(dist, name));
   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), manifest.files[name], name);
 }
-console.log('PASS both visit tags and ' + inputs.length + ' published file hashes');
+assert.equal(manifest.release, 'mumu-planet-2.0');
+const page = name => fs.readFileSync(path.join(dist, name), 'utf8');
+assert.match(page('index.html'), /src="src\/v2\/start\.js"/);
+assert.match(page('index.html'), /href="classic\.html"/);
+assert.match(page('classic.html'), /src="src\/core\/loader\.js"/);
+for (const name of ['src/v2/play.js','src/v2/navigator.js','assets/v2/horizon.png',
+  'assets/v2/meadow.png','assets/v2/play.css','assets/v2/navigator.css',
+  'assets/textures/fieldwork-canopy-v01.png','assets/audio/bgm/planet.mp3']) {
+  assert.ok(manifest.files[name], name);
+}
+const wasm = new WebAssembly.Module(fs.readFileSync(path.join(dist,'assets/v2/landscape.wasm')));
+const api = new WebAssembly.Instance(wasm).exports;
+assert.ok(api.shader_size()>0 && api.grid(3,3)>0 && api.scenery(0)>0);
+console.log('PASS 2.0 terrain, three visit tags and ' + inputs.length + ' published file hashes');

@@ -14,7 +14,7 @@ async function check() {
       await fs.mkdir(path.join(cwd, dir), { recursive: true });
     }
     await fs.copyFile(path.join(__dirname, 'build-web.cjs'), path.join(cwd, 'tools/build-web.cjs'));
-    for (const file of ['index.html', 'fire-trial.html', 'src/world/바람.js']) {
+    for (const file of ['classic.html','index.html', 'fire-trial.html', 'src/world/바람.js']) {
       await fs.writeFile(path.join(cwd, file), '바람고개\r\n');
     }
     const output = path.join(cwd, 'dist');

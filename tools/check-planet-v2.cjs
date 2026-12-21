@@ -1,0 +1,119 @@
+// Run after building, with AUDIT_URL pointed at a static server or production.
+// Fresh profile only. Replace analytics before making any requests.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const base = new URL((process.env.AUDIT_URL || 'http://127.0.0.1:5524').replace(/\/$/,'') + '/');
+const out = path.resolve(__dirname, '../tmp', 'release-v2-' + Date.now());
+fs.mkdirSync(out, {recursive:true});
+console.log('Checking', base.href, out);
+
+(async()=>{
+  const browser = await chromium.launch({channel:'chrome',headless:true});
+  try {
+    const context = await browser.newContext({serviceWorkers:'block',viewport:{width:1280,height:720}});
+    let visits = 0;
+    const errors = [], loaded = new Set();
+    await context.route('https://mumu-visit-counter.reinhardt7177.workers.dev/**', route => {
+      assert(route.request().url().endsWith('/counter.js'));
+      visits++;
+      return route.fulfill({contentType:'application/javascript',body:''});
+    });
+    const p = await context.newPage();
+    p.setDefaultTimeout(120000);
+    p.on('requestfailed',r=>console.log('Request failed',r.url(),r.failure()?.errorText));
+    p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,270));});
+    async function waitForGame(){
+      await p.waitForFunction(()=>document.querySelector('#load')?.hidden ||
+        document.querySelector('#recovery')?.hidden===false);
+      const state=await p.evaluate(()=>({
+        loaded:document.querySelector('#load').hidden,
+        status:document.querySelector('#load small').textContent
+      }));
+      assert(state.loaded,JSON.stringify({state,errors}));
+    }
+    p.on('pageerror', e => {console.error(e.message);errors.push(e.message);});
+    p.on('console', m => {
+      if (m.type()==='error' && /shader|WebGL|THREE/i.test(m.text())
+          || /기본 지형을 사용합니다|Loading failed/.test(m.text())) errors.push(m.text().slice(0,180));
+    });
+    p.on('response', r => {
+      if (!r.url().startsWith(base.href)) return;
+      const file = r.url().slice(base.href.length);
+      if (r.status()>=400) errors.push(r.status()+' '+file);
+      else loaded.add(file);
+    });
+    const snap = name => p.screenshot({path:path.join(out,name+'.jpg'),quality:84});
+    const open = async suffix => {
+      const r=await p.goto(new URL(suffix,base).href, {waitUntil:'domcontentloaded'});
+      assert.equal(r.status(),200);
+      await waitForGame();
+      await p.waitForTimeout(600);
+      assert.equal(await p.locator('#view').evaluate(c=>c.width>0 && c.height>0),true);
+    };
+    await open('');
+    assert.match(await p.title(), /무무 행성 2\.0/);
+    assert.equal(await p.innerText('#place'),'별돛나루');
+    await snap('harbour');
+    const first = await p.innerText('#metres');
+    await p.keyboard.down('w');
+    await p.waitForFunction(before=>document.querySelector('#metres').textContent!==before,first);
+    await p.keyboard.up('w');
+    await p.locator('#journal').click();
+    assert(await p.locator('#note').isVisible());
+    assert.equal(await p.locator('#note a.classic').getAttribute('href'),'classic.html');
+    for(const [width,height] of [[1024,768],[768,1024],[390,844],[844,390],[640,360]]) {
+      await p.setViewportSize({width,height});
+      const link=p.locator('#note a.classic');
+      await link.scrollIntoViewIfNeeded();
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      assert(await link.evaluate(a=>{const r=a.getBoundingClientRect();
+        return r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1;
+      }));
+      await snap('note-'+width);
+    }
+    await p.setViewportSize({width:1280,height:720});
+    await p.locator('#resume').click();
+    await p.keyboard.press('r');
+    const key='mumuplanet.v2.trail.preview.1';
+    const saved=await p.evaluate(k=>sessionStorage.getItem(k),key);
+    assert(saved && JSON.parse(saved).kit===false);
+    assert.equal(await p.evaluate(()=>localStorage.getItem('mumuplanet.progress.v1')),null);
+    await p.locator('#journal').click();
+    await p.locator('#practice').click();
+    await p.waitForURL(/\?boss$/);
+    console.log('Entering practice');
+    await waitForGame();
+    await p.waitForTimeout(600);
+    assert.equal(await p.innerText('#goal'),'루미라 연습전');
+    await snap('boss');
+    await p.keyboard.press('e');
+    await p.waitForFunction(()=>!document.querySelector('#fight').hidden,null,{timeout:15000});
+    assert.match(await p.innerText('#monster'),/루미라/);
+    await p.keyboard.press('l');
+    await p.waitForTimeout(890);
+    await snap('battle');
+    await p.keyboard.press('k');
+    await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(k=>sessionStorage.getItem(k),key),saved);
+    for(const asset of ['assets/v2/landscape.wasm','assets/v2/horizon.png','assets/v2/meadow.png',
+       'assets/v2/navigator.css','assets/characters/sky-navigator/navigator-v02.glb']) {
+      assert(loaded.has(asset),asset);
+    }
+    console.log('PASS 2.0 movement, journal, practice, independent save, assets');
+    if(process.argv.includes('--classic')){
+      await p.goto(new URL('classic.html',base).href,{waitUntil:'domcontentloaded'});
+      await p.waitForFunction(()=>window.game?.mode==='title'&&document.querySelector('#load')?.style.display==='none');
+      await p.locator('#title .go').click();
+      await p.waitForFunction(()=>game.mode==='lab');
+      await p.waitForTimeout(900);
+      await snap('classic');
+      assert.equal(await p.evaluate(k=>sessionStorage.getItem(k),key),saved);
+      console.log('PASS classic game entered lab');
+    }
+    assert.deepEqual(errors,[]);
+    assert.equal(visits,process.argv.includes('--classic') ? 3 : 2);
+    console.log('PASS one mocked counter per page and no runtime errors');
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

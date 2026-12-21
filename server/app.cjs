@@ -9,11 +9,13 @@ function createAppServer({origins=[],allowReview=false}={}){
   let pathname;try{pathname=new URL(req.url,'http://app.local').pathname;}catch{res.writeHead(400);res.end();return;}
   if(pathname.startsWith('/api/coop/')){req.url=pathname.slice('/api/coop'.length);return handle(req,res);}
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
+  // Classroom mode starts in the co-op-enabled game.
+  if(!allowReview && pathname==='/')pathname='/classic.html';
   let file;try{file=path.resolve(root,'.'+decodeURIComponent(pathname.replace(/\/$/,'/index.html')));}catch{res.writeHead(400);res.end();return;}
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end('Not found');return;}
   const parts=path.relative(root,file).split(path.sep);
   // Classroom sharing serves only the browser runtime, never repository/configuration files.
-  const runtime=['src','assets','vendor'].includes(parts[0])||parts.length===1&&['index.html','fire-trial.html'].includes(parts[0]);
+  const runtime=['src','assets','vendor'].includes(parts[0])||parts.length===1&&['index.html','classic.html','fire-trial.html'].includes(parts[0]);
   const review=allowReview&&(['art','reports','tools'].includes(parts[0])||parts.length===1&&path.extname(file)==='.md');
   if(parts.some(p=>p.startsWith('.'))||!runtime&&!review){res.writeHead(404);res.end('Not found');return;}
   res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.setHeader('Content-Length',fs.statSync(file).size);res.setHeader('Cache-Control','no-store');
