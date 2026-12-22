@@ -16,6 +16,8 @@ async function run(){
     p.setDefaultTimeout(135000);
     let visits=0;
     const errors=[];
+    const resources=[];
+    p.on('request',r=>resources.push(new URL(r.url()).pathname));
     p.on('pageerror',e=>errors.push(e.message));
     p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
     await p.route('**/counter.js',r=>{visits++;return r.fulfill({contentType:'application/javascript',body:''})});
@@ -77,7 +79,10 @@ async function run(){
     await snap('approach');
     for(const id of ['balance','shadow','sift','water','fire','field','ridge']){
       await position(id);await enter(id,['field','ridge'].includes(id)?'planet':'room');
+      if(id==='fire')assert(!resources.some(url=>url.endsWith('/mumu-field-specimens.glb')));
     }
+    assert.equal(resources.filter(url=>url.endsWith('/mumu-field-specimens.glb')).length,1);
+    assert.equal(resources.filter(url=>url.endsWith('/navigator-v02.glb')).length,1);
     await position('field');await enter('lab','lab');
     assert.equal(visits,1);
     // Separate fixture for the final gate. Do not mark unfinished puzzle

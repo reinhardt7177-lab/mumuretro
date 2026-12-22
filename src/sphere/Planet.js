@@ -3,6 +3,7 @@
 // 원작의 내부 지형 알고리즘이나 개발 수치를 복원했다는 의미가 아니다.
 import * as THREE from 'three';
 import { PlanetSurfaceIndex } from './PlanetSurfaceIndex.js';
+import { firstCorners } from './TerrainCorners.js';
 import { fbm } from '../util/noise.js';
 import { GROUND, PATH } from '../data/lighting.js';
 import { addSurfaceDetail } from '../render/SurfaceDetail.js';
@@ -110,12 +111,12 @@ const _basins = BASINS.map(b => ({
 }));
 
 export class Planet {
-  constructor(scene) {
+  constructor(scene,{deferMesh=false}={}) {
     this.R = R;
     this.scene = scene;
     this.levelSites=[];
-    this.mesh = this._build();
-    if (scene) scene.add(this.mesh);
+    this.mesh = null;
+    if(!deferMesh)this.rebuildTerrain();
   }
 
   // 지형 위에 별도 판을 놓지 않고 발길이 닿은 흙색을 지형 자신에 칠한다.
@@ -178,7 +179,13 @@ export class Planet {
 
   rebuildTerrain(){
     this._groundIndex?.dispose(); this._groundIndex=null;
-    const replacement=this._build();this.mesh.geometry.dispose();this.mesh.material.dispose();
+    const replacement=this._build();
+    if(!this.mesh){
+      this.mesh=replacement;
+      this.scene?.add(this.mesh);
+      return;
+    }
+    this.mesh.geometry.dispose();this.mesh.material.dispose();
     this.mesh.geometry=replacement.geometry;this.mesh.material=replacement.material;this._unpaintedColors=null;
   }
 
@@ -298,7 +305,14 @@ export class Planet {
 
     // 1) 정점을 높이장으로 밀어낸다
     const heights = new Float32Array(n);
+    const first=firstCorners(pos);
     for (let i = 0; i < n; i++) {
+      const j=first?.[i]??i;
+      if(j!==i){
+        heights[i]=heights[j];
+        pos.copyAt(i,pos,j);
+        continue;
+      }
       d.set(pos.getX(i), pos.getY(i), pos.getZ(i)).normalize();
       // The raised walkable floor is rendered by its real Blender mesh.
       // Keep soil underneath rather than drawing soil through the platform.

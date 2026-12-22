@@ -81,15 +81,30 @@ let saveEnabled = false, canPersist = true, debugDepth = 0, resumeFrame = false;
 let saveNoticeTimer = 0;
 const canvas = document.getElementById('c');
 const engine = new Engine(canvas, R);
-const planet = new Planet(engine.scene);
+// Site selection uses the analytic height field. Build the render mesh only
+// once, after relief and level sites are known, before the first frame.
+const planet = new Planet(engine.scene,{deferMesh:true});
 const planetScene = engine.scene;   // 사당에서 돌아올 때 갈아 끼울 대상
 engine.attachPost(new Post(engine));
 const sky = new Sky(engine, planet);
 
-const fieldArt={createBeast:createFieldBeast,poseBeast:poseFieldBeast,whenWildlifeReady:loadFieldWildlife};
+// Entering a coastal shrine does not render the spherical landscape. Keep the
+// existing placeholder meshes and attachment callbacks, but hold decorative
+// downloads until the first outdoor visit. Classic shows this scene at title.
+let requestFieldArt;
+const fieldRequested=new Promise(resolve=>{requestFieldArt=resolve});
+const fieldArt={
+  createBeast:createFieldBeast,poseBeast:poseFieldBeast,
+  whenWildlifeReady:apply=>fieldRequested.then(()=>loadFieldWildlife(apply))
+};
 let surveyPlate;
 const surveyPlateReady=loadSurveyPlate().then(plate=>{surveyPlate=plate;return plate;});
-await Promise.all([loadNavigator(), loadNatureAssets(), loadHeritageCore(), loadMeadowProfiles(), loadAdventureScenery(), loadLandmarkAssets(), loadWorldArt()]);
+// Start the large interior assets alongside the exterior, so their requests
+// are not queued behind the synchronous terrain build.
+const [lab]=await Promise.all([
+  installStarsail(buildLab()),loadBalanceTemple(),loadNavigator(),loadNatureAssets(),
+  loadHeritageCore(),loadMeadowProfiles(),loadAdventureScenery(),loadLandmarkAssets(),loadWorldArt()
+]);
 const player = new Player(planet);
 player.setLatLon(6, -18);           // 주 랜드마크(lat 30 / lon 0)가 정면에 들어오는 자리
 engine.scene.add(player.mesh);
@@ -110,7 +125,6 @@ const SHRINE_CLEAR = 5.6 / R;                     // 기단(3.4u) + 여유
 // 그건 첫 화면부터 고장으로 읽힌다 — 나중에 지우는 것보다 처음부터 안 심는 게 싸다.
 const landingDir = player.position.clone().normalize();
 const trailPlan = planFirstTrail(planet);
-planet.paintTrail(trailPlan.pathAt);
 // ★ 처음엔 4.2u였다. 판 위에는 나무가 없었지만 **카메라가 6.5u 뒤에 선다** —
 //   내려서는 첫 화면이 침엽수 **안쪽**이었다(실사용 확인). 이 별에서 처음 보는
 //   장면인데 초록 삼각형 한 장이 화면을 덮고 있었다.
@@ -683,6 +697,7 @@ function stepLab(dt, intent) {
     if(joined&&gameDone){lab.markDone();saveProgress()}
     dialogue.play('op-solved', ...OPENING.solved);
   } else if (did === 'go') {
+    requestFieldArt();
     landOnPlanet();
   } else if (did === 'send') {
     // 답을 뜯어내고 소포에 넣는다. 말이 끝나면 끝 카드 — 누르면 처음으로.
@@ -1150,16 +1165,15 @@ attachCoop(settings, () => ({mode:coopRunning&&mode==='room'?'balance':mode, coo
  exit(){if(coopRunning)exitShrine();},
  notice(text){noteMsg=text;noteT=5;}
 });
-const lab = await installStarsail(buildLab());
-await loadBalanceTemple();
-// Start decorative downloads after the ship and preview modules have their
-// connections. A slow landscape file can then arrive while the player walks.
-loadHorizonAssets();
-loadPassageAssets();
-loadFieldworkAssets();
-loadFieldSurface();
-fieldArt.specimensReady=loadFieldSpecimens().then(models=>fieldArt.specimens=models);
-fieldArt.kitReady=loadKitchenCraft().then(kit=>fieldArt.kit=kit);
+fieldRequested.then(()=>{
+  loadHorizonAssets();
+  loadPassageAssets();
+  loadFieldworkAssets();
+  loadFieldSurface();
+});
+fieldArt.specimensReady=fieldRequested.then(loadFieldSpecimens).then(models=>fieldArt.specimens=models);
+fieldArt.kitReady=fieldRequested.then(loadKitchenCraft).then(kit=>fieldArt.kit=kit);
+if(!joined)requestFieldArt();
 const shipView = buildShipView({camera:engine.camera,input,available:()=>mode==='lab'&&!dialogue.active&&!title.isEnding});
 const questGuide = buildQuestGuide(() => game);
 const waterBracelet = buildWaterBracelet(() => game);
@@ -1469,6 +1483,7 @@ export async function joinExpedition(id,restoring){
     if(!lab.state.hasNote&&!dialogue.active)dialogue.play('op-wake',...OPENING.wake);
     else if(!lab.state.read&&!dialogue.active)dialogue.play('op-parcel',...OPENING.parcel);
   }else{
+    if(!expedition.direct)requestFieldArt();
     if(id==='ridge')landOnPlanet(true,true);
     else if(mode==='lab')landOnPlanet(false,expedition.direct);
     notebook.setHas(true);mapPage.setHas(true);

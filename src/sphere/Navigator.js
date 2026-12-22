@@ -5,6 +5,7 @@ let source,props,clips,flightKit,flightKitReady;
 // Three r160 parse overwrites UUID with json.uuid, even when absent.
 // Missing IDs make AnimationMixer reuse idle for every named action.
 export async function loadNavigator(){
+  if(source&&props&&clips)return true;
   try {
     const loader=new GLTFLoader(),dir='assets/characters/sky-navigator/';
     const [s,p,response]=await Promise.all([

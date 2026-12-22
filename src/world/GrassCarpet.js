@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { fbm } from '../util/noise.js';
 import { MEADOW, PATH } from '../data/lighting.js';
 import { addSurfaceDetail } from '../render/SurfaceDetail.js';
+import { firstCorners } from '../sphere/TerrainCorners.js';
 
 // 카펫이 지면 위로 솟는 높이(월드).
 // ★ 0.34로 잡았다가 0.15로 내렸다. 플레이어는 **지형** 위를 걷는데 눈에 보이는 지면은
@@ -58,7 +59,18 @@ export function buildGrassCarpet(scene, planet, opts = {}) {
   const soil = new THREE.Color(PATH.soil);
 
   let covered = 0;
+  const first=firstCorners(pos);
   for (let i = 0; i < n; i++) {
+    const source=first?.[i]??i;
+    if(source!==i&&(!rockSurface||rockSurface.getW(source)===rockSurface.getW(i))){
+      pos.copyAt(i,pos,source);
+      grassAmt[i]=grassAmt[source];
+      if(grassAmt[i]>.01)covered++;
+      colors[i*3]=colors[source*3];
+      colors[i*3+1]=colors[source*3+1];
+      colors[i*3+2]=colors[source*3+2];
+      continue;
+    }
     d.set(pos.getX(i), pos.getY(i), pos.getZ(i));
     const len = d.length();
     d.multiplyScalar(1 / len);                    // 단위 방향

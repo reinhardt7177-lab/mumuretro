@@ -45,7 +45,7 @@ export function shrinePaths(port,snow,blocks,iceBlocks,book){
       put('pole',gold,0,.055,0,1.92,.035,1.92);
       put('pole',ink,0,.076,0,1.77,.02,1.77);
       // Heraldry above each lintel, drawn in local metres on both sides.
-      const badge=palette(group);
+      const badge=kit;
       const bar=(x,y,u,v,w=.085)=>badge.beam(ivory,V(x,y+3.45,0),V(u,v+3.45,0),w,.28);
       if(g.id==='balance'){
         bar(0,0,0,.97);bar(-.72,.62,.72,.62);
@@ -62,9 +62,8 @@ export function shrinePaths(port,snow,blocks,iceBlocks,book){
       }else{
         for(const y of [.18,.84]){bar(-.52,y,.52,y);bar(-.52,y,.52,1.02-y)}
       }
-      badge.finish();
     }
-    kit.finish();
+    kit.finishLandmark();
     const gem=new T.Mesh(new T.OctahedronGeometry(pier?.27:.33),new T.MeshStandardMaterial({color:ink,emissive:ink,emissiveIntensity:.55}));
     const ring=new T.Mesh(new T.TorusGeometry(pier?.45:.65,.044,7,32),new T.MeshBasicMaterial({color:gold}));
     ring.position.y=pier?1.96:2.13;

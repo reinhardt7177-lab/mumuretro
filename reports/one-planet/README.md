@@ -1,6 +1,6 @@
 # 무무 행성 2.0 통합 플레이 검사
 
-[플레이 방법](../../README.md) · [검사 다시 실행하기](../../tools/TESTING.md)
+[플레이 방법](../../README.md) · [검사 다시 실행하기](../../tools/TESTING.md) · [로딩과 렌더링 성능 비교](PERFORMANCE.md)
 
 ![나루에서 나침반을 따라 균형의 사당으로 가는 길](approach.jpg)
 

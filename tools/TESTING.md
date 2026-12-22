@@ -1,5 +1,26 @@
 # 무무 행성 검사 도구
 
+## 통합판 성능 측정
+
+Chrome과 Playwright가 설치된 환경에서 저장소 루트를 기준으로 실행한다. `node tools/measure-journey.cjs local`은 1280×720의 새 프로필에서 나루, 균형의 사당 입구, 첫 실내 진입을 차례로 측정한다. `--coast`는 해안만, `--profile`은 Chrome CPU 프로필도 저장한다. 프로필을 수집한 시간은 일반 실행과 따로 비교한다. 결과는 `tmp/journey-local/`에 남으며 방문 집계 요청은 대체한다.
+
+같은 자산으로 두 소스 트리를 비교하려면 아래처럼 실행한다. `JOURNEY_SOURCE`가 있으면 해당 폴더에서 JS를 읽고 지형·잔디 생성 시각을 추가로 기록한다. 지형 데이터는 `stats.json`의 `terrain` 전체가 일치하는지 확인한다. `room.readyMs`는 조사 버튼을 누른 때부터 전환 안내가 내려갈 때까지이며 첫 장면의 GPU 작업이 모두 끝나는 시각은 별도다.
+
+```powershell
+$previous = Join-Path (Get-Location) 'tmp/perf-original-9741d4b2'
+New-Item -ItemType Directory -Path $previous -Force | Out-Null
+git archive --format=tar -o tmp/original-9741d4b2.tar 9741d4b2 src
+tar -xf tmp/original-9741d4b2.tar -C $previous
+foreach ($key in @('A1','B1','B2','A2')) {
+  $env:JOURNEY_SOURCE = if ($key.StartsWith('A')) { Join-Path $previous src } else { Join-Path (Get-Location) src }
+  node tools/measure-journey.cjs $key
+  if ($LASTEXITCODE -ne 0) { throw $key }
+}
+Remove-Item Env:JOURNEY_SOURCE
+```
+
+정확히 같은 좌표만 묶는 검사는 `node tools/check-terrain-corners.mjs`로 실행한다. 실제 입장·귀환과 야외 자산 요청 시점은 아래의 통합 검사로 확인한다.
+
 ## 해안과 여섯 사당
 
 - `node tools/check-journey.mjs`로 저장 이관·원본 보존·다중 탭·손상 기록·밀봉·시간의 사당 조건을 검사한다. `node tools/check-wind-song.mjs`는 제비깃과 바람종의 저장을 검사한다.

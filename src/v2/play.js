@@ -39,6 +39,8 @@ const book=journey({practice});
 let data=book.coast;
 const classic=!params.has('pilot');
 const terrainReady=landscape();
+// Overlap character downloads with building the port, before the first draw.
+const navigatorReady=classic?import('./navigator.js'):null;
 if(classic){
  document.body.classList.add('navigator');
  const style=document.createElement('link');
@@ -90,7 +92,7 @@ sunbreak(town,landscapeArt);
 const explorerModel=buildKid({jacket:0x648249,hasCap:false,scarf:0xff5319});
 let avatar=explorerModel;
 if(classic){
- const {navigatorPreview}=await import('./navigator.js');
+ const {navigatorPreview}=await navigatorReady;
  avatar=await navigatorPreview(explorerModel.userData.glider,landscapeArt)??explorerModel;
 }
 const gear=avatar.userData.sockets;
@@ -111,7 +113,8 @@ scene.add(avatar);
 const shade=contacts(scene,avatar,town);
 const p=explorer();
 let yaw=0,pitch=.22,clock=0,previous=0,notice='',until=0,arrived=ice||data.arrived===true;
-const note=$('note'),music=new Audio('assets/audio/bgm/planet.mp3');
+const note=$('note'),music=new Audio();
+music.preload='none';music.src='assets/audio/bgm/planet.mp3';
 music.loop=true;music.volume=.19;
 function save(){
  if(practice)return;
