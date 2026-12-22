@@ -1,0 +1,20 @@
+.passage{position:fixed;inset:0;background:radial-gradient(ellipse at center,#204e4e,#09292e);display:grid;place-content:center;justify-items:center;gap:14px;color:#fff1cc;z-index:2147483646;font:16px system-ui,sans-serif}
+.passage:before{content:"✧";font:54px Georgia;color:#ffd785;animation:north 4s linear infinite}
+.passage strong{font:700 clamp(22px,5vw,34px) Batang,serif}
+.passage button{font:600 15px system-ui,sans-serif;padding:12px 20px;border:0;border-radius:22px;color:#143733;background:#ffe3ac;cursor:pointer}
+.passage button[hidden]{display:none!important}
+@keyframes north{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.passage:before{animation:none}}
+#coast-return{position:fixed;left:max(10px,env(safe-area-inset-left));top:42%;border:1px solid #ffdf93a0;border-radius:22px;background:#103436dd;color:#fff2ce;font:600 14px system-ui,sans-serif;padding:8px 12px;min-height:44px;z-index:9;cursor:pointer;pointer-events:auto}
+#atlas{margin:15px 0;color:#204541}
+#atlas h2{font:bold 20px Batang,serif;margin:0}
+#atlas p{font-size:14px;margin:6px 0 10px}
+#destinations{border-top:1px solid #c2a974}
+#atlas button{width:100%;display:flex;justify-content:space-between;gap:6px;align-items:center;text-align:left;min-height:44px;padding:6px 8px;font-size:15px;border-bottom:1px solid #d2bc92;white-space:normal}
+#atlas button span{font-size:14px;text-align:right}
+#atlas #board,#atlas button[aria-pressed=true],#atlas button:hover{background:#185652;color:#fff4d8;border-radius:5px}
+#atlas #board{justify-content:center;margin-bottom:6px}
+dialog#note .head{position:sticky;top:0;background:inherit;z-index:1;padding-top:6px}
+dialog#note{padding-top:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:60px}
+dialog#note #close{outline-offset:-4px}
+dialog#note #destinations button:focus-visible{outline-offset:-3px}

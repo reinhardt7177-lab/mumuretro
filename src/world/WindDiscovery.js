@@ -4,6 +4,8 @@ import { toon } from '../render/Toon.js';
 import { landmarkFrame } from './LandmarkAssets.js';
 import { buildMeshGroundCollider } from './MeshGroundCollider.js';
 import { fieldworkPart, whenFieldworkReady } from './FieldworkAssets.js';
+import { createWindSong } from './WindSong.js';
+import { buildWindGrove } from './WindGrove.js';
 
 const RECORD = {
   key: 'trail-wind-bell',
@@ -100,10 +102,14 @@ function buildBanner(parent, name, color, height, length) {
   };
 }
 
-export function buildWindDiscovery(planet, plan, carpet) {
-  const dir = planet.latLonToPos(14, 5).normalize();
+export function buildWindDiscovery(planet, plan, carpet, preview = false) {
+  const descent = planet.latLonToPos(14,5).normalize();
+  const flank = descent.clone().cross(plan.overlook).normalize();
+  // A level shelf below the terraced cliff, opposite the last plume.
+  const dir = plan.overlook.clone().lerp(descent,1.84).addScaledVector(flank,-6.35/planet.R).normalize();
   const frame = landmarkFrame(planet, dir, d => carpet.liftAt(d));
-  const front = planet.surfaceAt(plan.overlook).sub(frame.position).projectOnPlane(frame.normal).normalize();
+  const front = flank.clone().addScaledVector(plan.overlook.clone().projectOnPlane(dir).normalize(),.38)
+    .projectOnPlane(frame.normal).normalize();
   const right = frame.normal.clone().cross(front).normalize();
   const group = new THREE.Group();
   group.name = 'ridgeside-wind-bell';
@@ -172,6 +178,10 @@ export function buildWindDiscovery(planet, plan, carpet) {
   });
 
   const collider = buildMeshGroundCollider(planet, stonework);
+  const song = createWindSong();
+  const grove = buildWindGrove(planet,plan,carpet,descent,dir,group,song);
+  const inReach = position => position.dot(dir) > position.length() * nearbyDot;
+  let chorus = 0, turn = null, showSong = false;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const nearbyDot = Math.cos(DISCOVERY_RADIUS / planet.R);
   const cameraSiteDot = Math.cos(5.5 / planet.R);
@@ -200,9 +210,45 @@ export function buildWindDiscovery(planet, plan, carpet) {
   });
 
   return {
-    dir, group, record: RECORD, resolve: collider.resolve,
+    dir, group, grove, song, preview, record: RECORD, resolve: collider.resolve,
+    get chorus() { return chorus; },
+    get remaining() { return grove.sites.find((site,i)=>!song.has(i)); },
     get discovered() { return discovered; },
-    restore(value) { discovered = value === true; resonance = 0; },
+    restore(state) {
+      discovered = state.windBell === true;
+      song.restore(state);
+      resonance = chorus = 0;
+      turn = null;
+    },
+    prompt(position) {
+      if (chorus>0 || !inReach(position) || song.count !== 3) return null;
+      return song.complete ? 'E — 제비의 노래 다시 듣기' : 'E — 제비깃 세 장으로 바람종 울리기';
+    },
+    ring() {
+      if (chorus > 0) return null;
+      discovered = true;
+      const first = song.perform();
+      resonance = 2.6;
+      chorus = 5;
+      showSong = !calm.matches;
+      sfx('swallow_song');
+      return {kind:'wind-song',message:first?'세 종이 화음을 이뤘다. 제비들이 대답하듯 날아오른다.':'바람종 위로 제비가 다시 날아오른다.'};
+    },
+    // The pickup introduces the view only while idle. Never steer a moving player.
+    reveal(input) {
+      if (!calm.matches && !song.complete) turn = {time:0,pitch:input.camPitch,dist:input.camDist};
+    },
+    frameView(dt, player, engine, input, intent) {
+      if (intent.x || intent.y || intent.jump || input.turning || calm.matches) showSong=false;
+      if (!turn) return;
+      if (intent.x || intent.y || intent.jump || input.turning || turn.pitch!==input.camPitch
+        || turn.dist!==input.camDist || calm.matches || !player.grounded) { turn=null; return; }
+      const angle = Math.atan2(descent.dot(engine.camRight),descent.dot(engine.camFwd));
+      const step = Math.min(1,dt*4.8,dt/Math.max(.001,1.1-turn.time));
+      engine.camFwd.applyAxisAngle(player.up,THREE.MathUtils.clamp(angle*step,-dt*2.25,dt*2.25));
+      turn.time+=dt;
+      if(turn.time>=1.6 || Math.abs(angle)<.001)turn=null;
+    },
     clearCamera(camera, player, lookHeight) {
       if (player.up.dot(dir) < cameraSiteDot) return;
       focus.copy(player.position).addScaledVector(player.up, lookHeight);
@@ -220,10 +266,15 @@ export function buildWindDiscovery(planet, plan, carpet) {
         camera.position.addScaledVector(player.up, rise);
         camera.lookAt(focus);
       }
+      if (showSong && chorus>0) {
+        const weight=THREE.MathUtils.smoothstep(Math.min(5-chorus,chorus),0,.85);
+        camera.lookAt(focus.lerp(sample.copy(frame.position).addScaledVector(dir,3.25),weight*.70));
+      }
     },
-    update(dt, player) {
-      const foundNow = !discovered && player.grounded
-        && player.position.dot(dir) > player.position.length() * nearbyDot;
+    update(dt, player, equipped) {
+      chorus = Math.max(0,chorus-dt);
+      const picked=grove.update(dt,player,equipped,calm.matches,Math.max(0,(chorus-2)/3));
+      const foundNow = !discovered && player.grounded && inReach(player.position);
       if (foundNow) {
         discovered = true;
         resonance = 1.65;
@@ -240,7 +291,12 @@ export function buildWindDiscovery(planet, plan, carpet) {
         marker.rotation.y = time * .6;
       }
       patina.emissiveIntensity = discovered ? .8 + resonance * .4 : .28 + .19 * Math.sin(time * 2.2);
-      return foundNow;
+      if(picked>=0){
+        sfx(['wind_low','wind_mid','wind_high'][picked]);
+        return song.count===3 ? '제비깃 세 장을 모았다. 금빛 천 아래에서 바람종을 울려 보자.'
+          : '제비깃 '+song.count+'/3 · '+this.remaining.label+'에 또 한 장이 반짝인다.';
+      }
+      return foundNow ? RECORD.text : null;
     },
   };
 }

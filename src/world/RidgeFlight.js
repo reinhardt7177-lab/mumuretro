@@ -69,14 +69,42 @@ function flightMesh(source,clock,path) {
   return mesh;
 }
 
-export function buildRidgeFlight(scene,planet,ridge,descent) {
+export function buildRidgeFlight(scene,planet,ridge,descent,bell) {
   const root=new THREE.Group();
   root.name='바람고개 선회 무리';root.userData.cameraOccluder=false;
   const foot=planet.groundSurfaceAt(ridge),frame=planet.frameAt(foot,0);
   root.position.copy(foot);root.quaternion.copy(frame.quaternion);scene.add(root);root.updateMatrixWorld();
   const path=flightPath(root,planet,descent),clock={value:0};
   const pose=new THREE.Object3D(),ahead=new THREE.Vector3(),look=new THREE.Matrix4();
-  let flock=null;
+  let flock=null,echo=null;
+  const calm=matchMedia('(prefers-reduced-motion: reduce)');
+  // The response starts behind the eaves, then fans out over the clearing.
+  function answer(seconds) {
+    if (!bell || !flock) return;
+    if (seconds<=0 || calm.matches) { if(echo)echo.visible=false;return; }
+    if(!echo){
+      echo=new THREE.InstancedMesh(flock.geometry,flock.material,BIRDS.length);
+      echo.frustumCulled=false;
+      echo.name='제비의 노래';
+      echo.userData.cameraOccluder=false;
+      echo.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      bell.add(echo);
+    }
+    echo.visible=true;
+    const sweep=(i,t,p)=>{
+      const a=5.5*t+i*2.1,r=1.2+t*6;
+      p.set(Math.cos(a)*r,3.65+5*t+.36*Math.sin(2*a),Math.sin(a)*r);
+    };
+    BIRDS.forEach((bird,i)=>{
+      const t=THREE.MathUtils.clamp((5-seconds-i*.26)/4.45,0,1);
+      sweep(i,t,pose.position);sweep(i,t+.005,ahead);
+      pose.quaternion.setFromRotationMatrix(look.lookAt(pose.position,ahead,UP));
+      pose.rotateZ(-.35);
+      pose.scale.setScalar(bird.scale*Math.min(1,t*10,(1-t)*8));
+      pose.updateMatrix();echo.setMatrixAt(i,pose.matrix);
+    });
+    echo.instanceMatrix.needsUpdate=true;
+  }
   function poseBirds() {
     for(let i=0;i<BIRDS.length;i++) {
       const bird=BIRDS[i];
@@ -100,7 +128,8 @@ export function buildRidgeFlight(scene,planet,ridge,descent) {
       if(!source)throw Error('Missing gliding bird mesh');
       flock=flightMesh(source,clock,path);root.add(flock);poseBirds();return true;
     }).catch(error=>{console.warn('[바람고개 새]',error.message);return false;});
-  return {root,ready,update(dt,actor) {
+  return {root,ready,update(dt,actor,chorus=0) {
+    answer(chorus);
     root.visible=actor.position.distanceToSquared(root.position)<58*58;
     if (!flock || !root.visible) return;
     clock.value+=Math.max(0,dt);poseBirds();

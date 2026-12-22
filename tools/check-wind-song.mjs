@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { createWindSong } from '../src/world/WindSong.js';
+const song = createWindSong();
+song.restore({windBell:true,glider:true});
+assert.equal(song.count,0);
+assert.equal(song.perform(),false);
+assert.equal(song.collect(2),true);
+assert.equal(song.collect(2),false);
+assert.equal(song.collect(0),true);
+assert.equal(song.perform(),false);
+assert.equal(song.count,2);
+const next = createWindSong();
+next.restore({...song.snapshot(),glider:true});
+assert.equal(next.has(2),true);
+assert.equal(next.has(1),false);
+assert.equal(next.collect(1),true);
+assert.equal(next.count,3);
+assert.equal(next.perform(),true);
+assert.equal(next.perform(),false);
+song.restore({...next.snapshot(),windBell:true,glider:true});
+assert.equal(song.complete,true);
+for(const invalid of [-1,8,1.2,'7',null,undefined,{},NaN]){
+  song.restore({windNotes:invalid,windSong:true,glider:true,windBell:true});
+  assert.equal(song.count,0);
+  assert.equal(song.complete,false);
+}
+song.restore({windNotes:7,windSong:true,windBell:false,glider:true});
+assert.equal(song.complete,false);
+song.restore({windNotes:7,windSong:true,windBell:true,glider:false});
+assert.equal(song.count,0);
+assert.equal(song.complete,false);
+console.log('PASS wind song order, duplicates, incomplete song, reload, legacy and malformed saves');

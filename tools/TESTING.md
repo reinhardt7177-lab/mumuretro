@@ -1,5 +1,11 @@
 # 무무 행성 검사 도구
 
+## 해안과 여섯 사당
+
+- `node tools/check-journey.mjs`로 저장 이관·원본 보존·다중 탭·손상 기록·밀봉·시간의 사당 조건을 검사한다. `node tools/check-wind-song.mjs`는 제비깃과 바람종의 저장을 검사한다.
+- Chrome과 Playwright가 있는 환경에서 `node tools/check-one-planet.cjs`를 실행한다. 임시 로컬 서버와 새 프로필에서 방문 집계를 대체하고 수첩, 길 안내, 사당 왕복, 범선, 별들판, 제비깃 길, 새로고침을 확인한다. 화면은 `tmp/one-planet-*/`에 남는다.
+- 먼 지점은 입구 앞에 캐릭터를 배치한다. 시간의 사당은 다섯 구슬을 얻은 시험 기록을 쓴다. 전체 퍼즐 풀이, 처음부터 끝까지의 도보 완주, 실기기 성능은 별도로 확인한다.
+
 ## 웹 통합 · 2026-12-12
 
 [App CI](../.github/workflows/ci.yml)의 명령은 push와 pull request에서 동일하다. 새 작업 폴더에서 실행한다. 빌드 명령은 기존 `dist/`를 다시 만든다. `node tools/check-web-release.cjs`는 빌드 결과의 전체 파일 해시와 두 화면의 집계 설정을 검사한다. 공개판 검사에서는 `RELEASE_EVIDENCE`에 매번 새 결과 폴더를 지정한다. 두 공개판 검사 도구는 방문 집계 스크립트를 브라우저에서 로컬 응답으로 대체한다. [검증 범위](../reports/2026-12-12/WEB_INTEGRATION.md)

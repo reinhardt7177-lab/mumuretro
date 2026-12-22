@@ -8,6 +8,7 @@
 <meta property="og:description" content="바람고개 너머 물돌마을과 쌍봉 빙하로 떠나는 모험">
 <link rel="icon" href="assets/ui/windrose-icon-32.png">
 <link rel="stylesheet" href="assets/v2/play.css">
+<link id="journey-style" rel="stylesheet" href="assets/ui/journey.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head>
 <body>
@@ -38,6 +39,14 @@
  <p class="question">“폭포는 흐르는데 왜 물레는 멈췄을까?”</p>
  <p id="record"></p>
  <p id="errand"></p>
+ <section id="atlas" aria-labelledby="orbs">
+  <h2 id="orbs"></h2>
+  <p id="logbook"></p>
+  <p id="song"></p>
+  <button id="board" hidden>별돛범선에 오르기</button>
+  <div id="destinations"></div>
+  <p>목적지를 누르면 나침반이 길을 알려 줘요. 별돛나루의 나침반 옆에서 수첩을 열면 범선에도 오를 수 있어요.</p>
+ </section>
  <a id="practice" href="?boss">루미라 연습전 · 탐험과 별도</a><button id="retreat" hidden>도전 중단 · 나루로</button>
  <div class="route"><svg viewBox="0 0 320 136" role="img" aria-label="나루에서 고개까지 올라가 물돌마을로 활공하거나 오른쪽 돌다리를 건너는 길">
  <path d="M0 12Q115 50 171 21T320 8V118Q255 81 180 117T0 128Z" fill="#98d4c6"/>
@@ -55,7 +64,7 @@
  <p>쌍봉 우체통에 눈꽃 도장을 찍고 다시 말을 걸면 루미라가 깨어나요. 날개 위 두 결정에는 별화살, 보랏빛 보호막에는 마법을 써 보세요.</p>
  <div class="tools"><button id="start">나루로</button><button id="retry">고개로</button><button id="sound">음악 켜기</button><button id="fx">효과음 끄기</button></div>
  <button id="resume">탐험 계속하기</button>
- <a class="classic" href="classic.html">기존 무무 행성 열기 · 사당 여섯 곳</a>
+ <a class="classic" href="classic.html">이전 저장 기록 열기 · 별도 보관</a>
 </dialog>
 <div id="load" role="status">무무 행성 <i>2.0</i><small>별돛나루에 닻을 내리는 중…</small>
  <div id="recovery" hidden><button type="button">다시 열기</button><a href="classic.html">기존 무무 행성 열기</a></div>

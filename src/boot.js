@@ -45,6 +45,7 @@ import { buildKitchen } from './world/Kitchen.js';
 import { loadKitchenCraft } from './world/KitchenCraft.js';
 import { planFirstTrail, buildFirstTrail } from './world/FirstTrail.js';
 import { buildRidgeFlight } from './world/RidgeFlight.js';
+import { buildWindDiscovery } from './world/WindDiscovery.js';
 import { buildWaterway } from './world/Waterway.js';
 import { buildFlash } from './ui/Flash.js';
 import { buildTitle } from './ui/Title.js';
@@ -67,12 +68,14 @@ import { KINDS as FORAGE_KINDS, WRONG as FORAGE_WRONG, LEGEND } from './data/for
 import { hasOpenOverlay } from './ui/overlay.js';
 import { syncSeparationHands } from './shrine/SeparationArt.js';
 import { createSaveStore } from './core/SaveGame.js';
+import { expedition, canVisit } from './core/Journey.js';
 import { installDebug } from './debug/introspect.js';
 import { quality, makeAutoQuality } from './render/Quality.js';
 
 const windPreview = ['127.0.0.1', 'localhost'].includes(location.hostname)
   && new URLSearchParams(location.search).get('wind-discovery') === '1';
-const saveStore = createSaveStore(windPreview ? { storage: () => sessionStorage } : undefined);
+const joined = expedition.active;
+const saveStore = joined ? expedition.book : createSaveStore(windPreview ? { storage: () => sessionStorage } : undefined);
 const savedGame = saveStore.read();
 let saveEnabled = false, canPersist = true, debugDepth = 0, resumeFrame = false;
 let saveNoticeTimer = 0;
@@ -222,8 +225,14 @@ const savedPlanet = { pos: new THREE.Vector3(), heading: new THREE.Vector3() };
 // 소포를 열기 전부터 "N 수첩"이라고 적혀 있으면, 눌러도 아무 일이 없는 키를
 // 게임이 먼저 알려 준 셈이 된다. 오프닝에서 소포를 열 이유도 그만큼 흐려진다.
 const hintEl = document.getElementById('hint');
+const narrowHint=matchMedia('(max-width: 940px), (max-height: 520px)');
+narrowHint.addEventListener('change',()=>{if(window.game)refreshHint();});
 function refreshHint() {
   if (!hintEl) return;
+  if (!touch.visible && mode==='planet' && narrowHint.matches) {
+    hintEl.textContent='WASD 이동 · 드래그 시점 · E 조사 · Space 점프'+(player.canGlide?' · 길게 눌러 활공':'');
+    return;
+  }
   const base = touch.visible
     ? '왼쪽 절반 이동 · 오른쪽 절반 시점 · 버튼으로 E·점프'
     : 'WASD/방향키 이동 · 마우스 드래그 시점 · 휠 줌 · Shift 달리기 · Space 점프 · E 상호작용';
@@ -377,6 +386,9 @@ function exitShrine() {
   refreshHint();
   input.reset(); saveProgress();
   setPrompt(null);
+  if(joined && expedition.direct && !origin)queueMicrotask(()=>{
+    if(!dialogue.active)expedition.leave();
+  });
 }
 
 // 구슬을 주운 순간 — 지킴이가 말하고, 수첩 한 줄이 채워지고, 다음 갈 곳이 나온다.
@@ -402,7 +414,14 @@ function onOrb() {
 
 function playEnding(i = 0) {
   if (i >= ENDING.length) {
-    gameDone = true; lab.markDone(); saveProgress();
+    gameDone = true;
+    // On the coast the traveller can find all six orbs before boarding.
+    // Keep the winch, notebook and navigation rings playable in that order.
+    if(joined&&!lab.state.open){
+      noteMsg='별돛범선에서 항해 고리를 맞추고 소포를 보내자';noteT=5;
+      saveProgress();return;
+    }
+    lab.markDone(); saveProgress();
     noteMsg = '✨ 수첩을 다 채웠다 — 범선으로 돌아가자'; noteT = 3.4; return;
   }
   const [id, who, lines] = ENDING[i];
@@ -622,7 +641,7 @@ function startFromTitle(resume = false) {
   refreshHint();
   flash.play('#e8f6ff', 560);
   if (resume && savedGame) restoreProgress(savedGame.progress);
-  else dialogue.play('op-wake', ...OPENING.wake);
+  else if(!joined) dialogue.play('op-wake', ...OPENING.wake);
   saveProgress();
   if (!canPersist) showSaveNotice('이전 기록을 유지했다 · 이번 탐사는 저장되지 않는다');
 }
@@ -661,18 +680,19 @@ function stepLab(dt, intent) {
     // 키 이름은 아래 안내줄이 갖는다 — 터치 기기엔 N이 없고 📓 버튼이 있다.
     noteMsg = `📓 ${touch.visible ? '' : 'N — '}수첩을 펴 보자`; noteT = 4.5;
   } else if (did === 'solved') {
+    if(joined&&gameDone){lab.markDone();saveProgress()}
     dialogue.play('op-solved', ...OPENING.solved);
   } else if (did === 'go') {
     landOnPlanet();
   } else if (did === 'send') {
     // 답을 뜯어내고 소포에 넣는다. 말이 끝나면 끝 카드 — 누르면 처음으로.
     setPrompt(null);
-    dialogue.play('ending-home', ...ENDING_HOME, () => { flash.play('#e8f6ff', 900); saveProgress(); title.endCard(); });
+    dialogue.play('ending-home', ...ENDING_HOME, () => { flash.play('#e8f6ff', 900); saveProgress(); if(!joined)title.endCard(); });
   }
 }
 
 // 연구실 → 별. 첫 번째만 대사가 붙고, 그 뒤로는 그냥 오간다.
-function landOnPlanet(startAtRidge = false) {
+function landOnPlanet(startAtRidge = false,quiet = false) {
   input.reset();
   mode = 'planet';
   lab.scene.remove(player.mesh);
@@ -701,11 +721,11 @@ function landOnPlanet(startAtRidge = false) {
   flash.play('#e8f6ff', 720);
   sfx('portal'); sceneBgm('planet');
   if (startAtRidge) {
-    noteMsg = '바람고개 능선이다. 돌 관측대 옆에 활공막이 보인다.';
+    noteMsg = joined&&expedition.book.glider?'바람종 너머 금빛 제비깃을 따라 활공해 보자.':'바람고개 능선이다. 돌 관측대 옆에 활공막이 보인다.';
     noteT = 4;
   } else {
     landing.arrive();
-    dialogue.play('op-arrive', ...OPENING.arrive);
+    if(!quiet)dialogue.play('op-arrive', ...OPENING.arrive);
   }
   saveProgress(startAtRidge);
 }
@@ -736,6 +756,7 @@ function withPlanetMode(fn) {
 
 // 별 → 연구실. 베이스캠프로 돌아간다.
 function returnToLab() {
+  if(joined)notebook.setHas(lab.state.hasNote);
   input.reset();
   player.resetTraversal();
   mode = 'lab';
@@ -753,7 +774,7 @@ function returnToLab() {
   flash.play('#e8f6ff', 560);
   sfx('portal'); sceneBgm('lab');
   refreshHint();
-  dialogue.play('op-home', ...OPENING.home);
+  if(!joined||lab.state.open)dialogue.play('op-home', ...OPENING.home);
   saveProgress();
 }
 
@@ -951,10 +972,11 @@ function stepPlanet(dt, intent) {
   contact.visible = player.jumpH < 2;
   contact.quaternion.setFromUnitVectors(_CZ, _cUp);
   engine.camColliders=worldCamera.query(player.position,input.camDist);
+  windDiscovery.frameView(dt,player,engine,input,intent);
   engine.updateCamera(player, input, dt);
-  windDiscovery?.clearCamera(engine.camera, player, engine.lookHeight + player.jumpH);
+  windDiscovery.clearCamera(engine.camera, player, engine.lookHeight + player.jumpH);
   scatter.updateFocus(player); sky.update(player, engine.camera,dt);
-  ridgeFlight.update(dt,player);
+  ridgeFlight.update(dt,player,windDiscovery.chorus);
   // 바람 시계. 정점 셰이더가 이 값 하나로 풀·수관·덤불을 전부 흔든다(CPU 작업 0).
   _windT += dt;
   scatter.update(_windT);
@@ -987,8 +1009,11 @@ function stepPlanet(dt, intent) {
         if (result?.kind === 'glider') {
           player.canGlide = true; refreshHint(); notebook.draw();
           sfx('pick_up');
-          noteMsg = windPreview ? '활공막을 챙겼다. 점프를 누른 채 금빛 천 쪽으로 내려가 보자.' : result.message;
+          windDiscovery.reveal(input);
+          noteMsg = '활공막을 챙겼다. 점프를 길게 눌러 금빛 제비깃을 따라가 보자.';
           noteT = 7; saveProgress(true);
+        } else if (result?.kind === 'wind-song') {
+          noteMsg=result.message;noteT=2;notebook.draw();saveProgress(true);
         } else if (result?.kind === 'water-shrine') enterShrine(shrines.shrines[3]);
       }
       return;
@@ -1127,7 +1152,6 @@ attachCoop(settings, () => ({mode:coopRunning&&mode==='room'?'balance':mode, coo
 });
 const lab = await installStarsail(buildLab());
 await loadBalanceTemple();
-const windDiscoveryBuilder=windPreview ? (await import('./world/WindDiscovery.js')).buildWindDiscovery : null;
 // Start decorative downloads after the ship and preview modules have their
 // connections. A slow landscape file can then arrive while the player walks.
 loadHorizonAssets();
@@ -1148,9 +1172,9 @@ const forage = buildForage(planetScene, planet, forageSpots, legendSpots, carpet
 // 부엌 — 내림판 옆 모닥불. 채집이 쓰이는 곳(recipes.js 머리말).
 const kitchen = buildKitchen(planetScene, planet, landing, carpet, forage, fieldArt);
 const waterway = buildWaterway(planetScene, planet, trailPlan.waterway, { carpet, entranceOnly:true });
-const windDiscovery = windDiscoveryBuilder ? windDiscoveryBuilder(planet,trailPlan,carpet) : null;
+const windDiscovery = buildWindDiscovery(planet,trailPlan,carpet,windPreview);
 const firstTrail = buildFirstTrail(planetScene, planet, trailPlan, carpet, waterway, windDiscovery);
-const ridgeFlight = buildRidgeFlight(planetScene, planet, trailPlan.overlook, trailPlan.routes.find(r=>r.key==='descent').dirs[1]);
+const ridgeFlight = buildRidgeFlight(planetScene, planet, trailPlan.overlook, trailPlan.routes.find(r=>r.key==='descent').dirs[1],windDiscovery.group);
 const adventure=buildAdventureScenery(planetScene,planet,trailPlan,carpet,(d,r)=>d.angleTo(landingDir)*planet.R<r+6||shrines.shrines.some(s=>s.dir.angleTo(d)*planet.R<r+7)||forage.sites.some(s=>s.dir.angleTo(d)*planet.R<r+4)||scatter.colliders.some(s=>s.dir.dot(d)>Math.cos((r+s.r+.4)/planet.R)));
 const worldCamera=buildPlanetCameraOcclusion([...shrines.shrines.map(s=>s.group),...scatter.meshes,firstTrail.group,adventure.group,kitchen.group,waterway.group,landing.group,...forage.sites.map(s=>s.group)]);
 fieldArt.onVisualChange=worldCamera.replaceRoot;
@@ -1227,7 +1251,7 @@ function captureProgress() {
 }
 let saveFailed = false;
 function saveProgress(quiet = false, progress) {
-  if (coopRunning || !saveEnabled || debugDepth || mode === 'title') return false;
+  if (coopRunning || !saveEnabled || debugDepth || mode === 'title' || (joined && !expedition.active)) return false;
   const ok = saveStore.write(progress ?? captureProgress());
   if (!ok && !saveFailed) showSaveNotice('저장하지 못했다 · 브라우저의 저장 공간을 확인하자');
   else if (ok && (!quiet || saveFailed)) showSaveNotice('탐사 기록 저장됨');
@@ -1281,21 +1305,27 @@ function restoreProgress(p) {
   for (const [id, found] of Object.entries(forage.found)) if (found) lab.fillJar(id);
   sawNote = lab.state.read;
   gameDone = shrines.clearedCount() === SHRINES.length;
-  if (gameDone && p.lab.done) lab.markDone();
-  if (p.mode === 'planet' && lab.state.open) {
+  if (gameDone && p.lab.done && (!joined||lab.state.open)) lab.markDone();
+  if (p.mode === 'planet' && (lab.state.open || joined)) {
     mode = 'planet'; lab.scene.remove(player.mesh); planetScene.add(player.mesh);
     engine.setScene(planetScene); contact.visible = true;
     player.position.fromArray(p.position); planet.projectToSurface(player.position);
     player.heading.fromArray(p.heading); player._initFrame(); player.resetTraversal();
     engine.camFwd.copy(player.heading); engine.camUp.copy(player.up); engine._camPlaced = false;
     mapPage.setHas(true); sceneBgm('planet');
-    if (p.inShrine && activeRun !== null) enterShrine(shrines.shrines[activeRun]);
-    else if (waterRestored && p.waterRoomActive === true && p.inShrine) enterShrine(shrines.shrines[3]);
+    if (!joined || !expedition.direct && expedition.restoring) {
+      if (p.inShrine && activeRun !== null) enterShrine(shrines.shrines[activeRun]);
+      else if (waterRestored && p.waterRoomActive === true && p.inShrine) enterShrine(shrines.shrines[3]);
+    }
   } else {
     roomActor.setAt(0, lab.ENTRY_Z, -1);
     roomActor.updateCamera(engine.camera, input, 1);
   }
   refreshHint(); notebook.draw(); input.reset();
+  if (joined) {
+    if(gameDone&&!p.lab.done&&lab.state.open)playEnding();
+    return;
+  }
   if (lab.sent) title.endCard();
   else {
     if (gameDone && !p.lab.done) {
@@ -1395,9 +1425,11 @@ window.__selftest = () => {
 engine.setScene(planetScene);
 planetScene.add(player.mesh);
 contact.visible = true;
-pickTitleSpin();
-placeTitleActor();
-title.show();
+if(!joined){
+  pickTitleSpin();
+  placeTitleActor();
+  title.show();
+}
 // ★ 소리는 첫 제스처 뒤에만 난다(브라우저 정책). 시작 화면의 "화면을 눌러 시작"이
 //   곧 그 제스처라 자연스럽게 맞아떨어진다 — 그 전에 부르면 조용히 거부될 뿐이다.
 const unlockAudio = () => {
@@ -1410,6 +1442,7 @@ addEventListener('pointerdown', unlockAudio, { capture: true });
 addEventListener('keydown', unlockAudio, { capture: true });
 addEventListener('pagehide', () => saveProgress(true));
 document.addEventListener('visibilitychange', () => {
+  if(joined&&!expedition.active)return;
   input.reset();
   if (document.hidden) { saveProgress(true); loop.stop(); }
   else loop.start();
@@ -1418,6 +1451,58 @@ setInterval(() => { if (!document.hidden) saveProgress(true); }, 2000);
 
 const load = document.getElementById('load');
 if (load) load.style.display = 'none';
-loop.start();
+if(!joined)loop.start();
+
+// Mounted lazily from the coast. All puzzles run through the same enter,
+// checkpoint, reward and exit code as the spherical overworld.
+export async function joinExpedition(id,restoring){
+  if(!joined||!expedition.active)throw Error('No active expedition');
+  const book=expedition.book;
+  expedition.restoring=restoring;
+  noteT=0;setNote(null);setPrompt(null);
+  if(mode==='title')startFromTitle(!!savedGame);
+  input.reset();
+  if(!expedition.direct&&restoring&&savedGame)id=savedGame.progress.mode==='lab'?'lab':'field';
+  if(id==='lab'){
+    if(mode==='planet')returnToLab();
+    notebook.setHas(lab.state.hasNote);
+    if(!lab.state.hasNote&&!dialogue.active)dialogue.play('op-wake',...OPENING.wake);
+    else if(!lab.state.read&&!dialogue.active)dialogue.play('op-parcel',...OPENING.parcel);
+  }else{
+    if(id==='ridge')landOnPlanet(true,true);
+    else if(mode==='lab')landOnPlanet(false,expedition.direct);
+    notebook.setHas(true);mapPage.setHas(true);
+    if(book.glider&&!firstTrail.glider){
+      firstTrail.importState({...firstTrail.exportState(),glider:true});
+      player.canGlide=true;
+    }
+    if(expedition.direct){
+      const i=SHRINES.findIndex(spec=>spec.id===id);
+      if(i<0||!canVisit(id,book.cleared))throw Error('Closed shrine');
+      const shrine=shrines.shrines[i],inside=roomFor(shrine);
+      if(inside.fireAdventure)await inside.ready;
+      if(inside.error)throw Error('Temple assets unavailable');
+      enterShrine(shrine);
+      if(mode!=='room')throw Error('Could not enter shrine');
+      const keeper=KEEPERS[id];
+      if(!shrine.cleared&&!dialogue.hasSeen('enter-'+id)){
+        dialogue.play('enter-'+id,keeper.who,keeper.enter);
+      }
+    }
+  }
+  sceneBgm(mode==='room'?room.spec.id:mode);
+  engine.applySize();refreshHint();notebook.draw();saveProgress(true);
+  if(!document.hidden)loop.start();
+}
+
+export function pauseExpedition(){
+  if(!joined||coopRunning||hasOpenOverlay())return false;
+  if(enteringFire){enteringFire=null;}
+  if(dialogue.active){dialogue.close();if(dialogue.active)return false;}
+  if(mode==='room')exitShrine();
+  brief.hide();briefWant=null;
+  input.reset();saveProgress(true);loop.stop();sceneBgm(null);
+  return true;
+}
 console.log(`[boot] 재설계 v2 — 봉우리 ${PEAKS.length} · 지형면 ${(planet.mesh.geometry.index?.count||planet.mesh.geometry.attributes.position.count) / 3}`
   + ` · 산포 ${scatter.meshes.length}메시 · 사당 ${shrines.shrines.length} · __dbg/__selftest`);

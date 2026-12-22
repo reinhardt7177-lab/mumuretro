@@ -18,10 +18,16 @@ export function currentQuest(g) {
     return q('depart','출항 장치에서 무무 행성으로 출발하기',point(3.3,v.gimbal.position.z),'E · 출발');
   }
   if(g.mode==='planet'){
-    if(g.firstTrail?.windDiscovery){
-      if(g.firstTrail.windDiscovery.discovered)return null;
+    const wind=g.firstTrail?.windDiscovery;
+    // Keep the main shrine objective until a feather is actually picked up.
+    // Leaving the ridge immediately returns the compass to the main adventure.
+    if(wind?.preview || (wind?.song.count && !wind.song.complete
+        && g.player.position.distanceToSquared(wind.group.position)<26*26)){
+      if(wind.song.complete)return null;
       if(!g.firstTrail.glider)return q('wind-glider','바람고개에서 활공막 챙기기',g.firstTrail.plan.overlook,'E · 활공막 챙기기');
-      return q('wind-look','기슭의 금빛 천 찾아가기',null,'점프를 누른 채 내려가면 활공한다');
+      if(wind.song.count===3)return q('wind-song','금빛 천 아래 바람종 울리기',wind.group.position.clone(),'E · 제비의 노래');
+      return q('wind-quill-'+wind.song.count,'제비깃 모으기 ('+wind.song.count+'/3)',null,
+        wind.song.count===0?'점프를 길게 눌러 활공하기':wind.remaining.label+' 살펴보기');
     }
     const count=g.shrines.clearedCount();
     const candidates=g.shrines.shrines.filter((s,i)=>!s.cleared&&count>=(g.SHRINES[i].locked||0));

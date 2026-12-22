@@ -10,6 +10,7 @@ export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spe
  const shortcuts={KeyN:toggle,KeyE:action,KeyR:reset,KeyF:centre,KeyJ:strike,KeyK:dodge,KeyL:bow,KeyI:spell};
  const chat=document.querySelector('#chat');
  window.addEventListener('keydown',e=>{
+   if(!view.isConnected)return;
    if(e.ctrlKey||e.altKey||e.metaKey)return;
    if(chat.open){
      const i=['KeyE','Digit1','Digit2','Digit3'].indexOf(e.code);

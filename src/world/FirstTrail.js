@@ -34,7 +34,7 @@ export function buildFirstTrail(scene, planet, plan, carpet, waterway, windDisco
   const liftAt = d => carpet.liftAt(d) + 0.035;
   const surface = (d, lift = 0) => planet.surfaceAt(d).addScaledVector(d, liftAt(d) + lift);
   const group = new THREE.Group(); scene.add(group);
-  if (windDiscovery) group.add(windDiscovery.group);
+  if (windDiscovery) group.add(windDiscovery.group,windDiscovery.grove.root);
   // 길은 Planet/GrassCarpet의 같은 마스크로 칠한다. 겹친 바닥 메시가 지면을 뚫지 않는다.
 
   const stone = toon(C.stone), brass = toon(C.brass), wood = toon(C.wood), cloth = toon(C.cloth);
@@ -124,24 +124,28 @@ export function buildFirstTrail(scene, planet, plan, carpet, waterway, windDisco
       if (!state.water && (waterway.discovered||waterway.entranceOpen&&near(player.position,gateDir,8))) { state.water = true; message = waterway.entranceOpen?'물의 사당 입구를 찾았다. 문으로 바로 들어갈 수 있다.':TRAIL_TEXT.water; }
       if (!waterway.entranceOpen&&!state.restored && waterway.solved) { state.restored = true; message = TRAIL_TEXT.restored; }
       sync();
-      return windDiscovery?.update(dt, player) ? windDiscovery.record.text : message;
+      return windDiscovery?.update(dt,player,state.glider) || message;
     },
     getPrompt(position) {
+      const bell = windDiscovery?.prompt(position);
+      if (bell) return bell;
       if (!state.glider && near(position, plan.overlook, landmarkSpec.observatory.gliderReachPreserved)) return 'E — 접이식 활공막 챙기기';
       if (near(position, gateDir, 2.6)) return entryOpen() ? 'E — 물의 사당에 들어가기' : '멈춘 물레와 이어진 문이다';
       return null;
     },
     interact(position) {
+      if (windDiscovery?.prompt(position)) return windDiscovery.ring();
       if (!state.glider && near(position, plan.overlook, landmarkSpec.observatory.gliderReachPreserved)) { state.glider = true; state.overlook = true; sync(); return { kind: 'glider', message: TRAIL_TEXT.equipped }; }
       if (entryOpen() && near(position, gateDir, 2.6)) return { kind: 'water-shrine' };
       return null;
     },
-    exportState() { return windDiscovery ? { ...state, windBell: windDiscovery.discovered } : { ...state }; },
+    exportState() { return windDiscovery ? { ...state, windBell: windDiscovery.discovered, ...windDiscovery.song.snapshot() } : { ...state }; },
     importState(s) {
       if (!s || s.version !== 1 || ['overlook', 'glider', 'water', 'restored'].some(k => typeof s[k] !== 'boolean')) return false;
-      Object.assign(state, s); state.restored = waterway.solved; state.water ||= waterway.discovered;
+      for(const key of Object.keys(state)) state[key]=s[key];
+      state.restored = waterway.solved; state.water ||= waterway.discovered;
       state.overlook ||= state.glider;
-      windDiscovery?.restore(s.windBell);
+      windDiscovery?.restore(s);
       sync(); return true;
     },
     get glider() { return state.glider; },
@@ -151,6 +155,11 @@ export function buildFirstTrail(scene, planet, plan, carpet, waterway, windDisco
         return has ? [{ key: 'trail-' + key, text: key==='water'&&waterway.entranceOpen?'물의 사당 입구를 발견했다. 문으로 바로 들어갈 수 있다.':key === 'restored' ? `${text} ${waterway.record}` : text }] : [];
       });
       if (windDiscovery?.discovered) records.push(windDiscovery.record);
+      const song=windDiscovery?.song;
+      if(song?.count)records.push({key:'trail-swallow-song',text:song.complete
+        ? '제비의 노래 · 바람종을 울리자 제비 세 마리가 처마 위로 날아올랐다.'
+        : song.count===3?'세 소리를 모았다. 금빛 천 아래 바람종에 들려주자.'
+        : '제비깃 '+song.count+'/3 · 다음 깃은 '+windDiscovery.remaining.label+'에서 찾아보자.'});
       return records;
     },
     get landmarks() { return [

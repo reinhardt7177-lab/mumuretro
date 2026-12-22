@@ -32,7 +32,7 @@ export function prepareMeadowUV(geometry){
 export function surfaceSignature(planet,first,world){
   const round=x=>Math.round(x*1e6),coords=d=>d.toArray().map(round),heightSamples=[];
   for(let i=0;i<64;i++){const y=1-2*(i+.5)/64,angle=i*2.399963229728653,dir=new THREE.Vector3(Math.sqrt(1-y*y)*Math.cos(angle),y,Math.sqrt(1-y*y)*Math.sin(angle));heightSamples.push(round(planet.heightAt(dir)));}
-  const data={plantLayers:MEADOW_LAYERS,plantPatchSource:plantPatchAt.toString(),fieldCoverSource:fieldCoverAt.toString(),terrainContract:planet.terraces?.contract||null,terraceColourSource:planet.terraces?.colorAt.toString().replace(/\r\n/g,'\n')||null,arrivalSupport:planet.arrivalSupport?{height:planet.arrivalSupport.height,inner:planet.arrivalSupport.inner,outer:planet.arrivalSupport.outer}:null,levelSites:planet.levelSites.map(s=>({id:s.id,dir:coords(s.dir),height:round(s.height),inner:s.inner,outer:s.outer})),radius:planet.R,first:first.samples.map(coords),routes:world.routes.map(r=>({id:r.id,dirs:r.dirs.map(coords)})),heightSamples,colourSource:(terrainColor.toString()+'\n'+planet.colorAt.toString()).replace(/\r\n/g,'\n'),palette:{meadow:MEADOW,soil:PATH.soil,ground:GROUND}};
+  const data={plantLayers:MEADOW_LAYERS,plantPatchSource:plantPatchAt.toString().replace(/\r\n/g,'\n'),fieldCoverSource:fieldCoverAt.toString().replace(/\r\n/g,'\n'),terrainContract:planet.terraces?.contract||null,terraceColourSource:planet.terraces?.colorAt.toString().replace(/\r\n/g,'\n')||null,arrivalSupport:planet.arrivalSupport?{height:planet.arrivalSupport.height,inner:planet.arrivalSupport.inner,outer:planet.arrivalSupport.outer}:null,levelSites:planet.levelSites.map(s=>({id:s.id,dir:coords(s.dir),height:round(s.height),inner:s.inner,outer:s.outer})),radius:planet.R,first:first.samples.map(coords),routes:world.routes.map(r=>({id:r.id,dirs:r.dirs.map(coords)})),heightSamples,colourSource:(terrainColor.toString()+'\n'+planet.colorAt.toString()).replace(/\r\n/g,'\n'),palette:{meadow:MEADOW,soil:PATH.soil,ground:GROUND}};
   const text=JSON.stringify(data);let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return(hash>>>0).toString(16);
 }
 export function loadMeadowFieldAssets(){
@@ -71,22 +71,17 @@ export function applyMeadowField(meshes,planet,first,world){
     material.onBeforeCompile=shader=>{
       previous?.(shader);shader.uniforms.uMeadowField={value:meadowAssets.texture};
       const detail=fieldSurfaceShader(shader);
-      const rockDeclaration=shader.vertexShader.includes('attribute float aExposedRock;')?'':'attribute float aExposedRock;';
-      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\n'+rockDeclaration+'\nattribute vec3 meadowUV; varying vec3 vMeadowUV; varying vec3 vMeadowPosition; varying float vMeadowRock;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMeadowUV=meadowUV;vMeadowPosition=position;vMeadowRock=aExposedRock;');
+      const rockAttribute=mesh.geometry.hasAttribute('aRockSurface');
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\n'+(rockAttribute?'attribute vec4 aRockSurface;':'')+'\nattribute vec3 meadowUV; varying vec3 vMeadowUV; varying vec3 vMeadowPosition; varying vec4 vMeadowRock;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMeadowUV=meadowUV;vMeadowPosition=position;vMeadowRock='+(rockAttribute?'aRockSurface':'vec4(0.)')+';');
       // The ground stays rigid; wind belongs to the actual authored leaves.
       shader.vertexShader=shader.vertexShader.replace('float gw = aGrass;','float gw = 0.0;');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMeadowUV; varying vec3 vMeadowPosition; varying float vMeadowRock; uniform sampler2D uMeadowField;').replace('#include <color_fragment>',`#include <color_fragment>
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMeadowUV; varying vec3 vMeadowPosition; varying vec4 vMeadowRock; uniform sampler2D uMeadowField;').replace('#include <color_fragment>',`#include <color_fragment>
         vec2 fieldUV=vMeadowUV.xy;
         if(vMeadowUV.z>.5){vec3 d=normalize(vMeadowPosition);fieldUV=vec2(atan(d.z,d.x)*.15915494309189535+.5,asin(clamp(d.y,-1.,1.))*.3183098861837907+.5);}
         vec4 fieldSample=texture2D(uMeadowField,fieldUV);
         vec3 mumuFieldColour=fieldSample.rgb;
-        // The image's finite-difference slope cannot represent narrow rock walls.
-        // Retain the actual triangle-slope limestone colour on those faces.
-        #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
-          diffuseColor.rgb=mix(mumuFieldColour,vColor.rgb,step(.5,vMeadowRock));
-        #else
-          diffuseColor.rgb=mumuFieldColour;
-        #endif
+        vec4 rockFinish=vMeadowRock*(1.-fieldSample.a);
+        diffuseColor.rgb=mumuFieldColour*(1.-rockFinish.a)+rockFinish.rgb;
         ${detail}`);
     };
     material.customProgramCacheKey=()=> 'mumu-fieldwork-surface-v01-'+index;material.needsUpdate=true;material.userData.meadowField=signature;record.materials++;
