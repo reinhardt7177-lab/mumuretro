@@ -46,13 +46,14 @@ export function fieldSurfaceShader(shader) {
       earth += max(ink.g,0.)*vec3(.052,.062,.069);
       vec3 paint = mix(grass,earth,margin);
       paint += (margin-route)*vec3(.22,-.028,-.018);
-      if (exposed > .5) {
+      if (exposed > 0.) {
         float height=length(spot);
         float bedding=sin(height*17.+dot(spot,vec3(.31,-.17,.23))+ink.r*3.);
         float layer=smoothstep(.50,.93,bedding);
-        paint=albedo*vec3(1.065,1.008,.951)*(1.+ink.r*.61+ink.g*.54-.095*layer);
+        vec3 stone=albedo*vec3(1.065,1.008,.951)*(1.+ink.r*.61+ink.g*.54-.095*layer);
+        paint=mix(paint,stone,exposed);
       }
       return mix(albedo,max(vec3(0.),paint),nearInk*uFieldStrength);
     }`);
-  return 'diffuseColor.rgb=fieldDetail(diffuseColor.rgb,vMeadowPosition,fieldSample.a,vMeadowRock);';
+  return 'diffuseColor.rgb=fieldDetail(diffuseColor.rgb,vMeadowPosition,fieldSample.a,rockFinish.a);';
 }

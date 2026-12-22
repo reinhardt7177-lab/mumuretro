@@ -1,0 +1,32 @@
+:root{ --air:#c2dce6; --ink:#2a3a44; }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--air);
+    font-family:'IBM Plex Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    -webkit-user-select:none;user-select:none;}
+  #c{display:block;width:100vw;height:100vh;touch-action:none;}
+  #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:var(--air);color:var(--ink);font-size:15px;letter-spacing:3px;z-index:50;}
+
+  #prompt{position:fixed;bottom:64px;left:50%;transform:translateX(-50%) translateY(10px);
+    background:rgba(111,227,210,.92);color:#0d1519;font-size:15px;font-weight:700;
+    letter-spacing:1px;padding:10px 24px;border-radius:22px;z-index:22;
+    opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;
+    box-shadow:0 4px 0 rgba(63,168,155,.9);}
+  #prompt.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  #note{position:fixed;bottom:calc(64px + var(--prompt-height,34px) + 8px);left:50%;transform:translateX(-50%) translateY(6px);
+    background:rgba(24,38,44,.88);color:#eef4f5;font-size:13.5px;font-weight:600;
+    letter-spacing:.4px;padding:8px 18px;border-radius:18px;z-index:23;
+    opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+    max-width:min(86vw,520px);text-align:center;word-break:keep-all;
+    backdrop-filter:blur(3px);}
+  #note.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  @media (max-width:640px){#note{font-size:12.5px;padding:7px 14px;}}
+  #hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);
+    background:rgba(40,70,80,.5);color:#fff;font-size:12px;padding:7px 16px;border-radius:18px;
+    letter-spacing:1px;z-index:20;white-space:nowrap;
+    animation:fade .5s ease-in 30s forwards;}
+  @keyframes fade{to{opacity:0;visibility:hidden;}}
+  @media (max-width:640px){#hint{font-size:11px;white-space:normal;text-align:center;
+    left:14px;transform:none;max-width:264px;}}
+#load.failed{flex-direction:column;gap:18px;padding:28px;text-align:center;letter-spacing:0;line-height:1.7}#load.failed p{max-width:460px;font-size:14px}#load button{border:0;border-radius:28px;padding:14px 28px;background:#17695f;color:white;font:inherit;cursor:pointer}#save-status{position:fixed;left:16px;top:14px;z-index:25;background:#f4faf0e8;color:#27453e;padding:6px 12px;border-radius:18px;font-size:11px;pointer-events:none}#save-status[hidden]{display:none}body.titling #save-status{display:none}

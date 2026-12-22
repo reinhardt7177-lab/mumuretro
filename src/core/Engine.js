@@ -297,6 +297,30 @@ export class Engine {
     else this.renderer.render(this.scene, this.camera);
   }
 
+  async prepareFirstFrame() {
+    const renderer=this.renderer;
+    if(renderer.extensions.has('KHR_parallel_shader_compile')){
+      const previous=renderer.getRenderTarget();
+      try{
+        if(this.post?.enabled)renderer.setRenderTarget(this.post.composer.readBuffer);
+        await renderer.compileAsync(this.scene,this.camera);
+      }finally{renderer.setRenderTarget(previous)}
+    }
+    // Cover the actual shadow, outline, post-processing and output passes.
+    // No simulation tick, dialogue advance or player input during preparation.
+    this.render();
+    const gl=this.renderer.getContext();
+    if(!gl.fenceSync||gl.isContextLost())return;
+    const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    if(!fence)return;
+    try{
+      gl.flush();
+      while(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED){
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+      }
+    }finally{gl.deleteSync(fence)}
+  }
+
   render() {
     if (this.post && this.post.enabled) this.post.render();
     else this.drawScene();

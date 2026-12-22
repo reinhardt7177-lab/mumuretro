@@ -76,9 +76,9 @@ console.log('Checking', base.href, out);
     await p.setViewportSize({width:1280,height:720});
     await p.locator('#resume').click();
     await p.keyboard.press('r');
-    const key='mumuplanet.v2.trail.preview.1';
-    const saved=await p.evaluate(k=>sessionStorage.getItem(k),key);
-    assert(saved && JSON.parse(saved).kit===false);
+    const key='mumuplanet.journey.v2';
+    const saved=await p.evaluate(k=>localStorage.getItem(k),key);
+    assert(saved && JSON.parse(saved).coast.kit===false);
     assert.equal(await p.evaluate(()=>localStorage.getItem('mumuplanet.progress.v1')),null);
     await p.locator('#journal').click();
     await p.locator('#practice').click();
@@ -96,7 +96,7 @@ console.log('Checking', base.href, out);
     await snap('battle');
     await p.keyboard.press('k');
     await p.waitForTimeout(300);
-    assert.equal(await p.evaluate(k=>sessionStorage.getItem(k),key),saved);
+    assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),saved);
     for(const asset of ['assets/v2/landscape.wasm','assets/v2/horizon.png','assets/v2/meadow.png',
        'assets/v2/navigator.css','assets/characters/sky-navigator/navigator-v02.glb']) {
       assert(loaded.has(asset),asset);
@@ -109,7 +109,7 @@ console.log('Checking', base.href, out);
       await p.waitForFunction(()=>game.mode==='lab');
       await p.waitForTimeout(900);
       await snap('classic');
-      assert.equal(await p.evaluate(k=>sessionStorage.getItem(k),key),saved);
+      assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),saved);
       console.log('PASS classic game entered lab');
     }
     assert.deepEqual(errors,[]);

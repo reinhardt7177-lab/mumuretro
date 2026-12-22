@@ -3,6 +3,7 @@
 // 원작의 내부 지형 알고리즘이나 개발 수치를 복원했다는 의미가 아니다.
 import * as THREE from 'three';
 import { PlanetSurfaceIndex } from './PlanetSurfaceIndex.js';
+import { firstCorners } from './TerrainCorners.js';
 import { fbm } from '../util/noise.js';
 import { GROUND, PATH } from '../data/lighting.js';
 import { addSurfaceDetail } from '../render/SurfaceDetail.js';
@@ -110,12 +111,12 @@ const _basins = BASINS.map(b => ({
 }));
 
 export class Planet {
-  constructor(scene) {
+  constructor(scene,{deferMesh=false}={}) {
     this.R = R;
     this.scene = scene;
     this.levelSites=[];
-    this.mesh = this._build();
-    if (scene) scene.add(this.mesh);
+    this.mesh = null;
+    if(!deferMesh)this.rebuildTerrain();
   }
 
   // 지형 위에 별도 판을 놓지 않고 발길이 닿은 흙색을 지형 자신에 칠한다.
@@ -178,7 +179,13 @@ export class Planet {
 
   rebuildTerrain(){
     this._groundIndex?.dispose(); this._groundIndex=null;
-    const replacement=this._build();this.mesh.geometry.dispose();this.mesh.material.dispose();
+    const replacement=this._build();
+    if(!this.mesh){
+      this.mesh=replacement;
+      this.scene?.add(this.mesh);
+      return;
+    }
+    this.mesh.geometry.dispose();this.mesh.material.dispose();
     this.mesh.geometry=replacement.geometry;this.mesh.material=replacement.material;this._unpaintedColors=null;
   }
 
@@ -298,7 +305,14 @@ export class Planet {
 
     // 1) 정점을 높이장으로 밀어낸다
     const heights = new Float32Array(n);
+    const first=firstCorners(pos);
     for (let i = 0; i < n; i++) {
+      const j=first?.[i]??i;
+      if(j!==i){
+        heights[i]=heights[j];
+        pos.copyAt(i,pos,j);
+        continue;
+      }
       d.set(pos.getX(i), pos.getY(i), pos.getZ(i)).normalize();
       // The raised walkable floor is rendered by its real Blender mesh.
       // Keep soil underneath rather than drawing soil through the platform.
@@ -344,7 +358,7 @@ export class Planet {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.computeVertexNormals();
 
-    softenTerrainSurface(geo,rockFaceFlags,25);
+    softenTerrainSurface(geo,rockFaceFlags,this,25);
     geo.userData.rockFaceNormals.exposedAttributeBytes=exposedRock.byteLength;
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     addSurfaceDetail(mat);
@@ -363,27 +377,63 @@ export class Planet {
 // 비인덱스 지형의 겹치는 꼭짓점만 묶어 음영을 부드럽게 한다.
 // 좌표·인덱스·높이장에는 손대지 않으므로 보행/지도/산포의 표면 계약이 유지된다.
 // Shared positions stay shared. Only exposed limestone contacts reject normals
-// across a 25 degree crease; grassy terrain keeps the original full smoothing.
-function softenTerrainSurface(geo,rockFaces,creaseDegrees=25) {
+// across a 25 degree crease for pigment. Grassy terrain keeps its original smoothing.
+function softenTerrainSurface(geo,rockFaces,planet,creaseDegrees=25) {
   const started=performance.now(),p=geo.attributes.position,n=geo.attributes.normal,c=geo.attributes.color,groups=new Map();
   for(let i=0;i<p.count;i++){
     const key=`${Math.round(p.getX(i)*10000)},${Math.round(p.getY(i)*10000)},${Math.round(p.getZ(i)*10000)}`;
     let group=groups.get(key);if(!group){group=[];groups.set(key,group);}group.push(i);
   }
-  const cosine=Math.cos(creaseDegrees*Math.PI/180);let scratch=new Float64Array(192),sharpGroups=0,sharpCorners=0,rejected=0,maxMembers=0;
+  let rockSurface;
+  const up=new THREE.Vector3(),east=new THREE.Vector3(),north=new THREE.Vector3();
+  const sample=new THREE.Vector3(),surfaceNormal=new THREE.Vector3();
+  const probeRadius=.34;
+  const cosine=Math.cos(creaseDegrees*Math.PI/180);let scratch=new Float64Array(96),sharpGroups=0,sharpCorners=0,rejected=0,maxMembers=0;
   for(const group of groups.values()){
     maxMembers=Math.max(maxMembers,group.length);const sharp=group.some(i=>rockFaces[Math.floor(i/3)]!==0);
     if(!sharp){let nx=0,ny=0,nz=0,r=0,g=0,b=0;for(const i of group){nx+=n.getX(i);ny+=n.getY(i);nz+=n.getZ(i);r+=c.getX(i);g+=c.getY(i);b+=c.getZ(i);}const len=Math.hypot(nx,ny,nz)||1;for(const i of group){n.setXYZ(i,nx/len,ny/len,nz/len);c.setXYZ(i,r/group.length,g/group.length,b/group.length);}continue;}
-    sharpGroups++;sharpCorners+=group.length;if(scratch.length<group.length*6)scratch=new Float64Array(group.length*6);
+    // Adjacent triangles share limestone pigment and coverage at their common corner.
+    // Premultiplied colour fades into the field atlas without dark fringes.
+    rockSurface??=new Uint8Array(p.count*4);
+    let rockCount=0,red=0,green=0,blue=0;
+    for(const i of group){
+      if(!rockFaces[Math.floor(i/3)])continue;
+      rockCount++;red+=c.getX(i);green+=c.getY(i);blue+=c.getZ(i);
+    }
+    const pigmentScale=255/group.length,coverage=Math.round(255*rockCount/group.length);
+    red=Math.min(coverage,Math.round(red*pigmentScale));
+    green=Math.min(coverage,Math.round(green*pigmentScale));
+    blue=Math.min(coverage,Math.round(blue*pigmentScale));
+    for(const i of group){
+      const o=i*4;rockSurface[o]=red;rockSurface[o+1]=green;rockSurface[o+2]=blue;rockSurface[o+3]=coverage;
+    }
+    sharpGroups++;sharpCorners+=group.length;if(scratch.length<group.length*3)scratch=new Float64Array(group.length*3);
     // Finish the entire group before overwriting its original face normals.
     for(let k=0;k<group.length;k++){
-      const i=group[k],x=n.getX(i),y=n.getY(i),z=n.getZ(i);let nx=0,ny=0,nz=0,r=0,g=0,b=0,count=0;
-      for(const j of group){if(x*n.getX(j)+y*n.getY(j)+z*n.getZ(j)<cosine){rejected++;continue;}nx+=n.getX(j);ny+=n.getY(j);nz+=n.getZ(j);r+=c.getX(j);g+=c.getY(j);b+=c.getZ(j);count++;}
-      const len=Math.hypot(nx,ny,nz)||1,o=k*6;scratch[o]=nx/len;scratch[o+1]=ny/len;scratch[o+2]=nz/len;scratch[o+3]=r/count;scratch[o+4]=g/count;scratch[o+5]=b/count;
+      const i=group[k],x=n.getX(i),y=n.getY(i),z=n.getZ(i);let r=0,g=0,b=0,count=0;
+      for(const j of group){if(x*n.getX(j)+y*n.getY(j)+z*n.getZ(j)<cosine){rejected++;continue;}r+=c.getX(j);g+=c.getY(j);b+=c.getZ(j);count++;}
+      const o=k*3;scratch[o]=count?r/count:c.getX(i);scratch[o+1]=count?g/count:c.getY(i);scratch[o+2]=count?b/count:c.getZ(i);
     }
-    for(let k=0;k<group.length;k++){const i=group[k],o=k*6;n.setXYZ(i,scratch[o],scratch[o+1],scratch[o+2]);c.setXYZ(i,scratch[o+3],scratch[o+4],scratch[o+5]);}
+    // Skinny refinement triangles can touch both the bench and the steep riser.
+    // Their normals vary with triangulation. The height field gives one lighting
+    // direction per physical corner while leaving the walkable mesh untouched.
+    up.fromBufferAttribute(p,group[0]);
+    const angularStep=probeRadius/up.length();
+    up.normalize();east.crossVectors(Math.abs(up.y)>.99?_X:_Y,up).normalize();
+    north.crossVectors(up,east);
+    const eastRise=planet.heightAt(sample.copy(up).addScaledVector(east,angularStep).normalize())
+      -planet.heightAt(sample.copy(up).addScaledVector(east,-angularStep).normalize());
+    const northRise=planet.heightAt(sample.copy(up).addScaledVector(north,angularStep).normalize())
+      -planet.heightAt(sample.copy(up).addScaledVector(north,-angularStep).normalize());
+    surfaceNormal.copy(up).addScaledVector(east,-eastRise/(2*probeRadius))
+      .addScaledVector(north,-northRise/(2*probeRadius)).normalize();
+    for(let k=0;k<group.length;k++){
+      const i=group[k],o=k*3;n.setXYZ(i,surfaceNormal.x,surfaceNormal.y,surfaceNormal.z);
+      c.setXYZ(i,scratch[o],scratch[o+1],scratch[o+2]);
+    }
   }
-  geo.userData.rockFaceNormals={creaseDegrees,sharpGroups,sharpCorners,rejectedNormalPairs:rejected,rockFaces:rockFaces.reduce((a,b)=>a+b,0),maxSharedCorners:maxMembers,normalBuildMs:performance.now()-started};
+  if(rockSurface)geo.setAttribute('aRockSurface',new THREE.Uint8BufferAttribute(rockSurface,4,true));
+  geo.userData.rockFaceNormals={creaseDegrees,lightingProfile:"height-field",probeRadius,sharpGroups,sharpCorners,rejectedNormalPairs:rejected,rockFaces:rockFaces.reduce((a,b)=>a+b,0),maxSharedCorners:maxMembers,normalBuildMs:performance.now()-started};
 }
 
 // Refine only authored building sites. Shared edge midpoints are registered

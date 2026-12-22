@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const V=(x,y,z)=>new T.Vector3(x,y,z);
 export function noise(seed){
@@ -10,15 +11,16 @@ export function texture(name){
  map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
  return map;
 }
-// Author in metres; keep only per-instance transforms and colours after assembly.
-export function palette(parent){
- const shapes={
+// The primitive buffers never change. Each batch owns its instance data and
+// material, while all scenery on both banks shares the same ten shapes.
+const shapes={
   box:new T.BoxGeometry(),round:new T.SphereGeometry(.5,12,8),
   pole:new T.CylinderGeometry(.5,.5,1,10),
   taper:new T.CylinderGeometry(.36,.5,1,8),blade:new T.ConeGeometry(.5,1,3,1,true),cone:new T.ConeGeometry(.5,1,7),
   bud:new T.IcosahedronGeometry(.5),rock:new T.DodecahedronGeometry(.5),crown:new T.IcosahedronGeometry(.5,1),
   peak:new T.CylinderGeometry(.18,.55,1,7)
- };
+};
+export function palette(parent){
  const sets=new Map(),dummy=new T.Object3D(),up=V(0,1,0);
  const mat=new T.MeshLambertMaterial();
  function put(key,c,x,y,z,w,h,d,rx=0,ry=0,rz=0){
@@ -41,7 +43,29 @@ export function palette(parent){
    }
    sets.clear();
  }
- return {put,beam,finish};
+ // Small, fixed landmarks use one draw per building. Keep the usual
+ // instancing for dense vegetation and anything with moving parts.
+ function finishLandmark(){
+   const pieces=[];
+   for(const [key,items] of sets){
+     const base=shapes[key];
+     for(const [matrix,color] of items){
+       const part=base.index?base.toNonIndexed():base.clone();
+       part.deleteAttribute('uv');
+       part.applyMatrix4(matrix);
+       const colors=new Float32Array(part.attributes.position.count*3);
+       for(let i=0;i<colors.length;i+=3)color.toArray(colors,i);
+       part.setAttribute('color',new T.BufferAttribute(colors,3));
+       pieces.push(part);
+     }
+   }
+   mat.vertexColors=true;
+   const mesh=new T.Mesh(mergeGeometries(pieces),mat);
+   mesh.castShadow=mesh.receiveShadow=true;
+   parent.add(mesh);
+   sets.clear();
+ }
+ return {put,beam,finish,finishLandmark};
 }
 export function panel(parent,points,c){
  const geo=new T.BufferGeometry().setFromPoints(points);

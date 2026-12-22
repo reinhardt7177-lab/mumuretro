@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { fbm } from '../util/noise.js';
 import { MEADOW, PATH } from '../data/lighting.js';
 import { addSurfaceDetail } from '../render/SurfaceDetail.js';
+import { firstCorners } from '../sphere/TerrainCorners.js';
 
 // 카펫이 지면 위로 솟는 높이(월드).
 // ★ 0.34로 잡았다가 0.15로 내렸다. 플레이어는 **지형** 위를 걷는데 눈에 보이는 지면은
@@ -48,6 +49,7 @@ export function buildGrassCarpet(scene, planet, opts = {}) {
   const geo = planet.mesh.geometry.clone();
   const pos = geo.attributes.position;
   const n = pos.count;
+  const rockSurface = geo.getAttribute('aRockSurface');
   const colors = new Float32Array(n * 3);
   const grassAmt = new Float32Array(n);           // 셰이더가 파도를 걸 세기
 
@@ -57,7 +59,18 @@ export function buildGrassCarpet(scene, planet, opts = {}) {
   const soil = new THREE.Color(PATH.soil);
 
   let covered = 0;
+  const first=firstCorners(pos);
   for (let i = 0; i < n; i++) {
+    const source=first?.[i]??i;
+    if(source!==i&&(!rockSurface||rockSurface.getW(source)===rockSurface.getW(i))){
+      pos.copyAt(i,pos,source);
+      grassAmt[i]=grassAmt[source];
+      if(grassAmt[i]>.01)covered++;
+      colors[i*3]=colors[source*3];
+      colors[i*3+1]=colors[source*3+1];
+      colors[i*3+2]=colors[source*3+2];
+      continue;
+    }
     d.set(pos.getX(i), pos.getY(i), pos.getZ(i));
     const len = d.length();
     d.multiplyScalar(1 / len);                    // 단위 방향
@@ -70,7 +83,10 @@ export function buildGrassCarpet(scene, planet, opts = {}) {
     const j = fbm(d.x * 14, d.y * 14, d.z * 14, 2) * LIFT_JITTER;
     // 흙길은 바로 지면 아래로만 숨긴다. 여기까지 SINK(-1.2)를 쓰면 경로 옆 잔디도
     // 긴 삼각형으로 끌려 내려가 길 가장자리가 톱니처럼 갈라진다.
-    const lift = g > 0.01 ? (LIFT + j) * g : (baseGrass > 0.01 && pathMask > 0 ? -0.012 : SINK);
+    const rockCoverage = rockSurface?.getW(i) ?? 0;
+    const rockEdge = rockCoverage > 0 && rockCoverage < 1;
+    const hiddenLift = rockEdge || (baseGrass > 0.01 && pathMask > 0) ? -0.012 : SINK;
+    const lift = g > 0.01 ? (LIFT + j) * g : hiddenLift;
     const r = len + lift;
     pos.setXYZ(i, d.x * r, d.y * r, d.z * r);
 

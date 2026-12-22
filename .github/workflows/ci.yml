@@ -19,5 +19,8 @@ jobs:
           node --experimental-vm-modules tools/check-twin-guidance-unit.cjs
           node tools/check-web-rebuild.cjs
           node tools/check-planet-v2.mjs
+          node tools/check-journey.mjs
+          node tools/check-terrain-corners.mjs
+          node tools/check-wind-song.mjs
           node tools/build-web.cjs
           node tools/check-web-release.cjs

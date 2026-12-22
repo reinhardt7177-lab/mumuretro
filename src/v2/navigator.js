@@ -3,6 +3,8 @@ import {loadNavigator,buildNavigator} from '../sphere/Navigator.js';
 import {actionContract} from '../sphere/ActionPoses.js';
 import {V} from './paint.js';
 
+const navigatorLoaded=loadNavigator();
+
 // The GLB has wrist weights but no finger joints. Keep the source geometry
 // intact and replace only the hand triangles on this preview instance.
 function gloves(actor,nav,motion){
@@ -40,7 +42,7 @@ function gloves(actor,nav,motion){
 // The original navigator has skinned hands. Keep the prop origins in player
 // space, with the palm sockets sampled after locomotion and the action pose.
 export async function navigatorPreview(glider,art){
- if(!await loadNavigator()||!actionContract())return null;
+ if(!await navigatorLoaded||!actionContract())return null;
  const actor=buildNavigator(glider),nav=actor.userData.navigator;
  const vector=V();
  const right=new T.Group(),left=new T.Group(),band=new T.Group(),badge=new T.Group();

@@ -1,0 +1,750 @@
+[
+  {
+    "version": "9741d4b2",
+    "coast": {
+      "readyMs": 4101,
+      "meanMs": 16.58,
+      "p50Ms": 16.5,
+      "p95Ms": 22.3,
+      "calls": 279,
+      "triangles": 983277,
+      "geometries": 243,
+      "textures": 18,
+      "resources": 68,
+      "MB": 10.8,
+      "large": [
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/v2/meadow.png",
+          2342813
+        ],
+        [
+          "/assets/v2/horizon.png",
+          1649934
+        ],
+        [
+          "/vendor/three/build/three.module.js",
+          1272972
+        ],
+        [
+          "/assets/characters/sky-navigator/props-v02.glb",
+          407080
+        ],
+        [
+          "/assets/characters/sky-navigator/flight-kit-v01.glb",
+          324272
+        ],
+        [
+          "/assets/textures/fieldwork-canopy-v01.png",
+          287750
+        ],
+        [
+          "/assets/v2/landscape.wasm",
+          274326
+        ],
+        [
+          "/assets/characters/sky-navigator/motions-v01.json",
+          156742
+        ],
+        [
+          "/vendor/three/examples/jsm/loaders/GLTFLoader.js",
+          108522
+        ]
+      ]
+    },
+    "gate": {
+      "readyMs": 4101,
+      "meanMs": 16.67,
+      "p50Ms": 16.8,
+      "p95Ms": 19.9,
+      "calls": 261,
+      "triangles": 958694,
+      "geometries": 243,
+      "textures": 18,
+      "resources": 68,
+      "MB": 10.8,
+      "large": [
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/v2/meadow.png",
+          2342813
+        ],
+        [
+          "/assets/v2/horizon.png",
+          1649934
+        ],
+        [
+          "/vendor/three/build/three.module.js",
+          1272972
+        ],
+        [
+          "/assets/characters/sky-navigator/props-v02.glb",
+          407080
+        ],
+        [
+          "/assets/characters/sky-navigator/flight-kit-v01.glb",
+          324272
+        ],
+        [
+          "/assets/textures/fieldwork-canopy-v01.png",
+          287750
+        ],
+        [
+          "/assets/v2/landscape.wasm",
+          274326
+        ],
+        [
+          "/assets/characters/sky-navigator/motions-v01.json",
+          156742
+        ],
+        [
+          "/vendor/three/examples/jsm/loaders/GLTFLoader.js",
+          108522
+        ]
+      ]
+    },
+    "room": {
+      "readyMs": 8867,
+      "meanMs": 104.58,
+      "p50Ms": 16.1,
+      "p95Ms": 948.5,
+      "geometries": 293,
+      "textures": 74,
+      "resources": 344,
+      "MB": 72.85,
+      "large": [
+        [
+          "/assets/models/balance-temple-v08.glb",
+          11369920
+        ],
+        [
+          "/assets/models/heritage/balance-deity.glb",
+          7506512
+        ],
+        [
+          "/assets/models/heritage/glacier-temple.glb",
+          5294744
+        ],
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/models/starsail-v03.glb",
+          2961320
+        ],
+        [
+          "/assets/models/adventure/balance-mechanisms-v01.glb",
+          2898908
+        ],
+        [
+          "/assets/v2/meadow.png",
+          2342813
+        ],
+        [
+          "/assets/audio/bgm/lab.mp3",
+          2115023
+        ],
+        [
+          "/assets/audio/bgm/planet.mp3",
+          2113455
+        ]
+      ]
+    },
+    "build": {
+      "terrainMs": 7550,
+      "grassMs": 3510,
+      "trailsMs": 755,
+      "reachable": 6,
+      "navigatorRequests": 2
+    },
+    "terrain": {
+      "planet.position": "92.114.252.251.252.57.41.106.164.28.149.108.59.76.242.32.75.4.102.168.173.240.105.87.220.148.107.229.56.248.108.104",
+      "planet.aExposedRock": "49.58.0.177.42.142.124.39.178.100.197.78.7.74.173.26.88.192.251.241.127.13.7.41.65.122.142.30.80.253.85.54",
+      "planet.color": "4.119.24.200.62.14.219.44.50.105.101.103.49.62.94.69.50.48.59.22.64.124.58.247.180.121.44.75.46.25.200.218",
+      "planet.normal": "228.15.44.48.239.61.27.252.67.146.147.67.150.223.79.20.82.11.15.101.91.4.192.171.127.198.106.162.126.242.76.190",
+      "planet.aRockSurface": "174.85.201.38.55.64.209.249.9.211.25.59.84.203.74.10.214.36.185.45.228.119.97.218.125.193.109.232.125.151.143.7",
+      "planet.meadowUV": "97.236.196.201.166.29.0.191.229.71.246.93.74.74.103.48.175.6.101.17.84.152.91.81.61.110.215.10.17.231.41.111",
+      "planet.index": "176.139.68.115.249.97.228.22.155.48.119.178.232.70.140.134.232.135.134.232.226.65.128.189.208.85.17.72.210.128.141.200",
+      "carpet.position": "123.126.171.7.180.196.143.228.199.2.63.61.134.17.235.1.160.61.2.91.161.255.232.227.213.253.91.79.31.49.45.152",
+      "carpet.aExposedRock": "140.182.36.161.180.185.187.157.55.29.255.111.132.6.102.49.49.243.36.142.150.152.137.251.224.71.180.241.127.118.247.43",
+      "carpet.color": "108.81.186.121.51.211.150.201.212.82.136.135.56.229.223.200.81.57.37.88.224.236.246.81.108.88.168.121.10.118.57.124",
+      "carpet.normal": "198.68.136.235.92.49.12.11.219.171.233.51.46.238.216.235.33.29.154.9.172.42.223.157.207.197.248.143.198.2.12.65",
+      "carpet.aRockSurface": "157.41.233.233.118.177.34.75.212.16.61.0.167.101.96.223.89.133.127.133.166.238.218.170.58.7.58.165.112.202.102.109",
+      "carpet.aGrass": "117.75.202.240.81.78.10.33.221.228.245.196.104.99.190.76.141.195.12.138.233.23.60.47.152.103.143.59.114.255.217.35",
+      "carpet.meadowUV": "167.34.24.14.20.122.94.165.91.202.181.96.160.238.212.2.30.231.45.127.185.71.7.87.78.106.246.134.27.255.127.130",
+      "carpet.index": "187.27.250.77.148.79.238.173.176.231.193.50.2.103.183.18.177.34.206.33.58.54.166.175.35.209.54.62.194.0.183.27"
+    }
+  },
+  {
+    "version": "optimized",
+    "coast": {
+      "readyMs": 3547,
+      "meanMs": 16.62,
+      "p50Ms": 16.6,
+      "p95Ms": 21.6,
+      "calls": 255,
+      "triangles": 983277,
+      "geometries": 176,
+      "textures": 18,
+      "resources": 68,
+      "MB": 10.8,
+      "large": [
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/v2/meadow.png",
+          2342813
+        ],
+        [
+          "/assets/v2/horizon.png",
+          1649934
+        ],
+        [
+          "/vendor/three/build/three.module.js",
+          1272972
+        ],
+        [
+          "/assets/characters/sky-navigator/props-v02.glb",
+          407080
+        ],
+        [
+          "/assets/characters/sky-navigator/flight-kit-v01.glb",
+          324272
+        ],
+        [
+          "/assets/textures/fieldwork-canopy-v01.png",
+          287750
+        ],
+        [
+          "/assets/v2/landscape.wasm",
+          274326
+        ],
+        [
+          "/assets/characters/sky-navigator/motions-v01.json",
+          156742
+        ],
+        [
+          "/vendor/three/examples/jsm/loaders/GLTFLoader.js",
+          108522
+        ]
+      ]
+    },
+    "gate": {
+      "readyMs": 3547,
+      "meanMs": 16.75,
+      "p50Ms": 16.7,
+      "p95Ms": 18.6,
+      "calls": 240,
+      "triangles": 958822,
+      "geometries": 176,
+      "textures": 18,
+      "resources": 68,
+      "MB": 10.8,
+      "large": [
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/v2/meadow.png",
+          2342813
+        ],
+        [
+          "/assets/v2/horizon.png",
+          1649934
+        ],
+        [
+          "/vendor/three/build/three.module.js",
+          1272972
+        ],
+        [
+          "/assets/characters/sky-navigator/props-v02.glb",
+          407080
+        ],
+        [
+          "/assets/characters/sky-navigator/flight-kit-v01.glb",
+          324272
+        ],
+        [
+          "/assets/textures/fieldwork-canopy-v01.png",
+          287750
+        ],
+        [
+          "/assets/v2/landscape.wasm",
+          274326
+        ],
+        [
+          "/assets/characters/sky-navigator/motions-v01.json",
+          156742
+        ],
+        [
+          "/vendor/three/examples/jsm/loaders/GLTFLoader.js",
+          108522
+        ]
+      ]
+    },
+    "room": {
+      "readyMs": 4539,
+      "meanMs": 103.9,
+      "p50Ms": 16,
+      "p95Ms": 1085.1,
+      "geometries": 293,
+      "textures": 74,
+      "resources": 330,
+      "MB": 62.15,
+      "large": [
+        [
+          "/assets/models/balance-temple-v08.glb",
+          11369920
+        ],
+        [
+          "/assets/models/heritage/balance-deity.glb",
+          7506512
+        ],
+        [
+          "/assets/models/heritage/glacier-temple.glb",
+          5294744
+        ],
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/models/starsail-v03.glb",
+          2961320
+        ],
+        [
+          "/assets/models/adventure/balance-mechanisms-v01.glb",
+          2898908
+        ],
+        [
+          "/assets/v2/meadow.png",
+          2342813
+        ],
+        [
+          "/assets/audio/bgm/lab.mp3",
+          2115023
+        ],
+        [
+          "/assets/audio/bgm/planet.mp3",
+          2113455
+        ],
+        [
+          "/assets/models/adventure/arrival-dais-surface-v01-a0.glb",
+          2053460
+        ]
+      ]
+    },
+    "build": {
+      "terrainMs": 3487,
+      "grassMs": 641,
+      "trailsMs": 111,
+      "reachable": 6,
+      "navigatorRequests": 1
+    },
+    "terrain": {
+      "planet.position": "92.114.252.251.252.57.41.106.164.28.149.108.59.76.242.32.75.4.102.168.173.240.105.87.220.148.107.229.56.248.108.104",
+      "planet.aExposedRock": "49.58.0.177.42.142.124.39.178.100.197.78.7.74.173.26.88.192.251.241.127.13.7.41.65.122.142.30.80.253.85.54",
+      "planet.color": "4.119.24.200.62.14.219.44.50.105.101.103.49.62.94.69.50.48.59.22.64.124.58.247.180.121.44.75.46.25.200.218",
+      "planet.normal": "228.15.44.48.239.61.27.252.67.146.147.67.150.223.79.20.82.11.15.101.91.4.192.171.127.198.106.162.126.242.76.190",
+      "planet.aRockSurface": "174.85.201.38.55.64.209.249.9.211.25.59.84.203.74.10.214.36.185.45.228.119.97.218.125.193.109.232.125.151.143.7",
+      "planet.meadowUV": "97.236.196.201.166.29.0.191.229.71.246.93.74.74.103.48.175.6.101.17.84.152.91.81.61.110.215.10.17.231.41.111",
+      "planet.index": "176.139.68.115.249.97.228.22.155.48.119.178.232.70.140.134.232.135.134.232.226.65.128.189.208.85.17.72.210.128.141.200",
+      "carpet.position": "123.126.171.7.180.196.143.228.199.2.63.61.134.17.235.1.160.61.2.91.161.255.232.227.213.253.91.79.31.49.45.152",
+      "carpet.aExposedRock": "140.182.36.161.180.185.187.157.55.29.255.111.132.6.102.49.49.243.36.142.150.152.137.251.224.71.180.241.127.118.247.43",
+      "carpet.color": "108.81.186.121.51.211.150.201.212.82.136.135.56.229.223.200.81.57.37.88.224.236.246.81.108.88.168.121.10.118.57.124",
+      "carpet.normal": "198.68.136.235.92.49.12.11.219.171.233.51.46.238.216.235.33.29.154.9.172.42.223.157.207.197.248.143.198.2.12.65",
+      "carpet.aRockSurface": "157.41.233.233.118.177.34.75.212.16.61.0.167.101.96.223.89.133.127.133.166.238.218.170.58.7.58.165.112.202.102.109",
+      "carpet.aGrass": "117.75.202.240.81.78.10.33.221.228.245.196.104.99.190.76.141.195.12.138.233.23.60.47.152.103.143.59.114.255.217.35",
+      "carpet.meadowUV": "167.34.24.14.20.122.94.165.91.202.181.96.160.238.212.2.30.231.45.127.185.71.7.87.78.106.246.134.27.255.127.130",
+      "carpet.index": "187.27.250.77.148.79.238.173.176.231.193.50.2.103.183.18.177.34.206.33.58.54.166.175.35.209.54.62.194.0.183.27"
+    }
+  },
+  {
+    "version": "optimized",
+    "coast": {
+      "readyMs": 3552,
+      "meanMs": 16.6,
+      "p50Ms": 16.6,
+      "p95Ms": 21.2,
+      "calls": 255,
+      "triangles": 983277,
+      "geometries": 176,
+      "textures": 18,
+      "resources": 68,
+      "MB": 10.8,
+      "large": [
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/v2/meadow.png",
+          2342813
+        ],
+        [
+          "/assets/v2/horizon.png",
+          1649934
+        ],
+        [
+          "/vendor/three/build/three.module.js",
+          1272972
+        ],
+        [
+          "/assets/characters/sky-navigator/props-v02.glb",
+          407080
+        ],
+        [
+          "/assets/characters/sky-navigator/flight-kit-v01.glb",
+          324272
+        ],
+        [
+          "/assets/textures/fieldwork-canopy-v01.png",
+          287750
+        ],
+        [
+          "/assets/v2/landscape.wasm",
+          274326
+        ],
+        [
+          "/assets/characters/sky-navigator/motions-v01.json",
+          156742
+        ],
+        [
+          "/vendor/three/examples/jsm/loaders/GLTFLoader.js",
+          108522
+        ]
+      ]
+    },
+    "gate": {
+      "readyMs": 3552,
+      "meanMs": 16.7,
+      "p50Ms": 16.8,
+      "p95Ms": 18.6,
+      "calls": 240,
+      "triangles": 958822,
+      "geometries": 176,
+      "textures": 18,
+      "resources": 68,
+      "MB": 10.8,
+      "large": [
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/v2/meadow.png",
+          2342813
+        ],
+        [
+          "/assets/v2/horizon.png",
+          1649934
+        ],
+        [
+          "/vendor/three/build/three.module.js",
+          1272972
+        ],
+        [
+          "/assets/characters/sky-navigator/props-v02.glb",
+          407080
+        ],
+        [
+          "/assets/characters/sky-navigator/flight-kit-v01.glb",
+          324272
+        ],
+        [
+          "/assets/textures/fieldwork-canopy-v01.png",
+          287750
+        ],
+        [
+          "/assets/v2/landscape.wasm",
+          274326
+        ],
+        [
+          "/assets/characters/sky-navigator/motions-v01.json",
+          156742
+        ],
+        [
+          "/vendor/three/examples/jsm/loaders/GLTFLoader.js",
+          108522
+        ]
+      ]
+    },
+    "room": {
+      "readyMs": 4507,
+      "meanMs": 105.83,
+      "p50Ms": 17.9,
+      "p95Ms": 1097.7,
+      "geometries": 293,
+      "textures": 74,
+      "resources": 330,
+      "MB": 62.15,
+      "large": [
+        [
+          "/assets/models/balance-temple-v08.glb",
+          11369920
+        ],
+        [
+          "/assets/models/heritage/balance-deity.glb",
+          7506512
+        ],
+        [
+          "/assets/models/heritage/glacier-temple.glb",
+          5294744
+        ],
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/models/starsail-v03.glb",
+          2961320
+        ],
+        [
+          "/assets/models/adventure/balance-mechanisms-v01.glb",
+          2898908
+        ],
+        [
+          "/assets/v2/meadow.png",
+          2342813
+        ],
+        [
+          "/assets/audio/bgm/lab.mp3",
+          2115023
+        ],
+        [
+          "/assets/audio/bgm/planet.mp3",
+          2113455
+        ],
+        [
+          "/assets/models/adventure/arrival-dais-surface-v01-a0.glb",
+          2053460
+        ]
+      ]
+    },
+    "build": {
+      "terrainMs": 3449,
+      "grassMs": 634,
+      "trailsMs": 111,
+      "reachable": 6,
+      "navigatorRequests": 1
+    },
+    "terrain": {
+      "planet.position": "92.114.252.251.252.57.41.106.164.28.149.108.59.76.242.32.75.4.102.168.173.240.105.87.220.148.107.229.56.248.108.104",
+      "planet.aExposedRock": "49.58.0.177.42.142.124.39.178.100.197.78.7.74.173.26.88.192.251.241.127.13.7.41.65.122.142.30.80.253.85.54",
+      "planet.color": "4.119.24.200.62.14.219.44.50.105.101.103.49.62.94.69.50.48.59.22.64.124.58.247.180.121.44.75.46.25.200.218",
+      "planet.normal": "228.15.44.48.239.61.27.252.67.146.147.67.150.223.79.20.82.11.15.101.91.4.192.171.127.198.106.162.126.242.76.190",
+      "planet.aRockSurface": "174.85.201.38.55.64.209.249.9.211.25.59.84.203.74.10.214.36.185.45.228.119.97.218.125.193.109.232.125.151.143.7",
+      "planet.meadowUV": "97.236.196.201.166.29.0.191.229.71.246.93.74.74.103.48.175.6.101.17.84.152.91.81.61.110.215.10.17.231.41.111",
+      "planet.index": "176.139.68.115.249.97.228.22.155.48.119.178.232.70.140.134.232.135.134.232.226.65.128.189.208.85.17.72.210.128.141.200",
+      "carpet.position": "123.126.171.7.180.196.143.228.199.2.63.61.134.17.235.1.160.61.2.91.161.255.232.227.213.253.91.79.31.49.45.152",
+      "carpet.aExposedRock": "140.182.36.161.180.185.187.157.55.29.255.111.132.6.102.49.49.243.36.142.150.152.137.251.224.71.180.241.127.118.247.43",
+      "carpet.color": "108.81.186.121.51.211.150.201.212.82.136.135.56.229.223.200.81.57.37.88.224.236.246.81.108.88.168.121.10.118.57.124",
+      "carpet.normal": "198.68.136.235.92.49.12.11.219.171.233.51.46.238.216.235.33.29.154.9.172.42.223.157.207.197.248.143.198.2.12.65",
+      "carpet.aRockSurface": "157.41.233.233.118.177.34.75.212.16.61.0.167.101.96.223.89.133.127.133.166.238.218.170.58.7.58.165.112.202.102.109",
+      "carpet.aGrass": "117.75.202.240.81.78.10.33.221.228.245.196.104.99.190.76.141.195.12.138.233.23.60.47.152.103.143.59.114.255.217.35",
+      "carpet.meadowUV": "167.34.24.14.20.122.94.165.91.202.181.96.160.238.212.2.30.231.45.127.185.71.7.87.78.106.246.134.27.255.127.130",
+      "carpet.index": "187.27.250.77.148.79.238.173.176.231.193.50.2.103.183.18.177.34.206.33.58.54.166.175.35.209.54.62.194.0.183.27"
+    }
+  },
+  {
+    "version": "9741d4b2",
+    "coast": {
+      "readyMs": 3576,
+      "meanMs": 16.61,
+      "p50Ms": 16.6,
+      "p95Ms": 20.3,
+      "calls": 279,
+      "triangles": 983277,
+      "geometries": 243,
+      "textures": 18,
+      "resources": 68,
+      "MB": 10.8,
+      "large": [
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/v2/meadow.png",
+          2342813
+        ],
+        [
+          "/assets/v2/horizon.png",
+          1649934
+        ],
+        [
+          "/vendor/three/build/three.module.js",
+          1272972
+        ],
+        [
+          "/assets/characters/sky-navigator/props-v02.glb",
+          407080
+        ],
+        [
+          "/assets/characters/sky-navigator/flight-kit-v01.glb",
+          324272
+        ],
+        [
+          "/assets/textures/fieldwork-canopy-v01.png",
+          287750
+        ],
+        [
+          "/assets/v2/landscape.wasm",
+          274326
+        ],
+        [
+          "/assets/characters/sky-navigator/motions-v01.json",
+          156742
+        ],
+        [
+          "/vendor/three/examples/jsm/loaders/GLTFLoader.js",
+          108522
+        ]
+      ]
+    },
+    "gate": {
+      "readyMs": 3576,
+      "meanMs": 16.67,
+      "p50Ms": 16.7,
+      "p95Ms": 20.9,
+      "calls": 261,
+      "triangles": 958694,
+      "geometries": 243,
+      "textures": 18,
+      "resources": 68,
+      "MB": 10.8,
+      "large": [
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/v2/meadow.png",
+          2342813
+        ],
+        [
+          "/assets/v2/horizon.png",
+          1649934
+        ],
+        [
+          "/vendor/three/build/three.module.js",
+          1272972
+        ],
+        [
+          "/assets/characters/sky-navigator/props-v02.glb",
+          407080
+        ],
+        [
+          "/assets/characters/sky-navigator/flight-kit-v01.glb",
+          324272
+        ],
+        [
+          "/assets/textures/fieldwork-canopy-v01.png",
+          287750
+        ],
+        [
+          "/assets/v2/landscape.wasm",
+          274326
+        ],
+        [
+          "/assets/characters/sky-navigator/motions-v01.json",
+          156742
+        ],
+        [
+          "/vendor/three/examples/jsm/loaders/GLTFLoader.js",
+          108522
+        ]
+      ]
+    },
+    "room": {
+      "readyMs": 8798,
+      "meanMs": 110.81,
+      "p50Ms": 16.6,
+      "p95Ms": 1100.9,
+      "geometries": 293,
+      "textures": 74,
+      "resources": 344,
+      "MB": 72.85,
+      "large": [
+        [
+          "/assets/models/balance-temple-v08.glb",
+          11369920
+        ],
+        [
+          "/assets/models/heritage/balance-deity.glb",
+          7506512
+        ],
+        [
+          "/assets/models/heritage/glacier-temple.glb",
+          5294744
+        ],
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/characters/sky-navigator/navigator-v02.glb",
+          3486272
+        ],
+        [
+          "/assets/models/starsail-v03.glb",
+          2961320
+        ],
+        [
+          "/assets/models/adventure/balance-mechanisms-v01.glb",
+          2898908
+        ],
+        [
+          "/assets/v2/meadow.png",
+          2342813
+        ],
+        [
+          "/assets/audio/bgm/lab.mp3",
+          2115023
+        ],
+        [
+          "/assets/audio/bgm/planet.mp3",
+          2113455
+        ]
+      ]
+    },
+    "build": {
+      "terrainMs": 7473,
+      "grassMs": 3440,
+      "trailsMs": 741,
+      "reachable": 6,
+      "navigatorRequests": 2
+    },
+    "terrain": {
+      "planet.position": "92.114.252.251.252.57.41.106.164.28.149.108.59.76.242.32.75.4.102.168.173.240.105.87.220.148.107.229.56.248.108.104",
+      "planet.aExposedRock": "49.58.0.177.42.142.124.39.178.100.197.78.7.74.173.26.88.192.251.241.127.13.7.41.65.122.142.30.80.253.85.54",
+      "planet.color": "4.119.24.200.62.14.219.44.50.105.101.103.49.62.94.69.50.48.59.22.64.124.58.247.180.121.44.75.46.25.200.218",
+      "planet.normal": "228.15.44.48.239.61.27.252.67.146.147.67.150.223.79.20.82.11.15.101.91.4.192.171.127.198.106.162.126.242.76.190",
+      "planet.aRockSurface": "174.85.201.38.55.64.209.249.9.211.25.59.84.203.74.10.214.36.185.45.228.119.97.218.125.193.109.232.125.151.143.7",
+      "planet.meadowUV": "97.236.196.201.166.29.0.191.229.71.246.93.74.74.103.48.175.6.101.17.84.152.91.81.61.110.215.10.17.231.41.111",
+      "planet.index": "176.139.68.115.249.97.228.22.155.48.119.178.232.70.140.134.232.135.134.232.226.65.128.189.208.85.17.72.210.128.141.200",
+      "carpet.position": "123.126.171.7.180.196.143.228.199.2.63.61.134.17.235.1.160.61.2.91.161.255.232.227.213.253.91.79.31.49.45.152",
+      "carpet.aExposedRock": "140.182.36.161.180.185.187.157.55.29.255.111.132.6.102.49.49.243.36.142.150.152.137.251.224.71.180.241.127.118.247.43",
+      "carpet.color": "108.81.186.121.51.211.150.201.212.82.136.135.56.229.223.200.81.57.37.88.224.236.246.81.108.88.168.121.10.118.57.124",
+      "carpet.normal": "198.68.136.235.92.49.12.11.219.171.233.51.46.238.216.235.33.29.154.9.172.42.223.157.207.197.248.143.198.2.12.65",
+      "carpet.aRockSurface": "157.41.233.233.118.177.34.75.212.16.61.0.167.101.96.223.89.133.127.133.166.238.218.170.58.7.58.165.112.202.102.109",
+      "carpet.aGrass": "117.75.202.240.81.78.10.33.221.228.245.196.104.99.190.76.141.195.12.138.233.23.60.47.152.103.143.59.114.255.217.35",
+      "carpet.meadowUV": "167.34.24.14.20.122.94.165.91.202.181.96.160.238.212.2.30.231.45.127.185.71.7.87.78.106.246.134.27.255.127.130",
+      "carpet.index": "187.27.250.77.148.79.238.173.176.231.193.50.2.103.183.18.177.34.206.33.58.54.166.175.35.209.54.62.194.0.183.27"
+    }
+  }
+]

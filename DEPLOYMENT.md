@@ -1,5 +1,7 @@
 # 웹 배포와 원본 보존
 
+통합판 직전 운영 커밋은 `8c45aac8`이며 복구 태그는 `one-planet-before-release-8c45aac8`이다. 해당 태그의 웹 빌드를 복원해도 통합 저장 키는 삭제하지 않는다. 운영 서버의 방문자 집계 앱은 계속 `mumuretro`를 사용한다.
+
 ## 실행과 공개 사이트
 
 - 웹 실행 원본은 `index.html`, `classic.html`, `fire-trial.html`, `src/`, `assets/`, `vendor/`다. Three.js 0.160.0과 로컬 importmap을 유지한다.
@@ -10,7 +12,7 @@
 
 ## 2.0 배포와 복구
 
-기본 경로에서 2.0이 시작된다. `?boss`는 진행 기록을 바꾸지 않는 연습전이다. 2.0은 원본의 탭 저장을 사용하고 `classic.html`의 기존 게임은 `mumuplanet.progress.v1`을 사용한다. 각 HTML은 기존 `mumuretro` 집계 스크립트를 한 번만 호출한다. 집계 데이터는 외부 집계 서버에 남는다.
+기본 경로에서 2.0이 시작된다. `?boss`는 진행 기록을 바꾸지 않는 연습전이다. 통합 기록이 없으면 같은 출처의 `mumuplanet.progress.v1`과 현재 탭의 `mumuplanet.v2.trail.preview.1`을 읽어 `mumuplanet.journey.v2`에 이어 저장한다. 이후 `classic.html`에서 바꾼 기록은 독립적이다. 로컬과 공개 도메인 간에 브라우저 저장은 이동하지 않는다. 각 HTML은 기존 `mumuretro` 집계 스크립트를 한 번만 호출하며 장면 이동은 페이지를 다시 열지 않는다. 집계 데이터는 외부 집계 서버에 남는다.
 
 지형 모듈을 변경할 때는 Clang과 Rust wasm32-unknown-unknown 대상이 있는 PC에서 `./tools/v2-landscape/build.ps1`로 `assets/v2/landscape.wasm`을 다시 만든다. 배포 빌드에서는 포함된 모듈을 사용한다. `node tools/check-planet-v2.mjs`로 물레와 전투 규칙을 검사하고, 빌드 후 `node tools/check-web-release.cjs`로 배포 파일과 지형 모듈을 확인한다.
 

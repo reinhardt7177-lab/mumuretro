@@ -96,6 +96,7 @@ export class Input {
   // 테스트: {x,y,run,action} 강제. null이면 해제.
   setTestIntent(i) { this._test = i; }
 
+  get turning() { return this._yawDelta !== 0; }
   consumeYaw() { const d = this._yawDelta; this._yawDelta = 0; return d; }
 
   // 모바일 점프 버튼 등 외부 트리거용.

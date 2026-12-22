@@ -31,12 +31,16 @@ import {duel} from './duel.js';
 import {warning} from './patterns.js';
 import {names,jobs,conversation,letters,journal} from './letters.js';
 
-const checkpoint='mumuplanet.v2.trail.preview.1';
-let data={};
-try{data=JSON.parse(sessionStorage.getItem(checkpoint))||{}}catch{}
+import {journey,dock,ridge as featherTrail,canVisit,routes} from '../core/Journey.js';
+import {shrinePaths} from './shrinePaths.js';
+import {crossing} from './crossing.js';
 const params=new URLSearchParams(location.search),practice=params.has('boss');
+const book=journey({practice});
+let data=book.coast;
 const classic=!params.has('pilot');
 const terrainReady=landscape();
+// Overlap character downloads with building the port, before the first draw.
+const navigatorReady=classic?import('./navigator.js'):null;
 if(classic){
  document.body.classList.add('navigator');
  const style=document.createElement('link');
@@ -81,13 +85,14 @@ weatherTimber(port);
 port.traverse(obj=>obj.layers.enable(3));
 sun.layers.enable(3);scene.children.find(o=>o.isHemisphereLight).layers.enable(3);
 const blocks=[...harbour.blocks,...village.blocks,...launch.blocks,...people.blocks,...race.blocks,...quay.blocks,...locals.town,...locals.props];
+const paths=practice?null:shrinePaths(port,snow,blocks,iceBlocks,book);
 const sky=valley(town,blocks,landscapeArt),waves=lake(scene,renderer,camera,landscapeArt),land=landmarks(town,blocks,landscapeArt);
 scene.add(sky);
 sunbreak(town,landscapeArt);
 const explorerModel=buildKid({jacket:0x648249,hasCap:false,scarf:0xff5319});
 let avatar=explorerModel;
 if(classic){
- const {navigatorPreview}=await import('./navigator.js');
+ const {navigatorPreview}=await navigatorReady;
  avatar=await navigatorPreview(explorerModel.userData.glider,landscapeArt)??explorerModel;
 }
 const gear=avatar.userData.sockets;
@@ -108,11 +113,13 @@ scene.add(avatar);
 const shade=contacts(scene,avatar,town);
 const p=explorer();
 let yaw=0,pitch=.22,clock=0,previous=0,notice='',until=0,arrived=ice||data.arrived===true;
-const note=$('note'),music=new Audio('assets/audio/bgm/planet.mp3');
+const note=$('note'),music=new Audio();
+music.preload='none';music.src='assets/audio/bgm/planet.mp3';
 music.loop=true;music.volume=.19;
 function save(){
  if(practice)return;
- try{sessionStorage.setItem(checkpoint,JSON.stringify({kit:p.kit,arrived,up,glacier:ice,...mill,...lettersState,...combat.save()}))}catch{}
+ const anchor=nearGate()?{x:p.x,z:p.z,yaw}:null;
+ book.saveCoast({kit:p.kit,arrived,up,glacier:ice,anchor,...mill,...lettersState,...combat.save()});
 }
 function spawn(at){
  const kit=p.kit;
@@ -123,8 +130,15 @@ function spawn(at){
  if(up)Object.assign(p,{x:3.65,z:-6.25,y:walkY});
  yaw=0;pitch=ice?.095:up?.41:.22;until=0;
 }
-p.kit=data.kit===true;
-spawn(ice?'glacier':arrived?'village':p.kit?'ridge':'harbour');
+p.kit=practice||book.glider;
+spawn(ice?'glacier':arrived?'village':data.kit?'ridge':'harbour');
+if(data.anchor&&!up&&paths){
+ const {x,z,yaw:angle}=data.anchor;
+ if([x,z,angle].every(Number.isFinite)&&paths.near({x,z,grounded:true},ice)){
+   const y=ice?1.5:ground(x,z);
+   if(!blocked(x,z,y,ice?iceBlocks:blocks)){Object.assign(p,{x,z,y});yaw=angle}
+ }
+}
 function arena(){
  stopMoving();
  Object.assign(p,{x:3,y:1.5,z:-.35,face:Math.PI});
@@ -291,8 +305,16 @@ function talkCamera(){
  camera.lookAt(x,short?2.28:2.62,z);sky.position.copy(camera.position);
 }
 
+function nearGate(){
+ if(up||film||combat.foe||!combat.hp||ship.aboard)return;
+ return paths?.near(p,ice);
+}
+function tracked(){return !practice&&!up&&!combat.foe&&!ship.aboard&&book.waypoint}
 function target(){
  if(combat.foe)return [combat.foe.x,combat.foe.z];
+ const marker=tracked();
+ if(marker&&marker.ice===ice)return [marker.x,marker.z];
+ if(marker&&ice)return [2.4,12];
  if(ice){
    if(lettersState.stamped)return [2.4,12];
    if(lettersState.bread===1)return [-5,-2];
@@ -317,6 +339,39 @@ function centre(){
  const [x,z]=target();
  yaw=Math.atan2(x-p.x,p.z-z);pitch=combat.foe?.43:up?.41:.22;
 }
+function showAtlas(){
+ const atlas=$('atlas');
+ atlas.hidden=practice;
+ if(practice)return;
+ const cleared=book.cleared,progress=book.progress;
+ text('orbs','행성 지도  ·  사당 '+cleared.length+' / 6');
+ const list=$('destinations');
+ list.replaceChildren();
+ const tiles=progress?.map?.seen;
+ const explored=Array.isArray(tiles)&&tiles.length?Math.round(1000*tiles.filter(Boolean).length/tiles.length)/10:0;
+ const found=Object.values(progress?.forage?.found??{}).filter(Boolean).length;
+ const meals=progress?.kitchen?.made;
+ text('logbook',book.ok?'별들판 지도 '+explored+'%  ·  채집 '+found+'종  ·  요리 '+(Array.isArray(meals)?meals.length:0)+'종':'저장할 수 없어요. 다른 탭과 브라우저 저장 공간을 확인하세요.');
+ const trail=progress?.expedition?.trail;
+ const feathers=[1,2,4].filter(mask=>mask&trail?.windNotes).length;
+ const song=trail?.windSong?'바람종에 제비의 노래를 돌려줬어요.':'바람고개 서쪽의 금빛 날개에서 제비깃을 찾아보세요. '+feathers+' / 3';
+ text('song',cleared.length===6?(progress.lab.sent?'별돛범선에서 소포를 보냈어요.':progress.lab.open?'별돛범선으로 돌아가 소포를 보내세요.':'별돛범선에서 항해 고리를 맞추고 소포를 보내세요.'):song);
+ for(const g of routes){
+   const btn=document.createElement('button'),name=document.createElement('strong'),place=document.createElement('span');
+   const selected=book.waypoint===g,done=cleared.includes(g.id);
+   name.textContent=(selected?'➤ ':done?'✓ ':'')+g.name;
+   place.textContent=selected?'안내 끄기':!canVisit(g.id,cleared)&&!done?'사당 다섯 곳 필요':g.place;
+   btn.append(name,place);
+   btn.setAttribute('aria-pressed',String(selected));
+   btn.onclick=()=>{
+     book.track(selected?null:g.id);
+     note.close();centre();
+     if(!selected)say(g.ice&&!ice?'물돌마을에서 빙하행 우편배를 타세요':ice&&!g.ice?'귀환선을 타고 마을로 돌아가세요':g.place+' · '+g.name,4);
+   };
+   list.append(btn);
+ }
+ $('board').hidden=nearGate()!==dock;
+}
 function toggle(){
  if(film)return;
  if(note.open){note.close();return}
@@ -330,7 +385,7 @@ function toggle(){
    arrived?'물돌마을에 도착했다. 붉은 물레 앞에서 여울을 만나자.':p.kit?'활공막을 챙겼다. 두 깃발 사이에서 마을을 향해 뛰어오르자.':'나루에서 금빛 깃발을 따라 고개로 가자. 오른쪽 들길은 돌다리로 이어진다.';
  if(combat.trial||practice)text('record','백야의 나비 루미라 · 별화살 두 발로 착지시키고 가까이서 검으로 공격하세요. 마법으로 보호막을 깨세요. '+(combat.patterns?'백야의 나비춤이 시작되면 초록 원 안에 머물다가 바닥이 붉어질 때 밖으로 피하세요.':'별똥별이 떨어지기 전에 붉은 원에서 벗어나세요.'));
  $('retry').disabled=!p.kit||$('start').disabled;
- note.showModal();
+ showAtlas();note.showModal();note.scrollTop=0;
 }
 function stopMoving(){
  controls.clear();Object.assign(p,{vx:0,vy:0,vz:0,gliding:false,grounded:true});
@@ -357,6 +412,12 @@ function action(){
  if(practice&&!combat.trial){summon();return}
  if(combat.hp===0){respawn();return}
  if(combat.foe){strike();return}
+ const gate=nearGate();
+ if(gate){
+   if(canVisit(gate.id,book.cleared))journeyPass.travel(gate.id);
+   else toggle();
+   return;
+ }
  const person=neighbour();
  if(person){talk(person);return}
  if(!arrived||ice)return;
@@ -390,7 +451,7 @@ $('dodge').onclick=e=>{e.currentTarget.blur();if(e.detail===0)dodge()};
 for(const [id,fn] of Object.entries({quest:centre,journal:toggle,close:toggle,resume:toggle,retry:reset,use:action,skip:action,strike,bow,spell,
  retreat:()=>{note.close();respawn()},
  fx:()=>{fx.toggle();text('fx',fx.muted?'효과음 켜기':'효과음 끄기')},
- start:()=>{p.kit=false;reset()},
+ start:()=>{controls.clear();up=false;spawn('harbour');arrived=false;save();note.close()},
  sound:async()=>{
   if(music.paused){try{await music.play()}catch{$('sound').textContent='재생 불가';return}}
   else music.pause();
@@ -487,6 +548,18 @@ function hud(){
  text('leap',p.gliding?'활공 중':p.kit?'점프↗':'점프');
  const ridge=p.kit&&p.z>44&&p.z<56&&Math.abs(p.x)<6;
  text('hint',!$('use').hidden?'':clock<until?notice:p.swim?'물가나 선착장 쪽으로 헤엄쳐 보세요':ridge&&p.grounded?'앞으로 달리며 점프를 길게 눌러 활공하세요':p.gliding?'방향 조작으로 착지점을 골라요':'');
+ const marker=tracked(),gate=nearGate();
+ if(marker&&marker.ice===ice)text('goal',marker.name);
+ if(marker&&ice&&!marker.ice)text('goal','귀환선 타기');
+ if(gate){
+   text('place',gate.place);text('goal',gate.name);text('metres','');
+   if(clock<until&&notice.startsWith('탐사 지역')){
+     text('hint',notice);$('use').hidden=true;return;
+   }
+   text('hint','');$('use').hidden=false;
+   const label=canVisit(gate.id,book.cleared)?gate.name+(gate===dock?'으로':gate===featherTrail?' 따라가기':' 입장'):book.cleared.includes(gate.id)?'완료 · 지도 보기':'사당 다섯 곳 필요';
+   text('use',(touching()?'':'E　')+label);
+ }
 }
 function simulate(dt){
  dt=response?.tempo(dt)??dt;
@@ -538,6 +611,7 @@ function simulate(dt){
  avatar.position.y+=avatar.userData.bob||0;
 }
 function tick(ms){
+ if(journeyPass?.busy)return;
  if(note.open||document.hidden){previous=0;requestAnimationFrame(tick);return}
  const dt=previous?Math.min((ms-previous)/1000,.075):1/60;
  previous=ms;clock+=dt;
@@ -613,16 +687,30 @@ function tick(ms){
  adjustResidents(camera);
  waves(clock,!snowy&&p.z>69&&!film&&!route,p);
  if(!snowy){sky.userData.windField(clock,p);land(clock);harbour.update(clock)}
+ paths?.update(clock,ice);
  renderer.render(scene,camera);
  requestAnimationFrame(tick);
 }
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let playing=false;
+const journeyPass=practice?null:crossing(book,{
+ save,announce:say,
+ pause(){stopMoving();playing=!music.paused;music.pause()},
+ resume(){
+   p.kit=book.glider;previous=0;controls.clear();save();
+   if(playing)music.play().catch(()=>{});
+   requestAnimationFrame(tick);
+ }
+});
+$('board').onclick=()=>{if(nearGate()===dock){note.close();journeyPass.travel('lab')}};
 if(practice){
  document.body.classList.add('rehearsal');
  arena();$('practice').href='./';text('practice','연습 끝내고 탐험으로');
 }
 if(!classic)$('practice').href=practice?'?pilot':'?pilot&boss';
 tick(0);$('load').hidden=true;
+if(book.inside)journeyPass.travel(book.door||'field',true);
+else if(!practice&&!data.kit&&!arrived)say('왼쪽 나침반은 별들판으로, 언덕 위 돌문은 균형의 사당으로 이어져요.',6);
 if(params.has('audit')){
- window.preview={p,ship,combat,lettersState,get ice(){return ice},camera,scene,blocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
+ window.preview={p,ship,combat,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
 }

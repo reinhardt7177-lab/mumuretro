@@ -783,7 +783,7 @@ export function buildNotebook(shrines, specs, getForage, mapPage, getKitchen, ge
         ...specs.map((s) => `ask:${s.id}`), ...FORAGE_KINDS.map((k) => `fd:${k.id}`),
         ...BEASTS.map((b) => `bs:${b.id}`), ...RECIPES.map((r) => `ck:${r.id}`),
         ...['parcel', 'last', 'sealed', ...specs.map((s) => s.id), ...ENDING.map((_, i) => `end${i}`)].map((k) => `ml:${k}`),
-        ...['trail', 'trail-found', 'trail-equipped', 'trail-water', 'trail-restored', 'trail-wind-bell'].map(k => `ml:${k}`),
+        ...['trail', 'trail-found', 'trail-equipped', 'trail-water', 'trail-restored', 'trail-wind-bell', 'trail-swallow-song'].map(k => `ml:${k}`),
       ]);
       lit.clear();
       if (Array.isArray(st.lit)) for (const k of st.lit.slice(0, 128)) if (allowed.has(k)) lit.add(k);
