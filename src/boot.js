@@ -308,6 +308,42 @@ function failTo(seg, msg) {
 }
 const segOf = (id) => room.dungeon.rectOf(id);
 
+async function prepareShrine(){
+  // Prepare the final lighting, puzzle meshes and character before revealing
+  // the room. Drawing temporary materials first compiles extra shader variants.
+  await Promise.all([room.ready,room.final?.heritagePromise,engine.interiorArt?.ready]);
+  fill.intensity=FILL_ROOM;
+  await engine.prepareFirstFrame();
+  input.reset();
+}
+
+let preparingFieldEntry=false;
+async function enterFromField(shrine){
+  if(preparingFieldEntry)return;
+  if(debugDepth||coopRunning){enterShrine(shrine);return}
+  preparingFieldEntry=true;
+  loop.stop();input.reset();
+  const spec=SHRINES[shrines.shrines.indexOf(shrine)];
+  const hide=joined?expedition.showPassage(spec.name):null;
+  if(!joined&&load)load.style.display='flex';
+  try{
+    // Finish the current outdoor tick and let the transition paint first.
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const candidate=roomFor(shrine);
+    if(candidate.fireAdventure)await candidate.ready;
+    enterShrine(shrine);
+    if(mode==='room')await prepareShrine();
+  }catch(error){
+    console.error('Shrine entry',error);
+    if(mode==='room')exitShrine();
+    noteMsg='사당을 열지 못했다. 연결을 확인한 뒤 다시 시도하자';noteT=5;
+  }finally{
+    if(hide)hide();else if(load)load.style.display='none';
+    preparingFieldEntry=false;input.reset();
+    if(!document.hidden)loop.start();
+  }
+}
+
 let enteringFire = null;
 function enterShrine(shrine) {
   const candidate=roomFor(shrine);
@@ -1029,7 +1065,7 @@ function stepPlanet(dt, intent) {
           noteT = 7; saveProgress(true);
         } else if (result?.kind === 'wind-song') {
           noteMsg=result.message;noteT=2;notebook.draw();saveProgress(true);
-        } else if (result?.kind === 'water-shrine') enterShrine(shrines.shrines[3]);
+        } else if (result?.kind === 'water-shrine') enterFromField(shrines.shrines[3]);
       }
       return;
     }
@@ -1117,7 +1153,7 @@ function stepPlanet(dt, intent) {
       say(`E — ${sp.name}에 들어가기 (${sp.unit})`);
     }
   } else say(null);
-  if (canEnter && intent.action && !dialogue.active) enterShrine(near.shrine);
+  if (canEnter && intent.action && !dialogue.active) enterFromField(near.shrine);
 }
 
 // 지도 — 처음엔 온통 검고, 걸어간 자리만 밝아진다. 길을 알려주는 게 아니라
@@ -1456,7 +1492,7 @@ addEventListener('pointerdown', unlockAudio, { capture: true });
 addEventListener('keydown', unlockAudio, { capture: true });
 addEventListener('pagehide', () => saveProgress(true));
 document.addEventListener('visibilitychange', () => {
-  if(joined&&!expedition.active)return;
+  if(preparingFieldEntry||joined&&(!expedition.active||expedition.preparing))return;
   input.reset();
   if (document.hidden) { saveProgress(true); loop.stop(); }
   else loop.start();
@@ -1507,6 +1543,7 @@ export async function joinExpedition(id,restoring){
   }
   sceneBgm(mode==='room'?room.spec.id:mode);
   engine.applySize();refreshHint();notebook.draw();saveProgress(true);
+  if(mode==='room')await prepareShrine();
   if(!document.hidden)loop.start();
 }
 

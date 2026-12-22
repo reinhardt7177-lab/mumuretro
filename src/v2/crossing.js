@@ -38,19 +38,28 @@ export function crossing(book,{pause,resume,save,announce}){
   curtain.append(label,detail,cancel);
   // Install after the coastal controller and before the interior engine.
   // Events must not open a second notebook while the other scene is asleep.
-  const gate=e=>{if(!expedition.active)e.stopImmediatePropagation()};
+  const gate=e=>{if(!expedition.active||switching)e.stopImmediatePropagation()};
   for(const event of ['keydown','keyup'])window.addEventListener(event,gate);
-  async function travel(id,restoring=false){
-    if(switching||expedition.active||!canVisit(id,book.cleared)&&!restoring)return;
-    switching=true;pause();
-    label.textContent=routes.find(g=>g.id===id)?.name??'별돛범선';
-    detail.textContent=engine?'발걸음을 잇는 중…':'지형과 장치를 준비하고 있어요';
+  function showPassage(name){
+    switching=true;expedition.preparing=true;
+    label.textContent=name;
+    detail.textContent=engine?'장면을 준비하고 있어요':'지형과 장치를 준비하고 있어요';
     cancel.hidden=true;
     const slow=setTimeout(()=>{
       detail.textContent='첫 탐사 준비에 시간이 걸리고 있어요.';
       cancel.hidden=false;
     },25000);
     document.documentElement.append(curtain);
+    return ()=>{
+      clearTimeout(slow);curtain.remove();
+      switching=false;expedition.preparing=false;
+    };
+  }
+  expedition.showPassage=showPassage;
+  async function travel(id,restoring=false){
+    if(switching||expedition.active||!canVisit(id,book.cleared)&&!restoring)return;
+    pause();
+    const hide=showPassage(routes.find(g=>g.id===id)?.name??'별돛범선');
     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
     if(!restoring)save();
     expedition.active=true;expedition.book=book;expedition.leave=home;
@@ -61,12 +70,11 @@ export function crossing(book,{pause,resume,save,announce}){
     try{
       engine??=await import('../boot.js');
       await engine.joinExpedition(id,restoring);
-      switching=false;curtain.remove();
     }catch(error){
       console.error('Expedition',error);
       switching=false;home(true);
       announce('탐사 지역을 열지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.',6);
-    }finally{clearTimeout(slow)}
+    }finally{hide()}
   }
   function home(recover=false){
     if(!expedition.active||switching)return;

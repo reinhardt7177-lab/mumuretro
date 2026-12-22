@@ -1,5 +1,7 @@
 # 웹 배포와 원본 보존
 
+통합판 직전 운영 커밋은 `8c45aac8`이며 복구 태그는 `one-planet-before-release-8c45aac8`이다. 해당 태그의 웹 빌드를 복원해도 통합 저장 키는 삭제하지 않는다. 운영 서버의 방문자 집계 앱은 계속 `mumuretro`를 사용한다.
+
 ## 실행과 공개 사이트
 
 - 웹 실행 원본은 `index.html`, `classic.html`, `fire-trial.html`, `src/`, `assets/`, `vendor/`다. Three.js 0.160.0과 로컬 importmap을 유지한다.

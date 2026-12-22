@@ -2,6 +2,8 @@
 
 ## 통합판 성능 측정
 
+사당 진입 검사는 `node tools/check-shrine-frames.cjs balance --check`를 실행한다. 사당 ID는 `balance`, `shadow`, `sift`, `water`, `fire`, `strata`다. 전환 안내가 사라질 때부터 90프레임을 빠짐없이 측정하며 로컬 회귀 검사 기준은 최장 250ms 미만이다. `--trace`는 느린 WebGL 호출을 기록한다. `balance --field`는 별들판에서 들어간다. `AUDIT_URL`로 공개 주소를 지정할 수 있고 `--counter-script`를 쓰면 실제 집계 스크립트를 받아 집계 요청만 브라우저에서 대체한다. 모든 검사는 새 브라우저 프로필을 쓴다.
+
 Chrome과 Playwright가 설치된 환경에서 저장소 루트를 기준으로 실행한다. `node tools/measure-journey.cjs local`은 1280×720의 새 프로필에서 나루, 균형의 사당 입구, 첫 실내 진입을 차례로 측정한다. `--coast`는 해안만, `--profile`은 Chrome CPU 프로필도 저장한다. 프로필을 수집한 시간은 일반 실행과 따로 비교한다. 결과는 `tmp/journey-local/`에 남으며 방문 집계 요청은 대체한다.
 
 같은 자산으로 두 소스 트리를 비교하려면 아래처럼 실행한다. `JOURNEY_SOURCE`가 있으면 해당 폴더에서 JS를 읽고 지형·잔디 생성 시각을 추가로 기록한다. 지형 데이터는 `stats.json`의 `terrain` 전체가 일치하는지 확인한다. `room.readyMs`는 조사 버튼을 누른 때부터 전환 안내가 내려갈 때까지이며 첫 장면의 GPU 작업이 모두 끝나는 시각은 별도다.
