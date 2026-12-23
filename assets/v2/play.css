@@ -258,3 +258,14 @@ body.rehearsal:not(.battling) #use{bottom:max(10%,var(--bottom));min-width:min(2
 #card p{margin:0;color:#ffe9b0;font-size:clamp(14px,1.4vw,18px)}
 #card button{font:bold 17px/1.2 inherit;font-family:inherit;font-size:17px;padding:12px 22px;border-radius:10px;border:1px solid #ffdb90;background:#155956;color:#fff9e6;cursor:pointer}
 @media(prefers-reduced-motion:no-preference){#card{animation:finale 1.6s ease both}@keyframes finale{from{opacity:0}}}
+/* 필살기: 단추 안에서 별빛이 차오른다. 가득 차야 누를 수 있다. */
+#tech #art{position:relative;overflow:hidden;background:#1d2b4ce8;color:#ffe9b0;border-color:#ffd766}
+#tech #art i{position:absolute;inset:0;background:linear-gradient(90deg,#c98a2b,#ffd766);width:var(--fill,0%);opacity:.55;transition:width .2s}
+#tech #art span{position:relative}
+#tech #art:disabled{opacity:.9;color:#ffe9b0}
+#tech #art:enabled{background:#ffd766;color:#2b1d05}
+#call{position:fixed;left:max(var(--pad),env(safe-area-inset-left));bottom:calc(var(--bottom) + 62px);padding:10px 18px;min-height:44px;border-radius:24px;background:#fff4dcee;color:#5a3512;border:1px solid #d9a45c;box-shadow:0 2px 12px #112d332d}
+body:is(.filming,.sailing,.battling,.inside) #call{display:none}
+@media(pointer:coarse),(max-width:760px){#call{bottom:max(148px,calc(136px + env(safe-area-inset-bottom)));left:max(16px,env(safe-area-inset-left))}}
+@media(max-width:480px){#call{bottom:max(268px,calc(256px + env(safe-area-inset-bottom)))}}
+@media(max-height:480px){#call{bottom:max(118px,calc(108px + env(safe-area-inset-bottom)));left:max(8px,env(safe-area-inset-left))}}

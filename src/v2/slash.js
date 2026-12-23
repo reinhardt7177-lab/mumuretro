@@ -10,6 +10,15 @@ export const CUTS={
    turn:[.92,-.98],lean:[.20,.30],roll:[-.18,.20],step:-.58,hop:0},
  3:{hand:[[-.16,1.56,-.12],[-.12,1.32,.42],[-.05,.74,.42]],tip:[[.10,.62,-.90],[0,.70,.74],[.04,-.52,.86]],
    turn:[-.42,.26],lean:[-.40,.74],roll:[.06,-.04],step:.80,hop:.52},
+ // 필살기 넷. spin은 온몸을 돌리는 각도다.
+ 4:{hand:[[-.50,1.16,-.06],[-.22,1.06,.46],[.22,.96,.36]],tip:[[-.95,.05,-.25],[-.62,-.04,.80],[.80,-.10,.55]],
+   turn:[-.80,.55],lean:[-.05,.28],roll:[.12,-.10],step:.30,hop:.16,spin:Math.PI*4},
+ 5:{hand:[[-.48,1.44,-.16],[-.14,1.02,.48],[.34,.62,.34]],tip:[[-.50,.90,-.60],[-.10,-.10,1],[.92,-.52,.40]],
+   turn:[-1.05,.95],lean:[-.28,.58],roll:[.20,-.24],step:.82,hop:.10},
+ 6:{hand:[[-.44,1.02,-.30],[-.26,1.05,.24],[-.08,1.07,.60]],tip:[[-.18,.06,1],[-.08,.03,1],[0,0,1]],
+   turn:[-.95,.62],lean:[.10,.52],roll:[.04,-.04],step:.92,hop:.12},
+ 7:{hand:[[-.26,.88,.30],[-.24,1.30,.30],[-.14,1.70,.10]],tip:[[.10,-.30,.95],[0,.70,.70],[0,1,.06]],
+   turn:[-.20,.05],lean:[.26,-.22],roll:[.02,0],step:.20,hop:.46},
 };
 export const span=combo=>SWING[combo]?.long??.46;
 const clamp=T.MathUtils.clamp,mix=T.MathUtils.lerp;
@@ -23,7 +32,7 @@ export function glow(combo,swing){
 export function slash(){
  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),z=new T.Vector3(),x=new T.Vector3(),y=new T.Vector3();
  const next=new T.Vector3(),matrix=new T.Matrix4();
- const out={weight:0,hand:new T.Vector3(),tilt:new T.Quaternion(),turn:0,lean:0,roll:0,step:0,hop:0,push:0};
+ const out={weight:0,hand:new T.Vector3(),tilt:new T.Quaternion(),turn:0,lean:0,roll:0,step:0,hop:0,push:0,spin:0};
  const keep={hand:new T.Vector3(),tilt:new T.Quaternion()},parts=['turn','lean','roll','step','hop'];
  let combo=0,after=1,from=0,before=0;
  function along(points,u,to){
@@ -40,7 +49,7 @@ export function slash(){
    }else after+=dt;
    before=swing;
    const cut=CUTS[combo];
-   if(!cut||after>.24){out.weight=0;return out}
+   if(!cut||after>.24){out.weight=out.spin=0;return out}
    const s=swing>0?1-swing/span(combo):1;
    const {wind,end}=SWING[combo],load=ease(s/(wind*.8));
    // 뒤로 더 당겼다가(음수) 터지듯 베고, 끝에서 조금 지나쳤다 멎는다.
@@ -55,6 +64,7 @@ export function slash(){
    out.turn=body(cut.turn);out.lean=body(cut.lean);out.roll=body(cut.roll);
    out.step=cut.step*ease((s-wind*.45)/(end-wind*.45));
    out.hop=cut.hop*Math.sin(Math.PI*clamp((s-wind*.35)/(end-wind*.35),0,1));
+   out.spin=(cut.spin??0)*(swing>0?ease((s-wind*.8)/(end-wind*.8)):0);
    out.push=.16*ease((s-wind*.5)/(end-wind*.5));
    if(from>.05){
      const k=ease(s/(wind*.75));

@@ -158,7 +158,8 @@ export function chimes(){
      howl=ctx.createBiquadFilter();howl.type='bandpass';howl.Q.value=1.1;
      storm=ctx.createGain();storm.gain.value=0;noise.connect(howl).connect(storm).connect(mix);
    }
-   if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+   // 첫 조작 전에는 브라우저가 소리를 막는다. 막힌 채로 두었다가 조작한 뒤에 푼다.
+   if(ctx.state==='suspended'&&navigator.userActivation?.hasBeenActive!==false)ctx.resume().catch(()=>{});
  }
  function tone(hz,len,volume=.061,type='sine',end=hz){
    if(muted||!ctx)return;
@@ -195,6 +196,8 @@ export function chimes(){
      else if(id==='bell'){tone(523.25,3.55,.119);tone(1052,2.79,.059);tone(1391,2.16,.046);tone(2181,1.64,.023)}
      else if(id==='freeze'||id==='leak'||id==='flow'||id==='lee'||id==='wake'){tone(884,.71);tone(1319,1.19,.027)}
    },
+   // 소리 장치를 여는 데 0.7초가 걸린다. 첫 칼질에서 멎지 않게 로딩 중에 연다.
+   open:prepare,
    fight(event,heavy=false,combo=1){
      if(['swish','dash','bow','spell','awaken'].includes(event))prepare();
      if(event==='awaken'||event==='veil'||event==='gust'){
@@ -206,6 +209,8 @@ export function chimes(){
      if(event==='fall'||event==='break'||event==='spent'){tone(1480,.67,.058);tone(987,.85,.07);tone(494,.54,.052)}
      // 셋째 칼은 낮고 길게 운다. 들어 올렸다 떨어지는 만큼 소리도 늦게 온다.
      if(event==='swish')combo===3?rasp(260,1900,.46,.62):combo===2?rasp(760,2300,.19,.42):rasp(560,2500,.2,.36);
+     // 필살기: 낮게 모았다가 위로 치솟는다.
+     if(event==='unleash'){tone(196,.62,.09,'triangle',784);tone(587,.7,.05,'sine',1568);rasp(340,2600,.6,.5)}
      if(event==='slam'){tone(92,.5,.2,'sine',34);rasp(420,90,.3,.8,.7)}
      if(event==='dash'){tone(381,.21,.048,'triangle',105);tone(710,.115,.023,'sine',1530)}
      if(event==='counter'||event==='victory'){

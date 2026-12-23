@@ -123,7 +123,7 @@ function gash(scene){
  mesh.name='벤 자국';mesh.visible=false;mesh.renderOrder=10;mesh.frustumCulled=false;scene.add(mesh);
  let left=0,size=1;const long=.2;
  return {
-   at(x,y,z,combo,yaw){mesh.position.set(x,y,z);mesh.rotation.set(0,-yaw,[0,-.62,.24,-1.45][combo]??0,'YXZ');left=long;size=combo===3?2.5:combo===2?1.85:1.6},
+   at(x,y,z,combo,yaw){mesh.position.set(x,y,z);mesh.rotation.set(0,-yaw,[0,-.62,.24,-1.45,.1,-.5,0,-1.57][combo]??0,'YXZ');left=long;size=combo>3?3.1:combo===3?2.5:combo===2?1.85:1.6},
    step(dt){
      left=Math.max(0,left-dt);mesh.visible=left>0;if(!left)return;
      const f=1-left/long,open=1-(1-Math.min(1,f*3))**3;
@@ -156,7 +156,7 @@ function quake(scene){
 }
 export function battleView(scene,a,art){
  const queen=lumira(scene),arts=starArts(scene,art);
- const cast=a.foes.map(e=>spirit(scene,e.boss,e.id));
+ const cast=new Map(a.foes.map(e=>[e,spirit(scene,e.boss,e.id)]));
  const zone=ring(scene,0xe13328,.24),edge=ring(scene,0xff4821,.96,.952),timer=ring(scene,0xffce43,.87,.935);
  const swing=ring(scene,0x80fcfa,.93,.76,3.12),inner=ring(scene,0xfff6c8,.96,.93,3.07);
  const wave=ring(scene,0xd8faff,.96,.84),trail=ring(scene,0x7ce9fc,.93,.87);
@@ -183,15 +183,16 @@ export function battleView(scene,a,art){
      age=0;start.set(e.x,e.y+(e.royal?(e.air?3.4:2):e.boss?1.4:.8),e.z);
      if(artId==='spell')arts.burst(e);
    },
-   update(p,ice,t,dt,avatar,ground,active,yaw=0){
+   update(p,land,t,dt,avatar,ground,active,yaw=0){
+     const ice=land===true,here=ice?'ice':land||'coast';
      yawNow=yaw;flash.step(dt);snowing=ice;
      // 멈춘 순간에는 벤 자국도 거의 멎어 눈에 남는다.
      cut.step(a.stopped>0?dt*.35:dt);shock.step(a.stopped>0?dt*.3:dt);
      const floor=ice?()=>1.5:ground;
      const pose=active&&a.hp?a.patterns?.sample(a.foe):null;
      for(const e of a.foes){
-       const {unit,model,mat,footprint,shell}=cast[e.id];
-       unit.visible=e.boss===ice&&(!e.dead||e.timer>0||!!e.calm);
+       const {unit,model,mat,footprint,shell}=cast.get(e);
+       unit.visible=e.land===here&&(!e.dead||e.timer>0||!!e.calm);
        if(!unit.visible)continue;
        const wind=e.mode==='wind'?1-e.timer/e.delay:0;
        const squat=wind*.21,scale=(e.boss?2.02:.98)*(e.dead&&!e.calm?smooth(0,.6,e.timer):1);

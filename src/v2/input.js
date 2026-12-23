@@ -1,4 +1,4 @@
-export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spell,freeze}){
+export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spell,freeze,art,call}){
  const keys=new Set();
  const view=document.querySelector('#view'),stick=document.querySelector('#stick'),leap=document.querySelector('#leap');
  const note=document.querySelector('#note');
@@ -7,7 +7,7 @@ export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spe
    if(!held)jump=true;
    held=true;
  }
- const shortcuts={KeyN:toggle,KeyE:action,KeyR:reset,KeyF:centre,KeyJ:strike,KeyK:dodge,KeyL:bow,KeyI:spell,KeyQ:freeze};
+ const shortcuts={KeyN:toggle,KeyE:action,KeyR:reset,KeyF:centre,KeyJ:strike,KeyK:dodge,KeyL:bow,KeyI:spell,KeyQ:freeze,KeyU:art,KeyH:call};
  const chat=document.querySelector('#chat');
  window.addEventListener('keydown',e=>{
    if(!view.isConnected)return;

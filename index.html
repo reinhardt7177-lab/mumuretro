@@ -25,10 +25,10 @@
 <button id="leap">점프</button>
 <button id="frost" hidden></button><button id="cool" hidden></button><button id="undo" hidden>물 되돌리기</button>
 <div id="chapter" role="status" hidden><small></small><strong></strong></div>
-<button id="use" hidden></button>
+<button id="use" hidden></button><button id="call" hidden></button>
 <div id="fight" hidden>
  <div id="meter"><span id="hearts"></span><strong id="monster"></strong><progress id="enemy"></progress><span id="tell"></span></div>
- <div id="tech"><button id="dodge">회피</button><button id="strike">달빛검</button><button id="bow">별화살</button><button id="spell">마법</button></div>
+ <div id="tech"><button id="dodge">회피</button><button id="strike">달빛검</button><button id="bow">별화살</button><button id="spell">마법</button><button id="art" disabled><i></i><span></span></button></div>
 </div>
 <dialog id="chat" aria-labelledby="who">
  <div class="head"><span id="who"></span><button id="leave" aria-label="대화 닫기">✕</button></div>
@@ -61,9 +61,9 @@
  <g fill="#153c38" font-size="15" font-weight="bold" text-anchor="middle"><text x="34" y="43">별돛나루</text><text x="113" y="89">바람고개</text><text x="269" y="42">물돌마을</text><text x="183" y="24">활공</text><text x="186" y="106">돌다리</text></g>
  </svg></div>
  <p>금빛 깃발을 따라 고개에 오르면 활공막을 챙겨요. 앞으로 뛰며 점프를 길게 누르세요. 물에 빠져도 헤엄쳐 올라갈 수 있어요.</p>
- <p class="keys">WASD·방향키 이동 / Shift 달리기 / 드래그 시점 / Space 점프·활공 / E 조사·건너뛰기 / Q 물 얼리기·녹이기 / F 목표 보기 / R 다시 출발</p>
+ <p class="keys">WASD·방향키 이동 / Shift 달리기 / 드래그 시점 / Space 점프·활공 / E 조사·건너뛰기 / Q 물 얼리기·녹이기 / F 목표 보기 / H 휘파람 / R 다시 출발</p>
  <p class="touch">왼쪽 스틱으로 걷고 끝까지 밀면 달려요. 화면을 밀어 둘러보고, 왼쪽 위 나침반을 눌러 목적지를 바라보세요.</p>
- <p>적이 나타나면 J 달빛검 3연타 · L 별화살 · I 별빛 마법 · K 회피. 붉은 원이 차기 직전에 검으로 반격할 수 있어요. F로 적을 바라봐요.</p>
+ <p>적이 나타나면 J 달빛검 3연타 · L 별화살 · I 별빛 마법 · K 회피. 칼이 닿을수록 별빛이 차고, 가득 차면 U로 필살기를 써요. 필살기는 입은 옷마다 달라요. 붉은 원이 차기 직전에 검으로 반격할 수 있어요. F로 적을 바라봐요.</p>
  <p>쌍봉 우체통에 눈꽃 도장을 찍고 다시 말을 걸면 루미라가 깨어나요. 날개 위 두 결정에는 별화살, 보랏빛 보호막에는 마법을 써 보세요.</p>
  <div class="tools"><button id="start">나루로</button><button id="retry">고개로</button><button id="sound">음악 켜기</button><button id="fx">효과음 끄기</button></div>
  <button id="resume">탐험 계속하기</button>
