@@ -368,6 +368,7 @@ function gather(thing){
 // 팔찌의 힘은 하나다. 수문에서도 호수에서도 바라보는 물을 얼리거나 녹인다.
 function freeze(){
  if(temple){pressed.power='heat';return}
+ if(!film&&!chat.open&&!note.open&&!ship.aboard&&combat.chill(p)){cast=.5;fx.start('freeze');return}
  if(wild||film||chat.open||note.open||ship.aboard||!mill.met||(practice||combat.foe&&!ice)&&!combat.trial||!combat.hp)return;
  if(up){if(nearby(mill,up,p)==='ice')action();return}
  const did=ice?hill.cast(p)??blizzard.cast(facing()):places.cast(p)??thaw.cast(p);
@@ -549,7 +550,7 @@ function combatEvent(event,e,artId){
  if(event==='hurt')response?.contact(3,p.x,p.y+1,p.z);
  if(event==='awaken')response?.contact(0,0,0,0);
  if(event==='victory'){
-   say(e.royal?practice?'루미라가 눈을 떴어요 · 별빛 훈장!':'바람이 멎었다.':e.boss?'서리갈기가 비켜섰다.':'방울이가 물러갔다! 생명 한 칸 회복',e.royal?7:3.6);
+   say(e.royal?practice?'루미라가 눈을 떴어요 · 별빛 훈장!':'바람이 멎었다.':e.boss?'서리갈기가 비켜섰다.':e.name+'가 물러갔다! 생명 한 칸 회복',e.royal?7:3.6);
  }
  if(event==='victory'&&e.id===2)cue={id:'burst',wait:1.2};
  if(event==='victory'&&e.royal&&!practice){e.calm='rest';cue={id:'wake',wait:1.1}}
@@ -560,10 +561,17 @@ function combatEvent(event,e,artId){
  if(e?.id===2&&event==='deflect')mutter(++clangs<4?'갈기가 얼음처럼 단단하다. 칼이 튕긴다.':'저 힘으로 단단한 것에 부딪힌다면…');
  if(event==='crash')mutter('머리를 박고 휘청인다. 갈기가 깨졌다!');
  if(event==='regrow')mutter('갈기에 다시 서리가 내려앉는다.');
+ if(e?.kind&&learn[event]){const lines=learn[event][e.kind]??learn[event];mutter(lines[Math.min(lines.length-1,tried[e.kind]=(tried[e.kind]??-1)+1)])}
  if(event==='counter')say('반격 성공!',.72);
- fx.fight({crash:'break',rush:'gust',regrow:'veil'}[event]??event,heavy,combat.combo);
+ fx.fight({crash:'break',rush:'gust',regrow:'veil',through:'dash',flip:'break',drop:'fall'}[event]??event,heavy,combat.combo);
 }
 let clangs=0;
+// 튕기고 지나간 것만 말한다. 거듭되면 눈에 보이는 것을 한마디 더 한다.
+const tried={},learn={
+ deflect:{shell:['바위에 칼이 튕긴다.','앞은 온통 바위다.','몸을 돌리는 게 느리다.','뒤쪽은 말랑해 보인다.']},
+ through:{water:['칼이 물을 지나가 버린다.','베어도 도로 붙는다.','물은 베이지 않는다. 얼음이라면…']},
+ flip:['벌렁 뒤집혔다!'],iced:['꽁꽁 굳었다!'],drop:['중심을 잃고 떨어졌다!']
+};
 function mutter(line){remark=line;remarkUntil=clock+1.9}
 function art(id){
  if(!temple&&!film&&!chat.open&&!note.open&&!ship.aboard)combat.attack(p,id);
@@ -634,8 +642,10 @@ function battleHud(){
      foe.air?(combat.blowing?'날개바람':'높이 떠 있다')+'  ·  머리 위 보석 '+'◆'.repeat(foe.feathers):'내려앉았다!');
  }
  if(foe.id===2)text('tell',clock<remarkUntil?remark:!foe.armor?'빈틈! 연속 공격':foe.mode==='rush'?'돌진!':'갈기를 세우고 노려본다');
+ if(foe.kind&&foe.mode!=='wind')text('tell',clock<remarkUntil?remark:foe.flip?'뒤집혔다! 연속 공격':foe.ice?'얼었다! 연속 공격':
+   foe.kind==='shell'?'바위 이마를 앞세운다':foe.kind==='water'?'몸이 물처럼 출렁인다':foe.up>1?'높이 떠 있다':'내려앉았다! 연속 공격');
  if(foe.pattern&&foe.mode==='wind'&&combat.hp&&!foe.storm&&!((foe.royal||foe.armor)&&clock<remarkUntil)){
-   const counter=!foe.royal&&!foe.armor&&foe.timer<.24&&Math.hypot(p.x-foe.x,p.z-foe.z)<=3.7;
+   const counter=!foe.royal&&!foe.armor&&foe.kind!=='water'&&!(foe.up>1.3)&&foe.timer<.24&&Math.hypot(p.x-foe.x,p.z-foe.z)<=3.7;
    text('tell',counter?'지금 반격!':warning(foe));
  }
  text('strike',touching()?'검':'J 달빛검');
@@ -1067,7 +1077,8 @@ function hud(){
  $('leap').hidden=up||!combat.hp;
  $('call').hidden=!pony.tamed||ice||up||!!combat.foe||!combat.hp||p.swim;text('call',(touching()?'':'H　')+(pony.riding?'내리기':'휘파람'));
  const spot=!wild&&mill.met&&!up&&(!combat.foe||ice)&&combat.hp&&(ice?hill.aim(p)??blizzard.aim(facing()):places.aim(p)??thaw.aim(p));
- $('frost').hidden=!spot&&!(ice&&combat.foe&&combat.hp);$('frost').disabled=!spot;
+ const soft=combat.foe?.kind==='water'&&combat.hp>0;
+ $('frost').hidden=!spot&&!soft&&!(ice&&combat.foe&&combat.hp);$('frost').disabled=!spot&&!combat.wet;
  text('frost',(touching()?'':'Q　')+(spot?.melt?'녹이기':spot?.cool?'식히기':'얼리기'));
  text('leap',p.gliding?'활공 중':p.kit?'점프↗':'점프');
  const ridge=!wild&&p.kit&&p.z>44&&p.z<56&&Math.abs(p.x)<6;
@@ -1125,6 +1136,7 @@ function simulate(dt){
  const whisper=pony.step(p,region(),dt,roomy);
  if(whisper==='notice')say('풀숲에 하얀 갈기가 보인다. 귀를 쫑긋 세우고 이쪽을 본다.',5);
  if(whisper==='fled')say('발소리에 놀라 저만치 달아났다.',3.4);
+ combat.cold=mill.met;
  if(!up)combat.update(pony.riding?{...p,y:p.y+9}:p,wild?'field':ice,dt,ice?()=>1.5:wild?meadowY:ground,(x,z,y)=>blocked(x,z,y,walls(),.58));
  const dashing=before>0&&!!response;
  if(before>0){

@@ -6,6 +6,7 @@ import {joint} from './model.js';
 import {V,palette} from './paint.js';
 import {smooth} from './ground.js';
 import {HIGH} from './duel.js';
+import {beast,poseBeast} from './beasts.js';
 
 // 갈기에 앉은 얼음 갑옷. 들이받으면 벗겨지고 머리 위로 별이 돈다.
 function frostShell(model){
@@ -21,9 +22,15 @@ function frostShell(model){
  for(let i=0;i<4;i++){const m=new T.Mesh(gem,gold),a=i*Math.PI/2;m.position.set(Math.cos(a)*.62,0,Math.sin(a)*.62);stars.add(m)}
  stars.position.y=1.92;model.add(g,stars);return {ice:g,stars};
 }
-function spirit(parent,boss,id){
+function shade(unit){
+ const footprint=new T.Mesh(new T.CircleGeometry(.601,24).rotateX(-Math.PI/2),new T.MeshBasicMaterial({
+   color:0x192344,transparent:true,opacity:.26,depthWrite:false}));
+ unit.add(footprint);return footprint;
+}
+function spirit(parent,{boss,id,kind,name}){
  const unit=new T.Group();parent.add(unit);
- unit.name=boss?'서리갈기':'방울이';
+ unit.name=boss?'서리갈기':kind?name:'방울이';
+ if(kind){const b=beast(kind,id);unit.add(b.model);return {unit,...b,footprint:shade(unit)}}
  const j=joint(unit),{ball,beam,lock}=j;
  const coat=boss?0x36519b:id?0x177e84:0xee7525,white=0xfff1ca,gold=0xffb32e;
  const pale=boss?0xb9f5ff:0xf9dd86,ink=0x172848;
@@ -76,10 +83,7 @@ function spirit(parent,boss,id){
  const model=j.finish(),mat=model.children[0].material.clone();
  const shell=boss?frostShell(model):null;
  model.children[0].material=mat;
- const footprint=new T.Mesh(new T.CircleGeometry(.601,24).rotateX(-Math.PI/2),new T.MeshBasicMaterial({
-   color:0x192344,transparent:true,opacity:.26,depthWrite:false}));
- unit.add(footprint);
- return {unit,model,mat,footprint,shell};
+ return {unit,model,mat,footprint:shade(unit),shell};
 }
 function ring(scene,color,opacity,inner=0,arc=Math.PI*2){
  const m=new T.Mesh(new T.RingGeometry(inner,1,72,1,0,arc).rotateX(-Math.PI/2),
@@ -156,7 +160,7 @@ function quake(scene){
 }
 export function battleView(scene,a,art){
  const queen=lumira(scene),arts=starArts(scene,art);
- const cast=new Map(a.foes.map(e=>[e,spirit(scene,e.boss,e.id)]));
+ const cast=new Map(a.foes.map(e=>[e,spirit(scene,e)]));
  const zone=ring(scene,0xe13328,.24),edge=ring(scene,0xff4821,.96,.952),timer=ring(scene,0xffce43,.87,.935);
  const swing=ring(scene,0x80fcfa,.93,.76,3.12),inner=ring(scene,0xfff6c8,.96,.93,3.07);
  const wave=ring(scene,0xd8faff,.96,.84),trail=ring(scene,0x7ce9fc,.93,.87);
@@ -174,9 +178,9 @@ export function battleView(scene,a,art){
        const melee=artId==='sword';
        const reach=(e.boss?.94:.54)/Math.max(1,Math.hypot(p.x-e.x,p.z-e.z));
        art.effects.contact(melee?(heavy?2:1):4,e.x+(p.x-e.x)*reach,
-         e.y+(e.royal?p.y>=HIGH?3.9:1.66:e.boss?1.27:.85),e.z+(p.z-e.z)*reach);
+         e.y+(e.up||0)+(e.royal?p.y>=HIGH?3.9:1.66:e.boss?1.27:.85),e.z+(p.z-e.z)*reach);
        if(!melee)arts.burst(e,artId);
-       flash.at(e.x+(p.x-e.x)*reach,e.y+(e.royal?p.y>=HIGH?3.9:1.66:e.boss?1.27:.85),e.z+(p.z-e.z)*reach,heavy,yawNow);
+       flash.at(e.x+(p.x-e.x)*reach,e.y+(e.up||0)+(e.royal?p.y>=HIGH?3.9:1.66:e.boss?1.27:.85),e.z+(p.z-e.z)*reach,heavy,yawNow);
        if(melee)cut.at(e.x+(p.x-e.x)*reach*.6,e.y+(e.royal?p.y>=HIGH?3.9:1.66:e.boss?1.4:.8),e.z+(p.z-e.z)*reach*.6,a.combo,yawNow);
        return;
      }
@@ -192,12 +196,12 @@ export function battleView(scene,a,art){
      const pose=active&&a.hp?a.patterns?.sample(a.foe):null;
      for(const e of a.foes){
        const {unit,model,mat,footprint,shell}=cast.get(e);
-       unit.visible=e.land===here&&(!e.dead||e.timer>0||!!e.calm);
+       unit.visible=e.land===here&&(e.kind!=='water'||a.cold)&&(!e.dead||e.timer>0||!!e.calm);
        if(!unit.visible)continue;
        const wind=e.mode==='wind'?1-e.timer/e.delay:0;
        const squat=wind*.21,scale=(e.boss?2.02:.98)*(e.dead&&!e.calm?smooth(0,.6,e.timer):1);
        const seat=e.calm||e;
-       unit.position.set(seat.x,floor(seat.x,seat.z)+.025,seat.z);
+       unit.position.set(seat.x,floor(seat.x,seat.z)+.025+(e.up||0),seat.z);
        unit.rotation.y=e.calm?.25:e.face;
        const hopping=Math.abs(Math.sin(t*(e.mode==='chase'?6.8:3.1)+e.id));
        model.position.y=.049+(e.mode==='chase'?.238:.124)*hopping*(e.calm?.35:1)+(e.dead&&!e.calm?1-e.timer:0);
@@ -228,6 +232,7 @@ export function battleView(scene,a,art){
          const f=1-e.timer/.65,far=3.4*(1-(1-f)**2);
          unit.position.x+=e.kx*far;unit.position.z+=e.kz*far;model.position.y+=2.6*f*(1-f)*1.6;model.rotation.x=-f*9;
        }
+       if(e.kind)poseBeast(cast.get(e),e,t);
        footprint.scale.setScalar(scale);
      }
      const e=a.foe;
