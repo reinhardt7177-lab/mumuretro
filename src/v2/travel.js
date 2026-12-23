@@ -7,7 +7,12 @@ export function explorer(){
 }
 export function blocked(x,z,y,blocks,r=.34){
  // step: 헤엄치다 그대로 올라설 수 있는 낮은 얼음
- return blocks.some(b=>!b.step && y<b.h && Math.abs(x-b.x)<b.w*.5+r && Math.abs(z-b.z)<b.d*.5+r);
+ // 카메라가 한 프레임에 마흔 번 넘게 묻는다. 느린 기기에서 드러나서 콜백 없이 돈다.
+ for(let i=0;i<blocks.length;i++){
+   const b=blocks[i];
+   if(y<b.h && !b.step && Math.abs(x-b.x)<b.w*.5+r && Math.abs(z-b.z)<b.d*.5+r)return true;
+ }
+ return false;
 }
 // area: 해안이 아닌 땅. {ground,limit}으로 땅의 높이와 끝을 넘긴다.
 export function advance(p,input,blocks,dt,platform,ice=false,dashing=false,area=null){

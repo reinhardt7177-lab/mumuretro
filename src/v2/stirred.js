@@ -32,7 +32,9 @@ function plume(parent,x,y,z,count,color,wide=.5){
     #include <colorspace_fragment>
    }`}));
  mesh.position.set(x,y,z);parent.add(mesh);
- return (t,force,shut=false)=>{mesh.visible=!shut;u.time.value=t;u.force.value=force;u.px.value=innerHeight*Math.min(devicePixelRatio,1.65)};
+ // 창 높이를 매 프레임 물으면 그때마다 화면 배치를 다시 계산한다.
+ const size=()=>u.px.value=innerHeight*Math.min(devicePixelRatio,1.65);size();addEventListener('resize',size);
+ return (t,force,shut=false)=>{mesh.visible=!shut;u.time.value=t;u.force.value=force};
 }
 // 용암. crust가 1이면 완전히 굳은 돌이다.
 function lava(parent,w,d,flow){
