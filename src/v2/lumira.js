@@ -197,8 +197,8 @@ export function lumira(scene){
    lids.forEach(g=>{g.visible=open<1;g.scale.y=1-.96*open*open});
    const spread=(pose?.[2]??0)*(quiet.matches?.24:1),power=pose?.[3]??0;
    body.position.y=1.98+lift*1.47+.13*Math.sin(t*4)+3*(1-fade)+wind*.49+(pose?.[1]??0)*(quiet.matches?.18:1);
-   body.position.x=-.23*recoil*Math.sin(e.face);
-   body.position.z=-.23*recoil*Math.cos(e.face);
+   body.position.x=-.5*recoil*Math.sin(e.face);
+   body.position.z=-.5*recoil*Math.cos(e.face);
    body.rotation.set(-.22*wind-.2*beat+.5*(e.impact||0)-.23*recoil+(pose?.[4]??0)*.38,e.face,.054*Math.sin(t*2.2)+.11*recoil,'YXZ');
    body.scale.setScalar(fade);
    ward.visible=!waiting&&!!e.shield;ward.rotation.set(t*.19,t*.5,.23);

@@ -10,7 +10,7 @@ fs.mkdirSync(out, {recursive:true});
 console.log('Checking', base.href, out);
 
 (async()=>{
-  const browser = await chromium.launch({channel:'chrome',headless:true});
+  const browser = await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=d3d11','--ignore-gpu-blocklist']});
   try {
     const context = await browser.newContext({serviceWorkers:'block',viewport:{width:1280,height:720}});
     let visits = 0;
@@ -62,10 +62,10 @@ console.log('Checking', base.href, out);
     await p.keyboard.up('w');
     await p.locator('#journal').click();
     assert(await p.locator('#note').isVisible());
-    assert.equal(await p.locator('#note a.classic').getAttribute('href'),'classic.html');
+    assert.equal(await p.locator('#note a[href*=classic]').count(),0,'수첩에서 옛 버전으로 나가는 길은 없앴다');
     for(const [width,height] of [[1024,768],[768,1024],[390,844],[844,390],[640,360]]) {
       await p.setViewportSize({width,height});
-      const link=p.locator('#note a.classic');
+      const link=p.locator('#resume');
       await link.scrollIntoViewIfNeeded();
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       assert(await link.evaluate(a=>{const r=a.getBoundingClientRect();
@@ -98,7 +98,7 @@ console.log('Checking', base.href, out);
     await p.waitForTimeout(300);
     assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),saved);
     for(const asset of ['assets/v2/landscape.wasm','assets/v2/horizon.png','assets/v2/meadow.png',
-       'assets/v2/navigator.css','assets/characters/sky-navigator/navigator-v02.glb']) {
+       'assets/v2/navigator.css','assets/characters/sky-navigator/navigator-v03.glb']) {
       assert(loaded.has(asset),asset);
     }
     console.log('PASS 2.0 movement, journal, practice, independent save, assets');

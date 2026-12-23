@@ -15,13 +15,8 @@ const glowMat = (c, o = {}) => {
 const REACH = 2.6;
 
 // 앞선 다섯 사당의 색. 마지막 사당은 이 다섯을 계속 불러낸다.
-export const SHRINE_COLORS = [
-  { id: 'balance', c: 0x6fe3d2, name: '균형' },
-  { id: 'shadow', c: 0xe9e3cd, name: '그림자' },
-  { id: 'sift', c: 0xe0a955, name: '분리' },
-  { id: 'water', c: 0x79c0e8, name: '물' },
-  { id: 'fire', c: 0xe8664a, name: '화산' },
-];
+import { SHRINE_COLORS } from '../data/shrineColors.js';
+export { SHRINE_COLORS };
 
 // ══════════════════════════════════════════════════════════════════════════
 // 관문 1 — 층의 순서

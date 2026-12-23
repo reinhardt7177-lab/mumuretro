@@ -3,6 +3,37 @@ import {palette,texture,V,noise} from './paint.js';
 import {grass,road,smooth,clamp} from './ground.js';
 import {meadow as windField} from './meadow.js';
 const {abs,sin,cos}=Math;
+// 풀밭과 흙길이 섞이는 땅의 재질. dirt 속성이 1인 곳은 흙이다.
+export function turf(art,u,v){
+ const meadow=texture('meadow.png');meadow.repeat.set(u,v);meadow.anisotropy=4;
+ const mat=new T.MeshLambertMaterial({vertexColors:true,map:meadow});
+ mat.onBeforeCompile=s=>{
+   s.vertexShader='attribute float dirt; varying float pathMix;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npathMix=dirt;');
+   s.fragmentShader='varying float pathMix;\n'+s.fragmentShader.replace('#include <map_fragment>',
+     'vec3 tex=texture2D(map,vMapUv).rgb; diffuseColor.rgb*=mix(tex,vec3(.68+tex.g*.5),pathMix);');
+ };
+ art?.surface(mat,'meadow');
+ return mat;
+}
+export function tiles(scene,terrain,mat,cols,rows,cw,ch){
+ const pos=terrain.attributes.position;
+ // Shared grid and normals keep shadow edges continuous across patch borders.
+ // Each patch has its own bounds so slopes behind the camera can be skipped.
+ const cell=V(),grid=terrain.index.array;
+ for(let row=0;row<rows;row+=ch)for(let col=0;col<cols;col+=cw){
+   const patch=new T.BufferGeometry(),bounds=new T.Box3(),triangles=[];
+   for(const [key,attribute] of Object.entries(terrain.attributes))patch.setAttribute(key,attribute);
+   for(let j=row;j<=row+ch;j++){
+     for(let i=col;i<=col+cw;i++)bounds.expandByPoint(cell.fromBufferAttribute(pos,j*(cols+1)+i));
+     if(j<row+ch){
+       const first=(j*cols+col)*6;
+       triangles.push(...grid.subarray(first,first+cw*6));
+     }
+   }
+   patch.setIndex(triangles);patch.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
+   const floor=new T.Mesh(patch,mat);floor.receiveShadow=true;scene.add(floor);
+ }
+}
 export function valley(scene,blocks,art){
  const woods=art?.grove(scene);
  const random=noise(1357);
@@ -43,30 +74,8 @@ export function valley(scene,blocks,art){
  terrain.computeVertexNormals();
  terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));
  terrain.setAttribute('dirt',new T.Float32BufferAttribute(dirt,1));
- const meadow=texture('meadow.png');meadow.repeat.set(13,16);meadow.anisotropy=4;
- const mat=new T.MeshLambertMaterial({vertexColors:true,map:meadow});
- mat.onBeforeCompile=s=>{
-   s.vertexShader='attribute float dirt; varying float pathMix;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npathMix=dirt;');
-   s.fragmentShader='varying float pathMix;\n'+s.fragmentShader.replace('#include <map_fragment>',
-     'vec3 tex=texture2D(map,vMapUv).rgb; diffuseColor.rgb*=mix(tex,vec3(.68+tex.g*.5),pathMix);');
- };
- art?.surface(mat,'meadow');
- // Shared grid and normals keep shadow edges continuous across patch borders.
- // Each patch has its own bounds so slopes behind the camera can be skipped.
- const cell=V(),grid=terrain.index.array;
- for(let row=0;row<320;row+=64)for(let col=0;col<250;col+=50){
-   const patch=new T.BufferGeometry(),bounds=new T.Box3(),triangles=[];
-   for(const [key,attribute] of Object.entries(terrain.attributes))patch.setAttribute(key,attribute);
-   for(let j=row;j<=row+64;j++){
-     for(let i=col;i<=col+50;i++)bounds.expandByPoint(cell.fromBufferAttribute(pos,j*251+i));
-     if(j<row+64){
-       const first=(j*250+col)*6;
-       triangles.push(...grid.subarray(first,first+300));
-     }
-   }
-   patch.setIndex(triangles);patch.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
-   const floor=new T.Mesh(patch,mat);floor.receiveShadow=true;scene.add(floor);
- }
+ const mat=turf(art,13,16);
+ tiles(scene,terrain,mat,250,320,50,64);
  // Bake soft root shadows into the existing ground grid, including trees
  // outside the moving shadow map. The triangles follow the slope exactly.
  const groundTint=terrain.attributes.color;

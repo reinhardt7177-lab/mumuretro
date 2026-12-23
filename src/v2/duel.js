@@ -4,6 +4,14 @@
 // 루미라는 잠든 채 싸운다. 날개바람이 불 때 눈벽 앞에서 솟아올라야 머리 위 서리 보석에 손이 닿고,
 // 백야의 나비춤은 벽 뒤에서만 비껴간다. 바람과 벽의 규칙은 gale.js에 있다. 여기서는 언제 부는지만 정한다.
 export const HIGH=4;
+// 세 번 베기의 박자. long 초 가운데 wind까지 젖히고 hit에 닿는다. 셋째는 크게 들었다 내리찍는다.
+// 가벼운 적은 세 번을 다 맞아야 쓰러진다(1+2+4).
+export const SWING={
+ 1:{long:.46,wind:.27,hit:.41,end:.54,blow:1,lunge:.42},
+ 2:{long:.45,wind:.24,hit:.39,end:.52,blow:2,lunge:.42},
+ 3:{long:.82,wind:.37,hit:.50,end:.55,blow:4,lunge:.95},
+};
+const SHOVE=.17;
 const GUST=4.4;
 // 싸움터의 가장자리. 루미라의 몸도 지나갈 수 없다.
 export function fence(p){
@@ -22,7 +30,7 @@ const roster=[
 const RUSH=15,LANE=6.55,DIZZY=2.8;
 function reset(e){
  Object.assign(e,{x:e.homeX,z:e.homeZ,hp:e.max,mode:'idle',timer:0,hurt:0,face:0,turn:0,
-   pattern:0,second:false,split:0,impact:0,breath:0,sigh:false,armor:e.boss&&!e.royal,left:0});
+   pattern:0,second:false,split:0,impact:0,breath:0,sigh:false,stun:0,shove:0,far:0,blow:1,armor:e.boss&&!e.royal,left:0});
 }
 export function duel(data={},emit=()=>{},patterns=null){
  const foes=roster.map(([name,homeX,homeZ,max],id)=>{
@@ -31,7 +39,7 @@ export function duel(data={},emit=()=>{},patterns=null){
  });
  const queen={id:3,boss:true,royal:true,name:'루미라',homeX:3,homeZ:-10,max:54};
  reset(queen);
- let pendingStrike=null,followUp=null;
+ let pendingStrike=null,followUp=null,hero=null;
  const a={foes,queen,patterns,trial:false,crowned:data.crowned===true&&foes[2].dead,
    shot:null,spell:0,bow:0,art:'sword',cast:0,foe:null,hp:Number.isInteger(data.life)&&data.life>0&&data.life<=5?data.life:5,
    dash:0,guard:0,hurt:0,cool:0,swing:0,chain:0,combo:0,dx:0,dz:0,angle:0,
@@ -64,17 +72,21 @@ export function duel(data={},emit=()=>{},patterns=null){
      emit('dash',a.foe);return true;
    },
    attack(p,art='sword'){
-     const e=a.foe;
-     if(!e||!steady(p)||!a.hp||a.dash>0)return false;
+     const e=a.foe;hero=p;
+     // 칼은 적이 없어도 휘두를 수 있다.
+     if(!e&&art!=='sword'||!steady(p)||!a.hp||a.dash>0)return false;
      const remaining=Math.max(a.cast,a.swing);
      if(remaining>0){
-       // Accept one deliberate input in the last 100 ms of recovery.
-       if(remaining>.1||followUp)return false;
+       // 톡톡톡 빠르게 눌러도 세 번을 다 벤다: 휘두르는 동안 누른 칼질은 셋째까지 받아 둔다.
+       // 다른 기술은 마지막 0.1초부터 받는다.
+       const flow=art==='sword'&&a.swing>0;
+       if(flow&&followUp?.art==='sword'&&a.combo+followUp.more<3){followUp.more++;return true}
+       if(remaining>.1&&!flow||followUp)return false;
        if(art!=='sword'&&(a[art]>remaining||a.shot&&a.shot.duration-a.shot.t>remaining))return false;
-       followUp={art,e};
+       followUp={art,e,more:1};
        return true;
      }
-     const d=distance(e,p);
+     const d=e?distance(e,p):0;
      if(art==='spell'||art==='bow'){
        if(a[art]>0||a.shot)return false;
        const magic=art==='spell';
@@ -85,17 +97,22 @@ export function duel(data={},emit=()=>{},patterns=null){
      }
      a.art='sword';
      a.combo=a.chain>0?a.combo%3+1:1;
-     a.chain=.91;a.swing=a.combo===3?.51:.33;
-     a.angle=p.face=Math.atan2(e.x-p.x,e.z-p.z);
+     const cut=SWING[a.combo];
+     a.swing=cut.long;a.chain=cut.long+.5;
+     a.angle=e?p.face=Math.atan2(e.x-p.x,e.z-p.z):p.face;
      emit('swish',e);
      // Counters still interrupt immediately. Ordinary hits land when the
      // sweep passes its midpoint, before the follow-through.
-     if(e.mode==='wind'&&e.timer<.24&&!e.air&&!e.armor&&inReach(p,e))damage(e,'sword',true);
-     else pendingStrike={e,contact:a.swing*.64};
+     if(e&&e.mode==='wind'&&e.timer<.24&&!e.air&&!e.armor&&inReach(p,e)){
+       // 받아치기는 곧바로 닿으므로 칼도 닿는 순간부터 보인다.
+       a.swing=cut.long*(1-cut.hit);damage(e,'sword',true);
+     }
+     else pendingStrike={e,contact:cut.long*(1-cut.hit)};
      return true;
    },
    update(p,ice,dt,ground,blocked){
      if(!a.hp)return;
+     hero=p;
      for(const k of ['dash','guard','hurt','cool','swing','chain','spell','bow','cast'])a[k]=Math.max(0,a[k]-dt);
      // A projectile only belongs to the encounter in which it was cast.
      a.foe=null;
@@ -115,8 +132,14 @@ export function duel(data={},emit=()=>{},patterns=null){
      for(const e of foes){
        if(e.boss!==ice)continue;
        e.timer=Math.max(0,e.timer-dt);e.hurt=Math.max(0,e.hurt-dt);
-       e.impact=Math.max(0,e.impact-dt);
+       e.impact=Math.max(0,e.impact-dt);e.stun=Math.max(0,e.stun-dt);
        if(e.dead)continue;
+       if(e.shove>0){
+         // 맞은 쪽으로 밀려난다. 처음에 세게, 끝에서 멎는다.
+         const was=e.shove/SHOVE;e.shove=Math.max(0,e.shove-dt);
+         const go=e.far*(was**2-(e.shove/SHOVE)**2),x=e.x+e.kx*go,z=e.z+e.kz*go;
+         if(!blocked(x,z,e.y)&&ground(x,z)>0){e.x=x;e.z=z}
+       }
        e.y=ground(e.x,e.z);
        const d=distance(e,p),base=Math.hypot(p.x-e.homeX,p.z-e.homeZ);
        const safe=ice?(p.z>1.1||p.z< -18||Math.abs(p.x)>9.6||Math.hypot(p.x+5,p.z+2)<3.2):
@@ -130,6 +153,8 @@ export function duel(data={},emit=()=>{},patterns=null){
        if(e.mode==='idle'&&d>(e.boss?10:6.8))continue;
        a.foe=e;
        if(e.mode==='rush'){rush(e,p,dt,blocked);continue}
+       // 맞은 적은 그 자리에 굳는다. 이미 시작한 공격은 가벼운 칼질로 끊기지 않는다.
+       if(e.stun>0&&e.mode!=='wind')continue;
        if(e.mode==='wind'){
          if(!e.timer&&e.lane){
            cancel(e);e.mode='rush';e.left=LANE;emit('rush',e);
@@ -169,7 +194,8 @@ export function duel(data={},emit=()=>{},patterns=null){
        if(!a.hp||a.foe!==e||!steady(p))pendingStrike=null;
        else if(a.swing<=contact){
          pendingStrike=null;
-         if(inReach(p,e))damage(e,'sword',false,p.y>=HIGH);
+         if(a.combo===3)emit('slam',e);
+         if(e&&inReach(p,e))damage(e,'sword',false,p.y>=HIGH);
        }
      }
      if(a.shot){
@@ -181,9 +207,10 @@ export function duel(data={},emit=()=>{},patterns=null){
      }
      if(followUp){
        if(!a.hp||a.foe!==followUp.e||!steady(p))followUp=null;
-       else if(!a.cast&&!a.swing){
-         const {art}=followUp;followUp=null;
+       else if(!a.cast&&a.swing<=(followUp.art==='sword'&&a.swing&&a.combo<3?SWING[a.combo].long*.22:0)){
+         const {art,more}=followUp;followUp=null;a.swing=0;
          a.attack(p,art);
+         if(more>1&&a.swing)followUp={art,e:a.foe,more:more-1};
        }
      }
    }
@@ -230,7 +257,7 @@ export function duel(data={},emit=()=>{},patterns=null){
  function damage(e,art,parry=false,high=false){
    const magic=art==='spell',blade=art==='sword';
    if(e.armor){emit('deflect',e);return}
-   let amount=magic?4:blade?(a.combo===3?3:1)+(parry||e.mode==='rest'?1:0):2;
+   let amount=magic?4:blade?SWING[a.combo].blow+(parry||e.mode==='rest'?1:0):2;
    if(e.royal){
      if(e.shield){
        if(!magic){emit('deflect',e);return}
@@ -243,7 +270,14 @@ export function duel(data={},emit=()=>{},patterns=null){
      }else if(e.storm){emit('deflect',e);return}
      else if(!blade)amount=magic?3:1;
    }
-   e.hp=Math.max(0,e.hp-amount);e.hurt=.2;
+   const heavy=parry||blade&&a.combo===3;
+   e.hp=Math.max(0,e.hp-amount);e.hurt=.2;e.blow=heavy?1.7:blade&&a.combo===2?1.2:1;
+   if(hero&&!e.royal){
+     const x=e.x-hero.x,z=e.z-hero.z,far=Math.hypot(x,z)||1;
+     e.kx=x/far;e.kz=z/far;e.shove=SHOVE;e.far=(heavy?1.15:.28)*(e.boss?.3:1);
+     e.stun=heavy?.7:.34;
+     if(e.mode==='wind'){if(heavy&&!e.boss){cancel(e);e.mode='rest';e.timer=.9}else e.shove=0}
+   }
    if(parry){cancel(e);e.mode='rest';e.timer=1.12}
    if(e.royal&&e.phase===1&&e.hp<=e.max/2){
      cancel(e);e.hp=e.max/2;e.phase=2;e.breath=0;e.air=false;e.shield=true;e.mode='hover';e.timer=1.6;

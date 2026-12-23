@@ -4,7 +4,8 @@ import {grass,road} from './ground.js';
 
 // Bundle a fan of blades around each root. All bending happens in world
 // space after instancing, so neighbouring grasses lean in the same gust.
-export function meadow(scene){
+// plan은 해안이 아닌 땅의 풀밭이다. root(rand)가 [x,z]를 고르고 height·bare가 높이와 빈터를 정한다.
+export function meadow(scene,plan=null){
  const rand=noise(21312),tip=[],colors=[],pos=[],indices=[];
  for(let i=0;i<7;i++){
    const a=i*2.4,r=.117*rand(),x=r*Math.sin(a),z=r*Math.cos(a);
@@ -42,13 +43,13 @@ export function meadow(scene){
     '#include <normal_fragment_begin>\nnormal*=faceDirection;');
  };
  const groups=new Map(),obj=new T.Object3D(),color=new T.Color();
- for(let i=0;i<7800;i++){
-   const z=40+rand()*47,x=(rand()-.5)*(i<4700?17:62);
-   const distance=road(x,z),y=grass(x,z);
-   if(distance<1.83||y<.78||z>85&&Math.abs(x)<5)continue;
+ for(let i=0;i<(plan?.count??7800);i++){
+   const [x,z]=plan?plan.root(rand):(u=>[(rand()-.5)*(i<4700?17:62),u])(40+rand()*47);
+   const y=(plan?.height??grass)(x,z);
+   if(plan?plan.bare(x,z,y):road(x,z)<1.83||y<.78||z>85&&Math.abs(x)<5)continue;
    const field=Math.sin(x*1.19+z*.44)*Math.cos(z*1.13-x*.4);
    if(field<-.29&&rand()<.73)continue;
-   const k=Math.floor(z/12)*3+(x< -9?0:x>9?2:1);
+   const k=plan?Math.floor(z/20)*100+Math.floor(x/20):Math.floor(z/12)*3+(x< -9?0:x>9?2:1);
    if(!groups.has(k))groups.set(k,[]);
    const scale=.58+rand()*.7+.23*field;
    obj.position.set(x,y-.014,z);obj.rotation.y=rand()*6.28;obj.scale.setScalar(scale);obj.updateMatrix();

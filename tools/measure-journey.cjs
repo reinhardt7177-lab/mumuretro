@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const server=require('../server/app.cjs').createAppServer({allowReview:true});
 async function run(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- const browser=await chromium.launch({channel:'chrome'});
+ const browser=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--ignore-gpu-blocklist']});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:720},serviceWorkers:'block'});
   page.setDefaultTimeout(160000);
@@ -15,29 +15,18 @@ async function run(){
    performance.setResourceTimingBufferSize(2000);
    const stamp=()=>{
     if(window.preview&&!window.readyAt)window.readyAt=performance.now();
-    if(window.enterAt&&!window.roomAt&&window.game?.mode==='room'&&!document.querySelector('.passage'))window.roomAt=performance.now();
+    if(window.enterAt&&!window.roomAt&&window.preview?.temple&&!preview.flight)window.roomAt=performance.now();
    };
-   new MutationObserver(stamp).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
+   (function tick(){stamp();requestAnimationFrame(tick)})();
   });
   const label=(process.argv[2]||'local').replace(/[^a-zA-Z0-9_-]/g,'');
   const override=process.env.JOURNEY_SOURCE;
-  if(override){
-   // Optional src/ snapshot from the same asset release, for A/B testing.
-   // Apply identical markers to both builds without changing their game files.
-   await page.route('**/src/**/*.js',async r=>{
-    const name=new URL(r.request().url()).pathname.slice(5);
-    const file=path.resolve(override,name);
-    if(!file.startsWith(path.resolve(override)+path.sep))return r.abort();
-    let body=fs.readFileSync(file,'utf8');
-    if(name==='boot.js')body=body
-     .replace('const planet = new Planet(', "performance.mark('planet-start');const planet = new Planet(")
-     .replace('const player = new Player(', "performance.mark('build-start');const player = new Player(")
-     .replace('const carpet = buildGrassCarpet(', "performance.mark('grass-start');const carpet = buildGrassCarpet(")
-     .replace('const meadowField=', "performance.mark('grass-end');const meadowField=")
-     .replace('const meadow = buildMeadowDetail(', "performance.mark('build-end');const meadow = buildMeadowDetail(");
-    await r.fulfill({body,contentType:'application/javascript'});
-   });
-  }
+  // Optional src/ snapshot from the same asset release, for A/B testing.
+  if(override)await page.route('**/src/**/*.js',async r=>{
+   const file=path.resolve(override,new URL(r.request().url()).pathname.slice(5));
+   if(!file.startsWith(path.resolve(override)+path.sep))return r.abort();
+   await r.fulfill({body:fs.readFileSync(file,'utf8'),contentType:'application/javascript'});
+  });
   const dir=path.resolve(__dirname,'../tmp','journey-'+label);
   fs.mkdirSync(dir,{recursive:true});
   const profile=process.argv.includes('--profile');
@@ -55,7 +44,7 @@ async function run(){
     const intervals=[];
     for(let i=0;i<n;i++){const t=await raf();intervals.push(t-last);last=t}
     intervals.sort((a,b)=>a-b);
-    const r=document.querySelector('#view')?preview.renderer:game.engine.renderer;
+    const r=preview.renderer;
     const entries=performance.getEntriesByType('resource');
     const bySize=entries.slice().sort((a,b)=>b.decodedBodySize-a.decodedBodySize);
     return {readyMs:Math.round(window.roomAt?roomAt-enterAt:readyAt||0),
@@ -94,28 +83,8 @@ async function run(){
    await page.waitForFunction(()=>window.roomAt);
    if(profile)fs.writeFileSync(path.join(dir,'entry.cpuprofile'),JSON.stringify((await dev.send('Profiler.stop')).profile));
    await measure('room',30);
-   stats.build=await page.evaluate(()=>{
-    const marks=Object.fromEntries(performance.getEntriesByType('mark').map(m=>[m.name,m.startTime]));
-    return {terrainMs:Math.round(marks['build-end']-marks['build-start']),
-     grassMs:Math.round(marks['grass-end']-marks['grass-start']),
-     trailsMs:Math.round(game.worldTrails?.stats.milliseconds),reachable:game.worldTrails?.stats.reachable,
-     navigatorRequests:performance.getEntriesByType('resource').filter(e=>e.name.endsWith('navigator-v02.glb')).length};
-   });
-   console.log(stats.build);
-   stats.terrain=await page.evaluate(async()=>{
-    const result={};
-    for(const key of ['planet','carpet']){
-     const g=game[key].mesh.geometry;
-     for(const [name,a] of Object.entries({...g.attributes,index:g.index})){
-      if(!a)continue;
-      const hash=await crypto.subtle.digest('SHA-256',a.array);
-      result[key+'.'+name]=Array.from(new Uint8Array(hash)).join('.');
-     }
-    }
-    return result;
-   });
-   await page.click('#coast-return');
-   await page.waitForSelector('#view');
+   await page.keyboard.press('n');await page.click('#start');
+   await page.waitForFunction(()=>!preview.temple&&!preview.flight);
   }
   if(errors.length)throw Error(errors.join('\n'));
   fs.writeFileSync(path.join(dir,'stats.json'),JSON.stringify(stats,null,2));

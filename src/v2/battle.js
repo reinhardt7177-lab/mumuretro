@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {span} from './slash.js';
 import {lumira} from './lumira.js';
 import {starArts} from './starlight.js';
 import {joint} from './model.js';
@@ -85,6 +86,74 @@ function ring(scene,color,opacity,inner=0,arc=Math.PI*2){
    new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide}));
  scene.add(m);m.visible=false;return m;
 }
+function impactFlash(scene){
+ const points=[],color=[];
+ const ray=(angle,long,wide)=>{
+   const c=Math.cos(angle),s=Math.sin(angle);
+   points.push(-s*wide,c*wide,0,c*long,s*long,0,s*wide,-c*wide,0);
+   color.push(1,1,1,1, 1,.82,.36,0, 1,1,1,1);
+ };
+ // 가늘고 길이가 제각각인 빛살. 고르게 뻗은 별과 동그라미는 단추 그림처럼 보인다.
+ for(let i=0;i<13;i++)ray(i*2.4+.35*Math.sin(i*5.1),[1.75,.6,1.1,.45,1.35][i%5],i%5?.055:.085);
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
+ geo.setAttribute('color',new T.Float32BufferAttribute(color,4));
+ const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));
+ mesh.name='타격 섬광';mesh.visible=false;mesh.renderOrder=9;mesh.frustumCulled=false;scene.add(mesh);
+ let left=0,long=.17,size=1;
+ return {
+   at(x,y,z,heavy,yaw){mesh.position.set(x,y,z);mesh.rotation.set(0,-yaw,Math.random()*6,'YXZ');left=long=heavy?.24:.17;size=heavy?1.75:1.05},
+   step(dt){
+     left=Math.max(0,left-dt);mesh.visible=left>0;if(!left)return;
+     const f=1-left/long;mesh.scale.setScalar(size*(.45+.75*(1-(1-f)**3)));mesh.material.opacity=(1-f)**1.4;
+   }};
+}
+// 벤 자국: 칼이 지나간 결을 따라 적의 몸 위에 가늘고 긴 빛이 한 번 그어진다.
+function gash(scene){
+ const shape=[],tint=[],N=14;
+ for(let i=0;i<N;i++){
+   const u=i/N*2-1,v=(i+1)/N*2-1,w=x=>.5*(1-x*x)**1.6,b=x=>.16*(1-x*x);
+   for(const [x,y] of [[u,b(u)-w(u)*.5],[v,b(v)-w(v)*.5],[v,b(v)+w(v)*.5],[u,b(u)-w(u)*.5],[v,b(v)+w(v)*.5],[u,b(u)+w(u)*.5]]){
+     shape.push(x,y*.36,0);const edge=Math.abs(x);tint.push(1,1-.12*edge,1-.42*edge,1-edge**3);
+   }
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(shape,3));geo.setAttribute('color',new T.Float32BufferAttribute(tint,4));
+ const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide}));
+ mesh.name='벤 자국';mesh.visible=false;mesh.renderOrder=10;mesh.frustumCulled=false;scene.add(mesh);
+ let left=0,size=1;const long=.2;
+ return {
+   at(x,y,z,combo,yaw){mesh.position.set(x,y,z);mesh.rotation.set(0,-yaw,[0,-.62,.24,-1.45][combo]??0,'YXZ');left=long;size=combo===3?2.5:combo===2?1.85:1.6},
+   step(dt){
+     left=Math.max(0,left-dt);mesh.visible=left>0;if(!left)return;
+     const f=1-left/long,open=1-(1-Math.min(1,f*3))**3;
+     mesh.scale.set(size*(.35+.65*open),size*(1-f)**1.5*1.15+.01,1);mesh.material.opacity=1-f**3;
+   }};
+}
+// 내리찍은 자리: 땅에 고리가 퍼지고 흙(빙하에서는 눈)이 튄다.
+function quake(scene){
+ const wave=ring(scene,0xfff3cf,.9,.91),n=16;
+ const clods=new T.InstancedMesh(new T.DodecahedronGeometry(.1),new T.MeshLambertMaterial({color:0xffffff}),n);
+ clods.name='튀는 흙';clods.visible=false;clods.frustumCulled=false;scene.add(clods);
+ const m=new T.Matrix4(),q=new T.Quaternion(),axis=V(.4,.8,.2).normalize(),at=V(),size=V(),tone=new T.Color();
+ let age=9;const long=.52;
+ return {
+   at(x,y,z,snow){
+     age=0;wave.position.set(x,y+.07,z);
+     for(let i=0;i<n;i++)clods.setColorAt(i,tone.setHex(snow?i%2?0xffffff:0xcfe9f7:[0x9b7a4d,0x7fa043,0xc9a874][i%3]));
+     clods.instanceColor.needsUpdate=true;
+   },
+   step(dt){
+     age+=dt;const f=age/long;wave.visible=clods.visible=f<1;if(f>=1)return;
+     wave.scale.setScalar(.5+1.7*(1-(1-f)**3));wave.material.opacity=.85*(1-f)**1.5;
+     for(let i=0;i<n;i++){
+       const a=i*2.4,r=.35+f*(1.1+(i%4)*.34),h=(2.3+(i%5)*.45)*f*(1-f);
+       size.setScalar((.6+(i%3)*.35)*(1-f*f));
+       clods.setMatrixAt(i,m.compose(at.set(wave.position.x+Math.sin(a)*r,wave.position.y+h,wave.position.z+Math.cos(a)*r),q.setFromAxisAngle(axis,i+f*9),size));
+     }
+     clods.instanceMatrix.needsUpdate=true;
+   }};
+}
 export function battleView(scene,a,art){
  const queen=lumira(scene),arts=starArts(scene,art);
  const cast=a.foes.map(e=>spirit(scene,e.boss,e.id));
@@ -94,8 +163,12 @@ export function battleView(scene,a,art){
  const sparks=new T.InstancedMesh(new T.OctahedronGeometry(.079),new T.MeshBasicMaterial({color:0xffdf87}),22);
  sparks.visible=false;sparks.frustumCulled=false;scene.add(sparks);
  const matrix=new T.Matrix4(),start=V();
- let age=1;
+ // 맞은 자리에 터지는 흰 별과 퍼지는 고리. 늘 화면을 본다.
+ const flash=impactFlash(scene),cut=gash(scene),shock=quake(scene);
+ let snowing=false;
+ let age=1,yawNow=0;
  return {
+   slam(p,angle,floor){const x=p.x+Math.sin(angle)*1.25,z=p.z+Math.cos(angle)*1.25,y=floor(x,z);if(Math.abs(y-p.y)<1)shock.at(x,y,z,snowing)},
    effect(e,artId=a.art,p,heavy){
      if(art){
        const melee=artId==='sword';
@@ -103,12 +176,17 @@ export function battleView(scene,a,art){
        art.effects.contact(melee?(heavy?2:1):4,e.x+(p.x-e.x)*reach,
          e.y+(e.royal?p.y>=HIGH?3.9:1.66:e.boss?1.27:.85),e.z+(p.z-e.z)*reach);
        if(!melee)arts.burst(e,artId);
+       flash.at(e.x+(p.x-e.x)*reach,e.y+(e.royal?p.y>=HIGH?3.9:1.66:e.boss?1.27:.85),e.z+(p.z-e.z)*reach,heavy,yawNow);
+       if(melee)cut.at(e.x+(p.x-e.x)*reach*.6,e.y+(e.royal?p.y>=HIGH?3.9:1.66:e.boss?1.4:.8),e.z+(p.z-e.z)*reach*.6,a.combo,yawNow);
        return;
      }
      age=0;start.set(e.x,e.y+(e.royal?(e.air?3.4:2):e.boss?1.4:.8),e.z);
      if(artId==='spell')arts.burst(e);
    },
    update(p,ice,t,dt,avatar,ground,active,yaw=0){
+     yawNow=yaw;flash.step(dt);snowing=ice;
+     // 멈춘 순간에는 벤 자국도 거의 멎어 눈에 남는다.
+     cut.step(a.stopped>0?dt*.35:dt);shock.step(a.stopped>0?dt*.3:dt);
      const floor=ice?()=>1.5:ground;
      const pose=active&&a.hp?a.patterns?.sample(a.foe):null;
      for(const e of a.foes){
@@ -122,11 +200,13 @@ export function battleView(scene,a,art){
        unit.rotation.y=e.calm?.25:e.face;
        const hopping=Math.abs(Math.sin(t*(e.mode==='chase'?6.8:3.1)+e.id));
        model.position.y=.049+(e.mode==='chase'?.238:.124)*hopping*(e.calm?.35:1)+(e.dead&&!e.calm?1-e.timer:0);
-       const recoil=art?.effects.recoil(e.hurt)??e.hurt*4;
+       const recoil=(art?.effects.recoil(e.hurt)??e.hurt*4)*(e.blow??1);
+       // 칼이 걸려 멈춘 동안 맞은 쪽만 부르르 떤다.
+       const rattle=a.stopped>0&&e.hurt>0?.075*(e.blow??1)*Math.sin(t*150):0;
        const drive=e===a.foe&&pose?pose[4]:0;
-       model.position.z=-.23*recoil+(e.pattern===3?drive:0);
+       model.position.z=-.62*recoil+(e.pattern===3?drive:0);
        if(e.pattern!==3)model.position.y+=drive;
-       model.rotation.x=wind*.21-.36*recoil;
+       model.rotation.x=wind*.21-.44*recoil;
        model.rotation.z=.12*recoil+(1-wind)*Math.sin(t*(e.mode==='chase'?6.8:2.6))*(e.boss?.041:.102);
        if(shell){
          const dizzy=!e.armor&&e.mode==='rest';
@@ -136,8 +216,17 @@ export function battleView(scene,a,art){
          // 돌진하기 전에 발을 구르며 떤다.
          if(e.mode==='wind'&&e.lane)model.position.x=.05*Math.sin(t*46)*wind;else model.position.x=0;
        }
-       model.scale.set((1+squat)*scale,(1-squat)*scale,scale);
-       mat.emissive.setRGB(2.7*e.hurt+wind*.55,e.hurt*1.5,e.hurt);
+       // 맞으면 납작하게 눌렸다 돌아오고, 짧게 밝아진다. 온통 하얗게 번쩍이면 아이 눈에 해롭다.
+       const crush=.16*Math.max(0,recoil),white=e.hurt>.15?.15:0;
+       model.scale.set((1+squat+crush)*scale,(1-squat-crush)*scale,(1-crush)*scale);
+       mat.emissive.setRGB(white*.8+wind*.55,white*.7,white*.55);
+       model.position.x=(shell?model.position.x:0)+rattle;
+       if(e.stun>0&&!e.dead&&!e.boss)model.rotation.x-=.34*smooth(0,.3,e.stun);
+       // 마지막 한 방에 쓰러진 방울이는 맞은 쪽으로 빙글 날아가며 사라진다.
+       if(e.dead&&!e.calm&&!e.boss&&e.kx!==undefined){
+         const f=1-e.timer/.65,far=3.4*(1-(1-f)**2);
+         unit.position.x+=e.kx*far;unit.position.z+=e.kz*far;model.position.y+=2.6*f*(1-f)*1.6;model.rotation.x=-f*9;
+       }
        footprint.scale.setScalar(scale);
      }
      const e=a.foe;
@@ -166,7 +255,7 @@ export function battleView(scene,a,art){
        }
      }
      if(active&&a.swing>0&&!avatar.userData.sockets?.motion){
-       const f=1-a.swing/(a.combo===3?.51:.33);
+       const f=1-a.swing/span(a.combo);
        avatar.rotation.y=a.angle;
        if(!avatar.userData.navigator)avatar.userData.armR.rotation.x=-1.43*Math.sin(Math.PI*f);
        for(const r of [swing,inner]){

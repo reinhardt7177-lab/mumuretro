@@ -8,7 +8,8 @@ export function blocked(x,z,y,blocks,r=.34){
  // step: 헤엄치다 그대로 올라설 수 있는 낮은 얼음
  return blocks.some(b=>!b.step && y<b.h && Math.abs(x-b.x)<b.w*.5+r && Math.abs(z-b.z)<b.d*.5+r);
 }
-export function advance(p,input,blocks,dt,platform,ice=false,dashing=false){
+// area: 해안이 아닌 땅. {ground,limit}으로 땅의 높이와 끝을 넘긴다.
+export function advance(p,input,blocks,dt,platform,ice=false,dashing=false,area=null){
  const {x,z,run,jump,glide}=input,move=Math.hypot(x,z);
  p.land=Math.max(0,p.land-dt);
  p.coyote=p.grounded?.1:Math.max(0,p.coyote-dt);
@@ -26,6 +27,7 @@ export function advance(p,input,blocks,dt,platform,ice=false,dashing=false){
  p.vx+=((p.gliding?Math.sin(p.face):x)*speed-p.vx)*k;
  p.vz+=((p.gliding?Math.cos(p.face):z)*speed-p.vz)*k;
  let nx=clamp(p.x+p.vx*dt,-35,38),nz=clamp(p.z+p.vz*dt,-17,101);
+ if(area)[nx,nz]=area.limit(p.x+p.vx*dt,p.z+p.vz*dt);
  if(ice){
    nx=clamp(p.x+p.vx*dt,p.z>4.6?.42:-21.55,p.z>4.6?5.58:21.55);
    nz=clamp(p.z+p.vz*dt,-23.45,nx<.42||nx>5.58?4.6:15.55);
@@ -34,7 +36,7 @@ export function advance(p,input,blocks,dt,platform,ice=false,dashing=false){
  if(!blocked(p.x,nz,p.y,blocks))p.z=nz;
  // A jump can clear a low rail. Catch the descending feet on the
  // same expanded footprint used by the two horizontal collision tests.
- let floor=platform??ground(p.x,p.z);
+ let floor=platform??(area?.ground??ground)(p.x,p.z);
  for(const b of blocks){
    if(p.y>=b.h-(b.step?.7:0) && b.h>floor && Math.abs(p.x-b.x)<b.w*.5+.34 && Math.abs(p.z-b.z)<b.d*.5+.34)floor=b.h;
  }
@@ -48,5 +50,5 @@ export function advance(p,input,blocks,dt,platform,ice=false,dashing=false){
    p.grounded=true;p.y=limit;p.vy=0;p.gliding=false;
  }else p.grounded=false;
  p.swim=p.grounded&&water;
- if(!p.kit&&p.grounded&&Math.abs(p.x)<6 && p.z>=45 && p.z<=56)p.kit=true;
+ if(!area&&!p.kit&&p.grounded&&Math.abs(p.x)<6 && p.z>=45 && p.z<=56)p.kit=true;
 }

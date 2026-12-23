@@ -1,3 +1,4 @@
+import {voyage,DECK} from './harbour.js';
 import {smooth} from './ground.js';
 import {V} from './paint.js';
 import {sites} from './stir.js';
@@ -16,8 +17,8 @@ export function caption({id,t,heard,site,line},up){
    case 'bind':return bindLines[t<2.8?0:t<5.6?1:2];
    case 'send':return t<3.6?sendLines[0]:t<8.4?sendLines[1]:t<MORNING?'':t<18.2?sendLines[2]:t<22.4?'새 수첩　“'+line+'”':t<CARD?sendLines[3]:'';
    case 'hours':return t<2.8?'다섯 지킴이가 모두 눈을 떴다.':t<5.8?'쌍봉 빙하 서쪽, 잠겨 있던 고리가 천천히 돌기 시작한다.':'시간의 문이 열렸다.';
-   case 'dawn':return t<3.4?'같은 별을 한참 따라왔다. 오늘, 드디어 닿았다.':t<6.8?'그런데 조용하다. 폭포만 빼고.':
-     t<10?'물레가 멈췄다. 종도, 우편배도.':'누가 이 별을 멈춰 세운 걸까.';
+   case 'dawn':return t<4.4?'같은 별을 한참 따라왔다. 오늘, 드디어 닿았다.':t<7.2?'그런데 조용하다. 폭포만 빼고.':
+     t<9.7?'물레가 멈췄다. 종도, 우편배도.':'누가 이 별을 멈춰 세운 걸까.';
    case 'burst':return t<2.3?'서리갈기가 비켜서자, 막혀 있던 바람이 쏟아졌다.':t<4.7?'우체통이 벌컥 열리고 흰 종이가 날아올랐다.':
      '저렇게 높은 데까지. 바람이 어디로 불었기에?';
    case 'lee':return t<2?'도장을 찍자 나비 무늬가 반짝였다.':t<4.2?'바람이 뚝 그쳤다. 서리갈기가 돌아와 앉아 있었다.':
@@ -83,10 +84,11 @@ export function frameShot(camera,{id,t,site,from},p){
      else shot(-9,3.5,-10,2.2-.35*t,-.5,6.2-.25*t,1.4);
      break;
    case 'dawn':
-     if(t<3.4)shot(0,7,52,-11+t,15,49-1.4*t,1.15);
-     else if(t<6.8)shot(3,8,-8,-22+1.2*t,6.5,36-t,1.3);
-     else if(t<10)shot(9.6,6.6,-2,-7+.35*t,1.1,13.5-.45*t,1.3);
-     else shot(0,3.6,92,.9,1.9,8.2,1.1);
+     // 배에서 별을 보고, 멈춘 마을을 보고, 다시 뱃머리로 돌아온다.
+     if(t<4.4)shot(DECK.x+1.5,4.6,DECK.z+voyage(t)-6,6.4+.35*t,2.4,17.5-.7*t,1.15);
+     else if(t<7.2)shot(3,8,-8,-22+1.2*t,6.5,36-t,1.3);
+     else if(t<9.7)shot(9.6,6.6,-2,-7+.35*t,1.1,13.5-.45*t,1.3);
+     else shot(DECK.x+.6,3.1,DECK.z+voyage(t)-.8,-3.9,1.25,4.3-.2*(t-9.7),1.15);
      break;
    case 'burst':
      if(t<2.3)shot(3,4.4,-14,.6*t-1,-1.2,15.5-1.1*t,1.15);
@@ -133,7 +135,7 @@ export function frameShot(camera,{id,t,site,from},p){
 
 // Trigger only from interaction. A muted game still signals departure with the flag.
 export function chimes(){
- let ctx,mix,stream,howl,storm,muted=false,lastGust=0;
+ let ctx,mix,stream,howl,storm,hiss,muted=false,lastGust=0;
  function prepare(){
    if(!window.AudioContext||muted)return;
    if(!ctx){
@@ -148,7 +150,7 @@ export function chimes(){
      const samples=buffer.getChannelData(0);
      for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
      const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter();
-     noise.buffer=buffer;noise.loop=true;
+     noise.buffer=hiss=buffer;noise.loop=true;
      filter.type='bandpass';filter.frequency.value=1250;filter.Q.value=.54;
      stream=ctx.createGain();stream.gain.value=0;
      noise.connect(filter).connect(stream).connect(mix);noise.start();
@@ -168,6 +170,16 @@ export function chimes(){
    g.gain.exponentialRampToValueAtTime(.0001,now+len);
    o.connect(g).connect(mix);o.start();o.stop(now+len);
  }
+ // 휙 하는 바람과 퍽 하는 타격은 음이 아니라 잡음이다.
+ function rasp(from,to,len,volume,q=.8){
+   if(muted||!ctx)return;
+   const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),now=ctx.currentTime;
+   s.buffer=hiss;f.type='bandpass';f.Q.value=q;
+   f.frequency.setValueAtTime(from,now);f.frequency.exponentialRampToValueAtTime(to,now+len);
+   g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(volume,now+len*.18);
+   g.gain.exponentialRampToValueAtTime(.0001,now+len);
+   s.connect(f).connect(g).connect(mix);s.start(now,Math.random()*2);s.stop(now+len);
+ }
  let lastSplash=0;
  return {get muted(){return muted},toggle(){
      muted=!muted;if(!muted)prepare();
@@ -177,26 +189,34 @@ export function chimes(){
      prepare();
      if(id==='meet'||id==='ride'||id==='sail'||id==='burst'||id==='moth'||id==='heave')tone(133,.54,.107,'triangle',86);
      else if(id==='stir'||id==='hours'||id==='seat'||id==='bind'||id==='send'){tone(98,2.6,.13,'triangle',147);tone(392,2.2,.05);tone(587,2.8,.036)}
+     else if(id==='set')tone(520,.17,.05,'triangle',392);
+     else if(id==='nope')tone(196,.22,.05,'triangle',147);
+     else if(id==='snap'){rasp(1300,260,.12,.4);tone(150,.24,.09,'triangle',84)}
      else if(id==='bell'){tone(523.25,3.55,.119);tone(1052,2.79,.059);tone(1391,2.16,.046);tone(2181,1.64,.023)}
      else if(id==='freeze'||id==='leak'||id==='flow'||id==='lee'||id==='wake'){tone(884,.71);tone(1319,1.19,.027)}
    },
-   fight(event,heavy=false){
+   fight(event,heavy=false,combo=1){
      if(['swish','dash','bow','spell','awaken'].includes(event))prepare();
      if(event==='awaken'||event==='veil'||event==='gust'){
        tone(165,2.4,.07,'triangle',220);tone(330,1.7,.08);tone(494,2.2,.057);
      }
      if(event==='bow')tone(1021,.26,.067,'triangle',461);
      if(event==='spell'){tone(440,.6,.077,'sine',1320);tone(660,.78,.043,'triangle',1760)}
-     if(event==='deflect')tone(266,.29,.07,'triangle',114);
+     if(event==='deflect'){tone(1720,.34,.05,'triangle',1580);tone(266,.2,.06,'triangle',114);rasp(5200,3000,.07,.3)}
      if(event==='fall'||event==='break'||event==='spent'){tone(1480,.67,.058);tone(987,.85,.07);tone(494,.54,.052)}
-     if(event==='swish')tone(230,.17,.063,'triangle',581);
+     // 셋째 칼은 낮고 길게 운다. 들어 올렸다 떨어지는 만큼 소리도 늦게 온다.
+     if(event==='swish')combo===3?rasp(260,1900,.46,.62):combo===2?rasp(760,2300,.19,.42):rasp(560,2500,.2,.36);
+     if(event==='slam'){tone(92,.5,.2,'sine',34);rasp(420,90,.3,.8,.7)}
      if(event==='dash'){tone(381,.21,.048,'triangle',105);tone(710,.115,.023,'sine',1530)}
      if(event==='counter'||event==='victory'){
        tone(659,.84);tone(987,.87,.04);tone(1319,.56,.036);
      }
      if(event==='impact')tone(126,.31,.07,'triangle',53);
      if(event==='hurt'){tone(290,.17,.073,'triangle',85);tone(91,.39,.095,'sine',42)}
-     if(event==='hit'||heavy){
+     if(event==='hit'||heavy&&event!=='swish'&&event!=='slam'){
+       // 몸으로 느끼는 낮은 북소리. 뒤로 갈수록 깊어진다.
+       tone(heavy?118:combo===2?150:172,heavy?.42:.2,heavy?.24:.15,'sine',heavy?32:52);
+       rasp(heavy?1500:2100,heavy?180:320,heavy?.24:.13,heavy?1.1:.8,.6);
        tone(heavy?166:206,heavy?.34:.21,heavy?.136:.093,'sine',58);
        tone(heavy?970:1280,.096,.063,'triangle',285);
        tone(heavy?784:1047,.24,.031,'sine',heavy?659:987);

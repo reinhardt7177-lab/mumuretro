@@ -45,4 +45,10 @@ if(id!=='sift'&&id!=='fire'){
   }
  },straight(x,z,jump=false){`);
 }
+// 뒤에 v2를 붙이면 같은 풀이를 2.0 첫 화면의 새 사당에서 돌린다.
+if(process.argv[3]==='v2'){
+ const five=['balance','shadow','sift','water','fire'],last=id==='strata';
+ source=require('./adapt-shrine-host.cjs')(id,source,{version:1,coast:{kit:true,arrived:true,met:true,fixed:true,open:true,sent:true,...(last?{glacier:true,stirred:five}:{})},inside:false,door:null,waypoint:null,
+  expedition:last?{version:1,savedAt:1,progress:{mode:'planet',inShrine:false,position:[0,60,0],heading:[0,0,-1],cleared:five,lab:{version:1,dials:[0,0,0]},forage:{version:1},map:{version:1},notebook:{version:1},kitchen:{version:1}}}:null});
+}
 const m=new Module(file,module);m.filename=file;m.paths=Module._nodeModulePaths(__dirname);m._compile(source,file);

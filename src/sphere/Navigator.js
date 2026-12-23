@@ -9,7 +9,7 @@ export async function loadNavigator(){
   try {
     const loader=new GLTFLoader(),dir='assets/characters/sky-navigator/';
     const [s,p,response]=await Promise.all([
-      loader.loadAsync(dir+'navigator-v02.glb').catch(()=>loader.loadAsync(dir+'navigator-v01.glb')),
+      loader.loadAsync(dir+'navigator-v03.glb').catch(()=>loader.loadAsync(dir+'navigator-v02.glb')),
       loader.loadAsync(dir+'props-v02.glb'),fetch(dir+'motions-v01.json'),
       loadActionPoses(loader),
     ]);
@@ -27,8 +27,8 @@ function cloneSkin(root){const clone=root.clone(true),map=new Map();function pai
 export function buildNavigator(glider){
   if(!source)return null;
   const k=new T.Group();k.name='하늘의 항해사';const body=cloneSkin(source);k.add(body);
-  body.updateMatrixWorld(true);const box=new T.Box3().setFromObject(body),s=1.5/(box.max.y-box.min.y);body.scale.setScalar(s);body.position.set(-(box.min.x+box.max.x)*s/2,-box.min.y*s,-(box.min.z+box.max.z)*s/2);
-  const bones={};body.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;for(const m of Array.isArray(o.material)?o.material:[o.material]){m.userData.outlineParameters={visible:false};m.emissiveMap=m.map;m.emissive.setRGB(.13,.14,.16);}}});
+  // 몸은 어느 판이나 발밑 원점·어깨 높이가 같다. 모자 크기로 배율을 다시 재면 소품 자리가 어긋난다.
+  const bones={};body.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;for(const m of Array.isArray(o.material)?o.material:[o.material]){m.userData.outlineParameters={visible:false};m.emissiveMap=m.map;if(m.map)m.emissive.setRGB(.13,.14,.16);}}});
   const mixer=new T.AnimationMixer(body),actions={};for(const [n,c] of Object.entries(clips)){actions[n]=mixer.clipAction(c);actions[n].play();actions[n].setEffectiveWeight(n==='idle'?1:0);}mixer.update(0);k.updateMatrixWorld(true);
   const book=props.getObjectByName('notebook').clone(true),scope=new T.Group();scope.add(props.getObjectByName('telescope').clone(true));
   // Independent sockets retain global orientation when attached to the hips.
@@ -127,7 +127,7 @@ export function buildNavigator(glider){
     // Median backward toe speed while both samples are below .055m at 120Hz:
     // walk 1.2073, run 4.0315 m/s. Measured from our current asset, not Zelda.
     actions.walk.setEffectiveTimeScale(T.MathUtils.clamp(speed/1.2073,.2,3.2)*(pose.reverse?-1:1));
-    actions.run.setEffectiveTimeScale(T.MathUtils.clamp(speed/4.0315,.2,3.2)*(pose.reverse?-1:1));
+    actions.run.setEffectiveTimeScale(T.MathUtils.clamp(speed/4.0315,.2,1.36)*(pose.reverse?-1:1));
     mixer.update(dt);u.gait={speed,runBlend,walkRate:actions.walk.getEffectiveTimeScale(),runRate:actions.run.getEffectiveTimeScale()};
     for(const [bone,rotation] of authoredRotations)rotation.copy(bone.quaternion);
     // Velocity distinguishes takeoff/apex/descent without delaying the actual jump.
