@@ -1,5 +1,7 @@
 # 무무 행성 — 현재 작업 상태
 
+**2026-12-23 · 옷·필살기·탈것.** 옷 한 벌이 모습·칼빛·필살기를 함께 바꾼다(`wardrobe.js` 규칙, `costume.js` 모습, `finisher.js` 연출, 세기는 `duel.js`의 `SWING[4..7]`). 어린 서리갈기는 `steed.js`·`steedView.js`. 저장에는 `outfit`·`steed`·`hung`만 더했다. 첫 칼질 멈칫은 소리 장치 때문이었고 로딩 중에 연다. [변경과 한계](reports/2026-12-23/OUTFITS.md)
+
 **2026-12-23 · 버전 2로 다시 짓기.** 별들판과 사당 여섯이 2.0 화면 안에서 열린다(`field.js`·`fieldscape.js`·`temple.js`·`templeLight.js`). 배 위에서 시작하고, 칼질은 `duel.js`의 `SWING` 표 하나로 움직이는 3단이다. `crossing.js`는 더 쓰지 않는다. [변경과 한계](reports/2026-12-23/REBUILD.md)
 
 **2026-12-23 · 지형 코어와 장별 이야기.** 별들판 지형을 C++/WebAssembly로 옮기고 사당 입장과 후처리를 줄였다. 이야기는 서장~종장 일곱 장이며 줄거리는 [SCENARIO.md](SCENARIO.md), 대본은 `src/v2/chapters.js`다. 새 플레이는 제1장(호수 얼리기, `src/v2/frost.js`)과 제2장(빙하의 바람과 눈벽, 규칙 `src/v2/gale.js`·그림 `src/v2/drift.js`), 제3장(눈벽과 날개바람으로 깨우는 루미라, 규칙 `src/v2/duel.js`), 제4장(사당을 풀면 해안에 깨어나는 다섯 자리, 규칙 `src/v2/stir.js`·그림 `src/v2/stirred.js`), 제5장(눈언덕의 층 읽기, 규칙 `src/v2/layers.js`·그림 `src/v2/outcrop.js`), 종장(새 수첩과 마지막 활공, 규칙 `src/v2/last.js`·그림 `src/v2/lantern.js`)까지 모두 구현했다. 소포는 범선이 아니라 바람고개에서 띄우며, 끝난 뒤에도 섬을 계속 돌아다닐 수 있다. 새 수첩에 적은 글은 기기 저장에만 남고 밖으로 보내지 않는다. [측정과 남은 일](reports/2026-12-23/TALOS_AND_CHAPTERS.md) · [제2장](reports/2026-12-23/CHAPTER_TWO.md) · [제3장](reports/2026-12-23/CHAPTER_THREE.md) · [제4장](reports/2026-12-23/CHAPTER_FOUR.md) · [제5장](reports/2026-12-23/CHAPTER_FIVE.md) · [종장](reports/2026-12-23/CHAPTER_LAST.md) · [배포 전 다듬기](reports/2026-12-23/POLISH.md)

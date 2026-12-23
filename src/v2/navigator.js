@@ -152,12 +152,12 @@ export async function navigatorPreview(glider,art){
    const wet=p.swim&&active;
    const ready=active&&(p.grounded||a.trial&&(a.swing||a.cast))&&(a.hurt||a.hp&&(a.foe||a.swing||a.cast||a.dash));
    const mode=!active?5:wet?4:!ready?0:a.art==='bow'?2:a.art==='spell'?3:1;
-   motion.motion(t,dt,mode,Math.hypot(p.vx,p.vz),a.combo,a.swing/span(a.combo)*(a.combo===3?.51:.33),a.cast,a.dash,a.hurt,
+   motion.motion(t,dt,mode,Math.hypot(p.vx,p.vz),Math.min(3,a.combo),a.swing/span(a.combo)*(a.combo>=3?.51:.33),a.cast,a.dash,a.hurt,
      a.shot?a.shot.t/a.shot.duration:0,actor.rotation.y,a.dx,a.dz);
    joints.set(motion.joints.subarray(0,40));
    const v=joints,cut=cutting(a.combo,mode===1?a.swing:0,dt);
    if(!wet)strike(cut);
-   actor.rotation.set(wet?v[3]:0,active?v[34]:actor.rotation.y,wet?v[5]:0,'YXZ');
+   actor.rotation.set(wet?v[3]:0,(active?v[34]:actor.rotation.y)+(wet?0:cut.spin),wet?v[5]:0,'YXZ');
    if(digits){digits[0].update();digits[1].update()}
    if(wet){
      // Pivot around the shoulders without changing the travel collider.
@@ -196,6 +196,16 @@ export async function navigatorPreview(glider,art){
      for(const [side,s] of [['Right',1],['Left',-1]]){turn(side+'UpLeg',-1.42,0,s*.1);turn(side+'Leg',1.36,0,0);turn(side+'Foot',.06,0,0)}
      turn('Spine02',.07,0,0);
    },
+   // 등에 올라탄다. 다리를 벌려 감싸고 갈기를 쥔다. beat는 발굽의 박자다.
+   ride(seat,beat,rush){
+     actor.position.y+=seat-.77*actor.scale.y;
+     for(const [side,s] of [['Right',-1],['Left',1]]){
+       turn(side+'UpLeg',-1.12-.05*beat,0,s*.62);turn(side+'Leg',1.18+.08*beat,0,0);turn(side+'Foot',-.12,0,-s*.30);
+     }
+     turn('Spine02',.12+.26*rush+.05*beat,0,0);turn('Head',-.05-.20*rush-.04*beat,0,0);
+     nav.solvePalm('Right',vector.set(-.13,.98-.02*beat,.50),1);nav.solvePalm('Left',vector.set(.13,.98-.02*beat,.50),1);
+   },
+   bones:nav.bones,
    reach(amount){nav.solvePalm('Right',vector.set(-.24,1.22,.51),amount)}};
  return actor;
 }

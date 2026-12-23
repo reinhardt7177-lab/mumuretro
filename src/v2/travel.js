@@ -1,4 +1,5 @@
 import {ground,clamp} from './ground.js';
+import {PACE} from './steed.js';
 
 export function explorer(){
  return {x:0,z:94,y:1.76,vx:0,vz:0,vy:0,face:Math.PI,kit:false,
@@ -19,11 +20,11 @@ export function advance(p,input,blocks,dt,platform,ice=false,dashing=false,area=
  p.gliding=!!(p.kit&&!p.grounded&&glide&&(p.vy<.8||p.lift>0)&&!p.swim);
  if(move>.08){
    const diff=Math.atan2(x,z)-p.face;
-   p.face+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*(p.gliding?5:15)));
+   p.face+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*(p.gliding?5:p.riding?7:15)));
  }
  // 솟는 바람 속에서 손을 놓으면 앞으로 나가지 않고 그 자리에서 떠오른다.
- const speed=p.swim?4:p.gliding?p.lift>0?move>.08?5.2:0:9.7:run?7.7:4.8;
- const k=dashing?0:1-Math.exp(-dt*(p.grounded?18:7));
+ const speed=p.swim?4:p.gliding?p.lift>0?move>.08?5.2:0:9.7:p.riding?run?PACE.run:PACE.walk:run?7.7:4.8;
+ const k=dashing?0:1-Math.exp(-dt*(p.riding?4.5:p.grounded?18:7));
  p.vx+=((p.gliding?Math.sin(p.face):x)*speed-p.vx)*k;
  p.vz+=((p.gliding?Math.cos(p.face):z)*speed-p.vz)*k;
  let nx=clamp(p.x+p.vx*dt,-35,38),nz=clamp(p.z+p.vz*dt,-17,101);
