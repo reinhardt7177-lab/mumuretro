@@ -208,7 +208,7 @@ const loadTemple=()=>temples??=import('./temple.js').then(async m=>{await m.pref
 let temples=null;
 async function visit(id){
  if(flight||film||temple)return;
- stopMoving();flight={mist:0,landed:false};fx.start('ride');
+ stopMoving();Object.assign(combat,{swing:0,cast:0,dash:0,hurt:0});flight={mist:0,landed:false};fx.start('ride');
  const begun=clock;
  try{
    const place=await loadTemple();
@@ -323,7 +323,7 @@ let speaker=null;
 // 나루의 나침반은 여행자를 별들판으로 데려간다. 안개가 화면을 덮은 동안 섬을 짓는다.
 async function crossOver(out,at){
  if(flight||film)return;
- stopMoving();flight={mist:0,landed:false};fx.start('ride');
+ stopMoving();Object.assign(combat,{swing:0,cast:0,dash:0,hurt:0});flight={mist:0,landed:false};fx.start('ride');
  const begun=clock;
  try{
    if(out&&!fieldView){
@@ -1230,7 +1230,7 @@ function tick(ms){
    if(!flight||flight.landed)stepTemple(dt);
  }
  if(temple){
-   landscapeArt?.update(clock);
+   landscapeArt?.update(clock);outfit.sway(clock,dt);
    templeHud();sky.material.uniforms.twilight.value=temple.dusk();
    renderer.render(temple.scene,camera);requestAnimationFrame(tick);return;
  }
@@ -1326,7 +1326,7 @@ function tick(ms){
  combat.stopped=held;
  sprouts.draw(p,region(),clock,film||flight?0:dt,yaw);
  ponyView.update(pony,film||flight?0:dt,clock,floorAt,pony.here&&pony.land===region()&&!route&&!snowy);
- outfit.tint();finish.step(held>0?dt*.06:dt,snowy?()=>1.5:floorAt);
+ outfit.tint();outfit.sway(clock,held>0?dt*.06:dt);finish.step(held>0?dt*.06:dt,snowy?()=>1.5:floorAt);
  if(!snowy&&!wild)drawRack(closet,clock);
  // 새 옷이 걸리면 한 번만 알린다.
  if(closet.owned.length>hung&&!film&&!flight&&!chat.open&&!cue&&!combat.foe&&!practice&&clock>until&&!route){hung=closet.owned.length;save();say('별돛나루 옷걸이에 새 옷이 걸렸다.',5)}

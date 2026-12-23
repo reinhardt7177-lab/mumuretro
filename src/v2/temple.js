@@ -111,6 +111,8 @@ export function temples({renderer,camera,sky,art,book,avatar,say,onLeave,openCha
    look.yaw=0;actor.updateCamera(camera,look,0);
    try{await renderer.compileAsync(room.scene,camera)}
    catch(error){goHome();throw error}
+   // 불러오는 동안에도 해안은 한 프레임씩 돈다. 휘두르던 칼의 발 디딤이 그새 주인공을 3.6m 밀어 놓았다.
+   avatar.position.set(0,0,0);avatar.rotation.set(0,0,0);
    sceneBgm(id);save();
    say(room.spec.name+' · '+room.spec.unit,3.4);
  }
