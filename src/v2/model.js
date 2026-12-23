@@ -5,6 +5,8 @@ import {V} from './paint.js';
 // Bake static parts once per joint. Position arguments are in the model's
 // original rest pose, so each pivot can move without scaling the other limbs.
 const sphere=new T.SphereGeometry(.5,16,12);
+// 두건의 2.7cm짜리 점까지 352면짜리 공이라 여울 머리 하나가 5만 면이었다. 작은 것은 성글게 깎는다.
+const bead=new T.SphereGeometry(.5,6,4),marble=new T.SphereGeometry(.5,10,8);
 const cube=new T.BoxGeometry(),rod=new T.CylinderGeometry(.5,.5,1,14);
 const up=V(0,1,0);
 const cloth=new T.MeshLambertMaterial({vertexColors:true});
@@ -87,7 +89,7 @@ export function joint(body,pivot=V(),name=''){
    if(base===sphere)g.userData.round=true;
    parts.push(g);
  }
- const ball=(...args)=>cast(sphere,...args),box=(...args)=>cast(cube,...args);
+ const ball=(c,x=0,y=0,z=0,w=1,h=1,d=1,...turn)=>{const size=Math.max(w,h,d);cast(size<.04?bead:size<.2?marble:sphere,c,x,y,z,w,h,d,...turn)},box=(...args)=>cast(cube,...args);
  function beam(c,a,b,r){
    const delta=b.clone().sub(a),mid=a.clone().lerp(b,.5),len=delta.length();
    cast(rod,c,mid.x,mid.y,mid.z,r,len,r,new T.Quaternion().setFromUnitVectors(up,delta.normalize()));
