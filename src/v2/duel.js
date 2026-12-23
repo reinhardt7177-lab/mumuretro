@@ -68,7 +68,7 @@ export function duel(data={},emit=()=>{},patterns=null){
  reset(queen);
  let pendingStrike=null,followUp=null,hero=null;
  const a={foes,queen,patterns,trial:false,crowned:data.crowned===true&&foes[2].dead,
-   shot:null,spell:0,bow:0,art:'sword',cast:0,foe:null,hp:Number.isInteger(data.life)&&data.life>0&&data.life<=5?data.life:5,
+   shot:null,spell:0,bow:0,art:'sword',cast:0,foe:null,max:data.hearts??5,hp:Number.isInteger(data.life)&&data.life>0&&data.life<=(data.hearts??5)?data.life:data.hearts??5,
    dash:0,guard:0,hurt:0,cool:0,swing:0,chain:0,combo:0,zeal:0,dx:0,dz:0,angle:0,
    shelter:null,brace:null,
    get won(){return foes[2].dead},
@@ -84,7 +84,7 @@ export function duel(data={},emit=()=>{},patterns=null){
    },
    recover(){
      pendingStrike=followUp=null;
-     a.hp=5; a.guard=1.4;a.hurt=a.dash=a.cool=a.swing=a.chain=0;
+     a.hp=a.max;a.guard=1.4;a.hurt=a.dash=a.cool=a.swing=a.chain=0;
      a.foe=null;foes.forEach(reset);reset(queen);queen.storm=queen.shield=queen.dead=false;
      a.trial=false;a.shot=null;a.bow=a.spell=a.cast=0;a.art='sword';
    },
@@ -365,7 +365,7 @@ export function duel(data={},emit=()=>{},patterns=null){
      emit('veil',e,art);return;
    }
    if(!e.hp){
-     cancel(e);e.dead=true;e.mode='gone';e.timer=.65;a.foe=null;a.hp=Math.min(5,a.hp+1);a.shot=null;
+     cancel(e);e.dead=true;e.mode='gone';e.timer=.65;a.foe=null;a.hp=Math.min(a.max,a.hp+1);a.shot=null;
      if(e.royal){a.trial=false;a.crowned=true;e.breath=0}
      emit('victory',e,art);
    }else emit(parry?'counter':'hit',e,art);

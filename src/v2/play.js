@@ -16,6 +16,8 @@ import {steed} from './steed.js';
 import {steedView} from './steedView.js';
 import {wardrobe,OUTFITS} from './wardrobe.js';
 import {score,moodOf} from './score.js';
+import {seeds,spots as hidden} from './seeds.js';
+import {seedsView} from './seedsView.js';
 import {costume,rack} from './costume.js';
 import {finisher} from './finisher.js';
 import {buildHarbour,voyage,DECK} from './harbour.js';
@@ -82,7 +84,8 @@ if(preview>=5)Object.assign(data,{erased:[...order],stirred:[...order]});
 if(preview===6)Object.assign(data,{hill:{seen:[...eras],string:2}});
 const mill=restore(data),fx=chimes();
 let up=mill.met&&data.arrived===true&&data.up===true,film=null;
-const combat=duel(data,combatEvent),lettersState=letters(data,mill,combat.won);
+const sown=seeds(data.seeds);
+const combat=duel({...data,hearts:sown.hearts},combatEvent),lettersState=letters(data,mill,combat.won);
 combat.rehearsal=practice;
 let ice=mill.sent&&data.glacier===true;
 // 별들판. 해안과 따로 있는 섬이라 처음 건너갈 때 짓는다.
@@ -161,7 +164,7 @@ if(classic){
 const gear=avatar.userData.sockets;
 if(gear)breeze(avatar,landscapeArt);
 const outfit=costume(avatar);outfit.wear(closet.worn.id);
-const ponyView=steedView(scene),drawRack=rack(port,ground),finish=finisher(scene);
+const ponyView=steedView(scene),sprouts=seedsView(scene,sown),drawRack=rack(port,ground),finish=finisher(scene);
 avatar.scale.setScalar(gear?1.17:.94);
 const animatePilot=gear?null:aviator(avatar);
 const bracelet=new T.Group(),bands=palette(bracelet);
@@ -240,7 +243,7 @@ function templeHud(){
 function save(){
  if(practice)return;
  const anchor=nearGate()?{x:p.x,z:p.z,yaw}:null;
- book.saveCoast({kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
+ book.saveCoast({kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,seeds:sown.save(),field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
 }
 function spawn(at){
  const kit=p.kit;
@@ -361,7 +364,7 @@ function aimAt(){
 function gather(thing){
  p.face=Math.atan2((thing.dish??thing.plate??thing.site?.trap??thing.site??(thing.id==='bell'?BELL:FIRE)).x+(thing.pick?.x??0)-p.x,(thing.dish??thing.plate??thing.site?.trap??thing.site??(thing.id==='bell'?BELL:FIRE)).z+(thing.pick?.z??0)-p.z);
  const did=field.use(thing);
- if(did.event==='cook'){fieldView.serve(did.dish);combat.hp=5}
+ if(did.event==='cook'){fieldView.serve(did.dish);combat.hp=combat.max}
  fx.start({nope:'nope',set:'set',got:'freeze',cook:'flow',bell:'bell',song:'flow'}[did.event]);
  cast=.5;save();say(did.text,did.event==='cook'||did.first?7:3.6);
 }
@@ -515,7 +518,7 @@ function choose(key){
  if(key==='bread')lettersState.bread=1;
  if(key==='deliver')lettersState.bread=2;
  if(key==='reply')lettersState.replied=true;
- if(['heal','deliver','reply'].includes(key))combat.hp=5;
+ if(['heal','deliver','reply'].includes(key))combat.hp=combat.max;
  if(['deliver','reply'].includes(key))fx.start('flow');
  save();talk(speaker,{text:replies[key],choices:[['이야기 마치기','close']]});
 }
@@ -566,6 +569,17 @@ function combatEvent(event,e,artId){
  fx.fight({crash:'break',rush:'gust',regrow:'veil',through:'dash',flip:'break',drop:'fall'}[event]??event,heavy,combat.combo);
 }
 let clangs=0;
+// 길가의 별씨. 찾기 전에는 아무 말도 하지 않는다.
+function sprouted(e){
+ if(e.event==='hop'){fx.start('set');return}
+ if(e.event==='start'){fx.start('bell');return}
+ if(e.event==='late'){fx.start('nope');say(e.steed?'빛이 꺼졌다. 두 발로는 모자란다.':'빛이 꺼졌다. 조금 모자랐다.',2.6);return}
+ const n=sown.found.size;
+ sprouts.pop(e);fx.start(e.heart?'flow':'freeze');
+ if(e.heart){combat.max=sown.hearts;combat.hp=combat.max}
+ save();
+ say(e.heart?'씨앗 넷이 한데 모여 따뜻해졌다. 생명이 한 칸 늘었다.':n===1?'숨어 있던 작은 별씨가 씨앗 하나를 쥐여 주고 사라졌다.':'별씨를 찾았다. 씨앗이 '+['','하나','둘','셋'][n%4]+' 모였다.',e.heart?5:3.6);
+}
 // 튕기고 지나간 것만 말한다. 거듭되면 눈에 보이는 것을 한마디 더 한다.
 const tried={},learn={
  deflect:{shell:['바위에 칼이 튕긴다.','앞은 온통 바위다.','몸을 돌리는 게 느리다.','뒤쪽은 말랑해 보인다.']},
@@ -630,7 +644,7 @@ function battleHud(){
  document.body.classList.toggle('battling',active);
  document.body.classList.toggle('trial',combat.trial||practice);
  if(!active)return;
- text('hearts','♥'.repeat(combat.hp)+'♡'.repeat(5-combat.hp));
+ text('hearts','♥'.repeat(combat.hp)+'♡'.repeat(combat.max-combat.hp));
  text('monster',foe.royal?'루미라의 겨울잠':foe.name);
  $('enemy').max=foe.max;$('enemy').value=foe.hp;
  text('tell',!touching()&&combat.hurt>0?'맞았어요! K로 옆으로 피하기':
@@ -806,6 +820,7 @@ function showStory(){
    ['모닥불 요리 '+field.made.size+' / '+RECIPES.length,recipeNotes()],
    ['나루 옷걸이 '+closet.owned.length+' / '+OUTFITS.length,closet.owned.map(o=>o.name+' · '+o.art+'\n'+o.got)],
    ['길동무',pony.tamed?['어린 서리갈기. 휘파람을 불면 달려온다. 물과 얼음은 무서워한다. 빙하에서는 어미 곁에 머문다.']:[]],
+   ['별씨 '+sown.found.size+' / '+hidden.length,sown.found.size?['넷이 모일 때마다 생명이 한 칸 늘어난다.']:[]],
    ['새 수첩 '+last.pages.length+' / '+PAGES,last.pages.map(q=>'“'+q.text+'”')]]
    .filter(([,list])=>list.length).map(([name,list])=>{
      const box=document.createElement('details'),head=document.createElement('summary');
@@ -818,7 +833,7 @@ function toggle(){
  if(film)return;
  if(note.open){note.close();return}
  controls.pause();
- text('errand','생명 '+combat.hp+' / 5  ·  '+(lettersState.stamped?'눈꽃 도장':lettersState.bread===1?'따뜻한 밤빵':lettersState.bread===2?'밤빵 배달 완료':'물돌마을 빵집에서 소담을 만나 보세요'));
+ text('errand','생명 '+combat.hp+' / '+combat.max+'  ·  '+(lettersState.stamped?'눈꽃 도장':lettersState.bread===1?'따뜻한 밤빵':lettersState.bread===2?'밤빵 배달 완료':'물돌마을 빵집에서 소담을 만나 보세요'));
  $('retreat').hidden=!combat.trial||practice;
  $('practice').hidden=!practice&&(!!combat.foe||ship.aboard);
  if(combat.crowned)text('errand',$('errand').textContent+' · 별빛 훈장');
@@ -1172,6 +1187,7 @@ function simulate(dt){
    advance(p,input,blocks,dt,places.floor(p),false,dashing);
  }
  p.fine=places.whole;
+ if(!up&&!film&&!practice&&!chat.open&&!last.flying){const news=sown.step(p,region(),dt,thaw.floes);if(news)sprouted(news)}
  if(dashing&&!combat.dash)p.vx=p.vz=0;
  if(combat.trial){
    fence(p);
@@ -1302,6 +1318,7 @@ function tick(ms){
    sun.position.copy(sun.target.position).add(sunOffset);
  }
  combat.stopped=held;
+ sprouts.draw(p,region(),clock,film||flight?0:dt,yaw);
  ponyView.update(pony,film||flight?0:dt,clock,floorAt,pony.here&&pony.land===region()&&!route&&!snowy);
  outfit.tint();finish.step(held>0?dt*.06:dt,snowy?()=>1.5:floorAt);
  if(!snowy&&!wild)drawRack(closet,clock);
@@ -1359,5 +1376,5 @@ if(book.inside){
 else if((wander||data.field?.here)&&!ice)crossOver(true,'field');
 
 if(params.has('audit')){
- window.preview={music,fx,field,pony,closet,dress,look(v){yaw=v;pitch=.2},get wild(){return wild},get flight(){return !!flight},get temple(){return temple},visit,last,p,ship,combat,thaw,places,blizzard,hill,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
+ window.preview={sown,music,fx,field,pony,closet,dress,look(v){yaw=v;pitch=.2},get wild(){return wild},get flight(){return !!flight},get temple(){return temple},visit,last,p,ship,combat,thaw,places,blizzard,hill,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
 }
