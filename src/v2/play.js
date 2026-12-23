@@ -120,7 +120,9 @@ const blizzard=gale(iceBlocks,data.sheets,()=>thaw.limit),drawDrift=drift(snow,b
 const hill=layers(iceBlocks,data.hill),drawHill=outcrop(snow,hill);
 // 새 수첩과 마지막 활공.
 const last=farewell(data.last,()=>({...tale(),found:places.found}),n=>{fx.rise(n-1);say(n<gusts.length-1?lastLines.gust:lastLines.top,3.6)});
-combat.shelter=q=>blizzard.lee(q.x,q.z,q.y);
+combat.shelter=q=>blizzard.lee(q.x,q.z,q.y);combat.brace=blizzard.ram;
+// 서리갈기와 맞설 때는 어디로 물러서든 벽이 그쪽을 막아선다.
+const facing=()=>ice&&combat.foe?.id===2?{...p,foe:combat.foe,face:Math.atan2(combat.foe.x-p.x,combat.foe.z-p.z)}:p;
 snow.traverse(o=>o.layers.enable(3));
 const windy=()=>ice&&!practice&&combat.won&&!lettersState.stamped;
 // 도장을 찍은 뒤의 서리갈기. 바람을 등지고 우체통 옆에 앉는다.
@@ -229,9 +231,9 @@ function neighbour(){
 let speaker=null;
 // 팔찌의 힘은 하나다. 수문에서도 호수에서도 바라보는 물을 얼리거나 녹인다.
 function freeze(){
- if(film||chat.open||note.open||ship.aboard||!mill.met||(practice||combat.foe)&&!combat.trial||!combat.hp)return;
+ if(film||chat.open||note.open||ship.aboard||!mill.met||(practice||combat.foe&&!ice)&&!combat.trial||!combat.hp)return;
  if(up){if(nearby(mill,up,p)==='ice')action();return}
- const did=ice?hill.cast(p)??blizzard.cast(p):places.cast(p)??thaw.cast(p);
+ const did=ice?hill.cast(p)??blizzard.cast(facing()):places.cast(p)??thaw.cast(p);
  if(!did)return;
  cast=.5;fx.start(did==='freeze'?'freeze':'leak');
  if(did==='bottom')say(hillLines.bottom,5);
@@ -365,6 +367,7 @@ function choose(key){
    liftTip:'우리 집 앞벽을 봐. 넓은 벽에 부딪힌 눈은 갈 데가 없어서 위로 솟아. 내 모자도 그렇게 날아갔어. 좁은 기둥은 달라. 바람이 옆으로 비켜 가 버리거든.',
    reply:'첫눈이 내가 뿌린 설탕 같다니! 다음 배엔 눈꽃 모양 과자를 실어야겠어.',
    boxTip:'두 폭포 사이에 빨간 우체통이 있어. 빙하의 눈꽃 도장은 거기서만 찍을 수 있대.',
+   maneTip:'글쎄… 한번은 내달리다가 쌓아 둔 눈더미를 들이받았거든. 갈기에서 얼음이 와르르 떨어지고, 한참을 비틀거리더라.',
    tip:'금빛 원이 붉은 테두리에 닿기 직전에 공격하면 돼. 어려우면 옆으로 피한 다음 빈틈을 노려 봐.'
  };
  if(key==='bread')lettersState.bread=1;
@@ -386,6 +389,7 @@ function combatEvent(event,e,artId){
  if(event==='hurt'||event==='victory')save();
  const heavy=event==='counter'||event==='victory'||event==='veil'||(artId==='sword'&&combat.combo===3);
  if(['hit','victory','counter','veil'].includes(event))battle.effect(e,artId,p,heavy);
+ if(event==='crash')battle.effect(e,'spell',p,true);
  if(event==='dash')response?.contact(5,p.x,p.y,p.z);
  if(event==='hurt')response?.contact(3,p.x,p.y+1,p.z);
  if(event==='awaken')response?.contact(0,0,0,0);
@@ -398,9 +402,13 @@ function combatEvent(event,e,artId){
  if(event==='spent')blizzard.clear();
  if(e?.royal&&event==='deflect')mutter(e.shield?'막이 모두 튕겨 낸다.':e.storm?'바람이 모두 날려 버린다.':p.y>2.6?'조금만 더 높으면 닿겠다.':'아래에서는 날개에 튕긴다.');
  if(e?.royal&&event==='hurt'&&e.storm)mutter('바람을 온몸으로 맞았다.');
+ if(e?.id===2&&event==='deflect')mutter(++clangs<4?'갈기가 얼음처럼 단단하다. 칼이 튕긴다.':'저 힘으로 단단한 것에 부딪힌다면…');
+ if(event==='crash')mutter('머리를 박고 휘청인다. 갈기가 깨졌다!');
+ if(event==='regrow')mutter('갈기에 다시 서리가 내려앉는다.');
  if(event==='counter')say('반격 성공!',.72);
- fx.fight(event,heavy);
+ fx.fight({crash:'break',rush:'gust',regrow:'veil'}[event]??event,heavy);
 }
+let clangs=0;
 function mutter(line){remark=line;remarkUntil=clock+1.9}
 function art(id){
  if(!film&&!chat.open&&!note.open&&!ship.aboard)combat.attack(p,id);
@@ -440,8 +448,9 @@ function battleHud(){
      foe.mode==='wind'?(foe.radial?'충격파 · 회피!':'별똥별 · 회피!'):foe.shield?'보랏빛 막에 싸였다':
      foe.air?(combat.blowing?'날개바람':'높이 떠 있다')+'  ·  머리 위 보석 '+'◆'.repeat(foe.feathers):'내려앉았다!');
  }
- if(foe.pattern&&foe.mode==='wind'&&combat.hp&&!foe.storm&&!(foe.royal&&clock<remarkUntil)){
-   const counter=!foe.royal&&foe.timer<.24&&Math.hypot(p.x-foe.x,p.z-foe.z)<=3.7;
+ if(foe.id===2)text('tell',clock<remarkUntil?remark:!foe.armor?'빈틈! 연속 공격':foe.mode==='rush'?'돌진!':'갈기를 세우고 노려본다');
+ if(foe.pattern&&foe.mode==='wind'&&combat.hp&&!foe.storm&&!((foe.royal||foe.armor)&&clock<remarkUntil)){
+   const counter=!foe.royal&&!foe.armor&&foe.timer<.24&&Math.hypot(p.x-foe.x,p.z-foe.z)<=3.7;
    text('tell',counter?'지금 반격!':warning(foe));
  }
  text('strike',touching()?'검':'J 달빛검');
@@ -718,15 +727,29 @@ for(const [id,fn] of Object.entries({quest:centre,journal:toggle,close:toggle,re
   else music.pause();
   $('sound').textContent=music.paused?'음악 켜기':'음악 끄기';
  }}))$(id).onclick=e=>{e.currentTarget.blur();fn()};
+// 느린 기기에서는 칠하는 픽셀을 스스로 줄인다. 오르내리면 출렁이므로 올리지는 않는다.
+const grades=[2200000,1400000,900000,560000],pace=[];
+let grade=0,rest=2;
+function keepPace(seconds){
+ // 장면 전환과 로딩은 원래 튄다. 잠깐 쉬었다가 90프레임의 가운뎃값만 본다.
+ if((rest-=seconds)>0||seconds>.4){pace.length=0;return}
+ if(pace.push(seconds)<90)return;
+ const middle=pace.sort((a,b)=>a-b)[45];pace.length=0;
+ if(middle<1/36||grade===grades.length-1)return;
+ // 이미 그보다 작게 칠하는 화면이라면 정말로 줄어드는 단계까지 내려간다.
+ const drawn=renderer.domElement.width*renderer.domElement.height;
+ while(grade<grades.length-1&&grades[++grade]>drawn*.9);
+ rest=3;resize();
+}
 function resize(){
  const width=innerWidth,height=innerHeight;
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(2200000/(width*height))));
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(grades[grade]/(width*height))));
  renderer.setSize(width,height,false);camera.aspect=width/height;
  camera.fov=camera.aspect<.8?69:58;camera.updateProjectionMatrix();
 }
 resize();window.addEventListener('resize',resize);
 const aim=V(0,0,0),sunOffset=V(...SUN);
-let flying=0,swing=null,back=5,battleZoom=0,duelFocus=0,aurora=0;
+let flying=0,swing=null,back=5,battleZoom=0,duelFocus=0,aurora=0,loom=0;
 function follow(dt){
  const queen=combat.queen;
  const show=combat.patterns&&combat.trial&&combat.hp&&(queen.storm||queen.pattern===7&&queen.impact>0);
@@ -755,7 +778,11 @@ function follow(dt){
    }
    return full;
  }
- const a=pitch+(view?.[3]??(flying*.115-.083*ridge-.13*smooth(73,91,p.z)))+battleZoom*Math.max(0,(combat.trial?.36:.53)-pitch);
+ // 서리갈기가 카메라와 주인공 사이에 끼면 화면을 다 가린다. 그때는 위에서 내려다본다.
+ const beast=ice&&combat.foe?.boss&&!combat.trial?combat.foe:null,bx=beast?beast.x-p.x:0,bz=beast?beast.z-p.z:0;
+ const along=bz*cz-bx*sx,aside=Math.abs(bx*cz+bz*sx);
+ loom+=((beast&&along>.2&&along<full+2&&aside<3?1:0)-loom)*(1-Math.exp(-6*dt));
+ const a0=pitch+(view?.[3]??(flying*.115-.083*ridge-.13*smooth(73,91,p.z)))+battleZoom*Math.max(0,(combat.trial?.36:.53)-pitch),a=a0+loom*Math.max(0,1.18-a0);
  // 바람은 집 북쪽 벽 앞에서 솟는데 카메라는 남쪽에 있다. 주인공이 가려지면 트인 옆으로 돌아간다.
  // 굴 안에서도 같다. 벽이 코앞이면 트인 어귀 쪽으로 돈다.
  if((ice||places.inside(p))&&!film&&!combat.foe&&swing===null&&clear(a)<1.6)
@@ -819,8 +846,8 @@ function hud(){
  if(!$('use').hidden)text('use',(touching()?'':'E　')+(!combat.hp?(combat.trial?'다시 깨우러 가기':'다시 일어서기'):person?
     (person.label?person.label:person.id==='return'?'귀환선 타기':person.id==='mane'?'갈기 쓰다듬기':person.id==='mailbox'||person.id==='reply'?'우체통 열기':names[person.id]+' · 대화'):tasks[use]));
  $('leap').hidden=up||!combat.hp;
- const spot=mill.met&&!up&&(!combat.foe||combat.trial)&&combat.hp&&(ice?hill.aim(p)??blizzard.aim(p):places.aim(p)??thaw.aim(p));
- $('frost').hidden=!spot&&!(combat.trial&&combat.hp);$('frost').disabled=!spot;
+ const spot=mill.met&&!up&&(!combat.foe||ice)&&combat.hp&&(ice?hill.aim(p)??blizzard.aim(facing()):places.aim(p)??thaw.aim(p));
+ $('frost').hidden=!spot&&!(ice&&combat.foe&&combat.hp);$('frost').disabled=!spot;
  text('frost',(touching()?'':'Q　')+(spot?.melt?'녹이기':spot?.cool?'식히기':'얼리기'));
  text('leap',p.gliding?'활공 중':p.kit?'점프↗':'점프');
  const ridge=p.kit&&p.z>44&&p.z<56&&Math.abs(p.x)<6;
@@ -870,7 +897,7 @@ function simulate(dt){
    p.z=clamp(p.z,-16.45,-5.74);
  }else if(ice){
    p.lift=0;
-   if(combat.foe&&!combat.trial)blizzard.clear();else blizzard.blow(p,dt);
+   blizzard.blow(p,dt);
    if(aloft(combat,p))input.glide=true;
    advance(p,input,iceBlocks,dt,1.5,true,dashing);
    const era=chat.open?null:hill.read(p);
@@ -910,6 +937,7 @@ function simulate(dt){
 function tick(ms){
  if(journeyPass?.busy)return;
  if(note.open||document.hidden){previous=0;requestAnimationFrame(tick);return}
+ if(previous)keepPace((ms-previous)/1000);
  const dt=previous?Math.min((ms-previous)/1000,.075):1/60;
  previous=ms;clock+=dt;
  if(cue&&!film&&!chat.open&&ice&&(cue.wait-=dt)<=0){const {id}=cue;cue=null;play(id)}

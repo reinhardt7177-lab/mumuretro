@@ -89,9 +89,9 @@ button:disabled{opacity:.42;cursor:default}
 }
 @media(max-width:320px){#frost{right:12px;bottom:116px}}
 body.filming :is(#hud,#hint,#stick,#leap,#controls,#use,#frost){display:none}
-body.sailing #frost,body.battling:not(.trial) #frost{display:none}
+body.sailing #frost{display:none}
 #frost:disabled{opacity:.55}
-@media(max-height:480px){body.trial #frost{right:max(16px,env(safe-area-inset-right));bottom:max(112px,calc(env(safe-area-inset-bottom) + 90px));min-height:44px}}
+@media(max-height:480px){body:is(.trial,.battling) #frost{right:max(16px,env(safe-area-inset-right));bottom:max(112px,calc(env(safe-area-inset-bottom) + 90px));min-height:44px}}
 #film{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#13262c52,transparent 14%,transparent 76%,#0a232baf)}
 #speech{position:absolute;bottom:max(6.6%,var(--bottom));left:50%;transform:translateX(-50%);color:var(--paper);background:linear-gradient(100deg,#0a242bf2,#123e41f5 55%,#0a272fef);padding:13px 29px 14px;width:max-content;max-width:90%;font:bold clamp(16px,1.54vw,22px)/1.5 Batang,serif;text-align:center;box-shadow:0 5px 22px #1028314d,0 0 0 1px #ffda996b;border-radius:4px 16px}
 #speaker{display:block;font:bold 15px "Malgun Gothic",sans-serif;color:#ffda86;letter-spacing:.07em;margin:-1px auto 5px}

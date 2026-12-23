@@ -40,11 +40,13 @@ export function gale(blocks,saved,limit=()=>3){
    const at=[2.2,3,1.6,...g.steady?[1]:[]].map(r=>[p.x+Math.sin(p.face)*r,p.z+Math.cos(p.face)*r]);
    for(const [x,z] of at){
      const w=walls.find(w=>across(w,x,.1)&&Math.abs(z-w.z)<.8);
-     if(w)return {melt:w};
+     // 달려드는 상대 앞에서는 세운 벽을 실수로 녹이지 않는다.
+     if(w)return p.foe?undefined:{melt:w};
    }
    const apart=(b,x,z,gap)=>Math.abs(x-b.x)>(b.w+W)/2+gap||Math.abs(z-b.z)>(b.d+D)/2+gap;
    for(const [x,z] of at){
-     if(Math.abs(x)>20||z<-22.4||z>3.2||g.steady&&Math.hypot(x-g.steady.x,z-g.steady.z)<2.6)continue;
+     if(Math.abs(x)>20||z<-22.4||z>3.2||g.steady&&Math.hypot(x-g.steady.x,z-g.steady.z)<2.6||
+       p.foe&&Math.hypot(x-p.foe.x,z-p.foe.z)<1.9)continue;
      if(apart({x:p.x,z:p.z,w:.68,d:.68},x,z,.05)&&blocks.every(b=>apart(b,x,z,.1)))return {x,z};
    }
  }
@@ -52,6 +54,8 @@ export function gale(blocks,saved,limit=()=>3){
    get level(){return g.power*(g.steady?1:gust(g.time))},
    get count(){return found.filter(Boolean).length},
    clear(){while(walls.length)melt(walls[0])},
+   // 무언가 들이받으면 벽도 부서진다.
+   ram(x,z){const w=walls.find(w=>Math.abs(x-w.x)<W/2+.7&&Math.abs(z-w.z)<D/2+.85);if(w)melt(w);return !!w},
    cast(p){
      const spot=aim(p);
      if(!spot)return;

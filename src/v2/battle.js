@@ -2,10 +2,24 @@ import * as T from 'three';
 import {lumira} from './lumira.js';
 import {starArts} from './starlight.js';
 import {joint} from './model.js';
-import {V} from './paint.js';
+import {V,palette} from './paint.js';
 import {smooth} from './ground.js';
 import {HIGH} from './duel.js';
 
+// 갈기에 앉은 얼음 갑옷. 들이받으면 벗겨지고 머리 위로 별이 돈다.
+function frostShell(model){
+ const g=new T.Group(),{put,finishLandmark}=palette(g);
+ for(let row=0;row<3;row++)for(let i=0;i<11;i++){
+   const a=(i-5)*.29,r=.62+row*.13,h=.62-row*.09;
+   put('taper',row%2?0x9fe6fb:0xdcfbff,Math.sin(a)*r,.72+Math.cos(a)*r*.86,.24-row*.3,.2,h,.2,-.5-row*.32,0,-a);
+ }
+ for(const s of [-1,1])put('taper',0xc4f4ff,s*.34,.98,.6,.16,.42,.13,1.1,0,s*.5);
+ finishLandmark();
+ g.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.emissive=new T.Color(0x1c5f86);o.material.emissiveIntensity=.55}});
+ const stars=new T.Group(),gem=new T.OctahedronGeometry(.1),gold=new T.MeshBasicMaterial({color:0xffd766});
+ for(let i=0;i<4;i++){const m=new T.Mesh(gem,gold),a=i*Math.PI/2;m.position.set(Math.cos(a)*.62,0,Math.sin(a)*.62);stars.add(m)}
+ stars.position.y=1.92;model.add(g,stars);return {ice:g,stars};
+}
 function spirit(parent,boss,id){
  const unit=new T.Group();parent.add(unit);
  unit.name=boss?'서리갈기':'방울이';
@@ -59,11 +73,12 @@ function spirit(parent,boss,id){
    ball(gold,0,.247,.631,.247,.231,.193);
  }
  const model=j.finish(),mat=model.children[0].material.clone();
+ const shell=boss?frostShell(model):null;
  model.children[0].material=mat;
  const footprint=new T.Mesh(new T.CircleGeometry(.601,24).rotateX(-Math.PI/2),new T.MeshBasicMaterial({
    color:0x192344,transparent:true,opacity:.26,depthWrite:false}));
  unit.add(footprint);
- return {unit,model,mat,footprint};
+ return {unit,model,mat,footprint,shell};
 }
 function ring(scene,color,opacity,inner=0,arc=Math.PI*2){
  const m=new T.Mesh(new T.RingGeometry(inner,1,72,1,0,arc).rotateX(-Math.PI/2),
@@ -97,7 +112,7 @@ export function battleView(scene,a,art){
      const floor=ice?()=>1.5:ground;
      const pose=active&&a.hp?a.patterns?.sample(a.foe):null;
      for(const e of a.foes){
-       const {unit,model,mat,footprint}=cast[e.id];
+       const {unit,model,mat,footprint,shell}=cast[e.id];
        unit.visible=e.boss===ice&&(!e.dead||e.timer>0||!!e.calm);
        if(!unit.visible)continue;
        const wind=e.mode==='wind'?1-e.timer/e.delay:0;
@@ -113,6 +128,14 @@ export function battleView(scene,a,art){
        if(e.pattern!==3)model.position.y+=drive;
        model.rotation.x=wind*.21-.36*recoil;
        model.rotation.z=.12*recoil+(1-wind)*Math.sin(t*(e.mode==='chase'?6.8:2.6))*(e.boss?.041:.102);
+       if(shell){
+         const dizzy=!e.armor&&e.mode==='rest';
+         shell.ice.visible=e.armor&&!e.calm&&!e.dead;shell.stars.visible=dizzy;shell.stars.rotation.y=t*4;
+         if(dizzy){model.rotation.z+=.17*Math.sin(t*5);model.rotation.x+=.16}
+         if(e.mode==='rush')model.rotation.x+=.42;
+         // 돌진하기 전에 발을 구르며 떤다.
+         if(e.mode==='wind'&&e.lane)model.position.x=.05*Math.sin(t*46)*wind;else model.position.x=0;
+       }
        model.scale.set((1+squat)*scale,(1-squat)*scale,scale);
        mat.emissive.setRGB(2.7*e.hurt+wind*.55,e.hurt*1.5,e.hurt);
        footprint.scale.setScalar(scale);

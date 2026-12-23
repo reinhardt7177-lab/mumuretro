@@ -137,7 +137,11 @@ export function chimes(){
  function prepare(){
    if(!window.AudioContext||muted)return;
    if(!ctx){
-     ctx=new AudioContext();mix=ctx.createGain();mix.connect(ctx.destination);
+     ctx=new AudioContext();mix=ctx.createGain();
+     // 싸움 소리가 한꺼번에 겹치면 한계를 넘어 찢어진다. 그때만 눌러 준다.
+     const press=ctx.createDynamicsCompressor(),trim=ctx.createGain();
+     press.threshold.value=-14;press.knee.value=8;press.ratio.value=16;press.attack.value=.002;press.release.value=.18;
+     trim.gain.value=.55;mix.connect(press).connect(trim).connect(ctx.destination);
      // Soft band-limited water in the channel. Route all effects through the
      // same gain so the notebook's mute button silences even a ringing bell.
      const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);

@@ -2,8 +2,9 @@ import * as T from 'three';
 import {V,noise,palette} from './paint.js';
 import {ground,smooth} from './ground.js';
 import {lumira} from './lumira.js';
+import {heights} from './heights.js';
 import {bundle,starfield} from './outcrop.js';
-import {buildKid} from '../sphere/Character.js';
+import {newcomer} from './residents.js';
 import {spots,perch,gusts,path} from './last.js';
 
 const GOLD=0xffc45b,PAPER=0xfff4d2,INK=0x4c5a66,MOTES=130,LAMPS=72;
@@ -49,7 +50,7 @@ export function lantern(town,snow,avatar,last,camera){
  const quiet=matchMedia('(prefers-reduced-motion: reduce)'),sheets=spots.map(s=>sheet(s.ice?snow:town,s));
  const air=new T.Group();town.add(air);
  const stars=starfield(air);stars.position.z=60;
- const drawLamps=lamps(air);
+ const drawLamps=lamps(air),drawSky=heights(air);
  // 바람기둥은 뜬 금빛 가루로만 보인다. 땅에서 꼭대기까지 감아 오른다.
  const motes=new T.InstancedMesh(new T.OctahedronGeometry(.5),new T.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.86,depthWrite:false}),MOTES),dummy=new T.Object3D(),rng=noise(77);
  const mote=Array.from({length:MOTES},()=>({a:rng()*6.283,r:.7+2*Math.sqrt(rng()),u:rng(),v:.8+rng()*.6}));
@@ -72,15 +73,10 @@ export function lantern(town,snow,avatar,last,camera){
  // 다음 여행자. 같은 나루에 내려 새 수첩을 펴 든다.
  let next=null;
  function traveller(){
-   next=buildKid({jacket:0x3f7f8f,hair:0x7a3f24,hasCap:false,scarf:0xffc93f,pants:0x5a4a5c,skin:0xdda876});
-   next.scale.setScalar(1.08);next.position.set(0,1.76,94);
-   const book=new T.Group(),{put,finishLandmark}=palette(book);
-   for(const k of [-1,1]){put('box',0xa8452c,k*.13,-.012,0,.27,.02,.36,0,0,k*.2);put('box',PAPER,k*.13,.01,0,.25,.02,.33,0,0,k*.2)}
-   finishLandmark();book.position.set(0,1.1,.42);book.rotation.x=.62;next.add(book);
-   const box=bundle();box.position.set(.95,.26,.1);box.rotation.y=.5;box.scale.setScalar(.95);next.add(box);
-   air.add(next);return book;
+   next=newcomer(air);next.body.position.set(0,1.76,94);
+   const box=bundle();box.position.set(.95,.26,.1);box.rotation.y=.5;box.scale.setScalar(.95);next.body.add(box);
  }
- let book=null,shown=0;
+ let shown=0;
  return {update(t,dt,film,ice,p,hush){
    const blanks=last.blanks(ice);
    for(const {s,spot,g,glow} of sheets){
@@ -95,6 +91,7 @@ export function lantern(town,snow,avatar,last,camera){
    if(ice)return;
    const night=last.flying||send>=0&&send<14;
    drawLamps(t,dt,night?send>=0?4:last.step+1:0);
+   drawSky(t,dt,night||id==='bind'&&film.t>4.4,send>=0?4:last.step,send>=0?film.from:p,camera.position);
    const g=last.gust();
    motes.visible=ring.visible=last.flying&&!film;
    if(motes.visible){
@@ -133,13 +130,11 @@ export function lantern(town,snow,avatar,last,camera){
      }
      dust.instanceMatrix.needsUpdate=true;
    }
-   if(send>=14&&!next)book=traveller();
+   if(send>=14&&!next)traveller();
    if(next){
-     next.visible=send>=14;
-     const read=smooth(18,19.2,send),{armL,armR,scarfTail}=next.userData;
-     next.rotation.y=Math.PI*(1-read);book.visible=read>.3;
-     for(const [arm,k] of [[armL,1],[armR,-1]]){arm.rotation.x=-1.05*read;arm.rotation.z=k*.16*read}
-     if(scarfTail)scarfTail[1].rotation.z=.1*Math.sin(t*3);
+     next.body.visible=send>=14;
+     const read=smooth(18,19.2,send);
+     next.body.rotation.y=Math.PI*(1-read);next.update(t,read);
    }
  }};
 }
