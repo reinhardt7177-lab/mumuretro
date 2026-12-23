@@ -20,9 +20,11 @@ const shapes={
   bud:new T.IcosahedronGeometry(.5),rock:new T.DodecahedronGeometry(.5),crown:new T.IcosahedronGeometry(.5,1),
   peak:new T.CylinderGeometry(.18,.55,1,7)
 };
+// 만든 뒤에 아무도 색을 안 바꾸는 재료. 같은 것끼리 한 벌로 나눠 쓴다(tidy.js). 복제본은 여기 없다.
+export const plain=new WeakSet();
 export function palette(parent){
  const sets=new Map(),dummy=new T.Object3D(),up=V(0,1,0);
- const mat=new T.MeshLambertMaterial();
+ const mat=new T.MeshLambertMaterial();plain.add(mat);
  function put(key,c,x,y,z,w,h,d,rx=0,ry=0,rz=0){
    if(!sets.has(key))sets.set(key,[]);
    const group=sets.get(key);
@@ -35,7 +37,12 @@ export function palette(parent){
    const delta=q.clone().sub(p),len=delta.length(),mid=p.clone().lerp(q,.5);
    put(key,c,mid.x,mid.y,mid.z,w,len,d,new T.Quaternion().setFromUnitVectors(up,delta.normalize()));
  }
- function finish(shadow=true){
+ // apart: 뒤에 낱개 행렬을 쓰는 재료(첫서리, 빙하 바위)를 입히는 묶음은 합치지 않는다.
+ function finish(shadow=true,apart=false){
+   let faces=0;
+   for(const [key,items] of sets)faces+=items.length*(shapes[key].index??shapes[key].attributes.position).count/3;
+   // 면 삼백 개짜리 울타리 하나를 모양마다 나눠 열두 번 그리고 있었다. 작은 묶음은 한 번에 그린다.
+   if(!apart&&sets.size>1&&faces<4000)return bake(shadow,true);
    for(const [key,items] of sets){
      const m=new T.InstancedMesh(shapes[key],mat,items.length);
      items.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)});
@@ -45,13 +52,24 @@ export function palette(parent){
  }
  // Small, fixed landmarks use one draw per building. Keep the usual
  // instancing for dense vegetation and anything with moving parts.
- function finishLandmark(){
-   const pieces=[];
+ const finishLandmark=()=>bake();
+ function bake(shadow=true,grain=false){
+   const pieces=[],q=new T.Quaternion(),at=V(),span=V();
    for(const [key,items] of sets){
      const base=shapes[key];
      for(const [matrix,color] of items){
        const part=base.index?base.toNonIndexed():base.clone();
        part.deleteAttribute('uv');
+       if(grain){
+         // 나뭇결의 방향. finish.js가 낱개 묶음에서 셰이더로 구하는 값과 같다.
+         matrix.decompose(at,q,span);
+         const p=part.attributes.position,plank=new Float32Array(p.count*3),{x:w,y:h,z:d}=span,big=Math.max(w,h,d)>=.35?1:0;
+         for(let i=0;i<p.count;i++){
+           const a=w*p.getX(i),b=h*p.getY(i),c=d*p.getZ(i);
+           plank.set([at.x+(w>Math.max(h,d)?a:h>d?b:c),at.y+(w>Math.max(h,d)?b+c:h>d?a+c:a+b),big],3*i);
+         }
+         part.setAttribute('plank',new T.BufferAttribute(plank,3));
+       }
        part.applyMatrix4(matrix);
        const colors=new Float32Array(part.attributes.position.count*3);
        for(let i=0;i<colors.length;i+=3)color.toArray(colors,i);
@@ -61,7 +79,7 @@ export function palette(parent){
    }
    mat.vertexColors=true;
    const mesh=new T.Mesh(mergeGeometries(pieces),mat);
-   mesh.castShadow=mesh.receiveShadow=true;
+   mesh.castShadow=shadow;mesh.receiveShadow=true;
    parent.add(mesh);
    sets.clear();
  }
@@ -78,7 +96,7 @@ export function pennant(parent,x,y,z,w=2.5,color=0xffa213){
  geo.translate(w/2,-w*.16,0);
  const p=geo.attributes.position;
  for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)*(1-p.getX(i)/w*.82));
- const mat=new T.MeshLambertMaterial({color,side:T.DoubleSide,emissive:0x5c2103});
+ const mat=new T.MeshLambertMaterial({color,side:T.DoubleSide,emissive:0x5c2103});plain.add(mat);
  const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);
  return t=>{
    for(let i=0;i<p.count;i++){

@@ -128,13 +128,13 @@ export function landmarks(scene,blocks,art){
  };
  }
  // Small white swifts circling over the water, hinged wings.
- const birds=[];
+ const birds=[],feather=new T.MeshBasicMaterial({color:0xfff8df,side:T.DoubleSide});
  for(let i=0;i<9;i++){
    const bird=new T.Group();
    for(const sign of [-1,1]){
     const g=new T.BufferGeometry().setFromPoints([V(0,0,.22),V(.69*sign,.03,-.22),V(.15*sign,.05,-.08),V(0,0,-.32)]);
     g.setIndex([0,1,2,0,2,3]);
-    bird.add(new T.Mesh(g,new T.MeshBasicMaterial({color:0xfff8df,side:T.DoubleSide})));
+    bird.add(new T.Mesh(g,feather));
    }
    scene.add(bird);birds.push(bird);
  }
