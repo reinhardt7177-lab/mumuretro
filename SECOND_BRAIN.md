@@ -1,5 +1,7 @@
 # 무무 행성 — 현재 작업 상태
 
+**2026-12-24 · 음악·새 적·별씨·매끄러움.** 음악은 `score.js`, 새 적은 `duel.js`의 `kinds`와 `beasts.js`, 숨은 별씨는 `seeds.js`·`seedsView.js`, 셰이더 재설정을 막는 것은 `tidy.js`. 물 반사와 본 화면은 색 형식과 등불 수가 같아야 한다. [측정과 검증 기록](reports/2026-12-23/LIVING_WORLD.md)
+
 **2026-12-23 · 옷·필살기·탈것.** 옷 한 벌이 모습·칼빛·필살기를 함께 바꾼다(`wardrobe.js` 규칙, `costume.js` 모습, `finisher.js` 연출, 세기는 `duel.js`의 `SWING[4..7]`). 어린 서리갈기는 `steed.js`·`steedView.js`. 저장에는 `outfit`·`steed`·`hung`만 더했다. 첫 칼질 멈칫은 소리 장치 때문이었고 로딩 중에 연다. [변경과 한계](reports/2026-12-23/OUTFITS.md)
 
 **2026-12-23 · 버전 2로 다시 짓기.** 별들판과 사당 여섯이 2.0 화면 안에서 열린다(`field.js`·`fieldscape.js`·`temple.js`·`templeLight.js`). 배 위에서 시작하고, 칼질은 `duel.js`의 `SWING` 표 하나로 움직이는 3단이다. `crossing.js`는 더 쓰지 않는다. [변경과 한계](reports/2026-12-23/REBUILD.md)
