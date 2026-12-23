@@ -47,6 +47,12 @@ for(const r of [r1,r2,r3,r4])assert(r.t<40);
 { // 팔찌를 빌리기 전에는 물렁이가 나오지 않는다. 풀 수 없는 적을 세워 두지 않는다.
  const r=fight('water',mash,{cold:false,seconds:4});assert.equal(r.a.foe,null);assert.equal(r.hp,5);
 }
+{ // 돌등이는 굼뜨게 돌아본다. 돌아 들어갈 틈이 규칙이다.
+ const a=duel(),e=a.foes.find(f=>f.kind==='shell');a.foes.forEach(f=>{if(f!==e)f.dead=true});
+ const p={x:e.homeX,z:e.homeZ+5,y:.5,face:0,grounded:true},go=t=>{for(let i=0;i<t*60;i++){a.guard=1;a.update(p,'field',DT,()=>.5,()=>false)}};
+ go(3);p.x=2*e.x-p.x;p.z=2*e.z-p.z;const was=e.face;go(.5);
+ const turned=Math.abs(Math.atan2(Math.sin(e.face-was),Math.cos(e.face-was)));assert(turned<1,'돌등이가 바로 돌아본다 '+turned.toFixed(2));
+}
 { // 물이 아닌 것은 얼지 않는다. 언 것은 다시 녹는다.
  const a=duel();a.cold=true;const e=a.foes.find(f=>f.kind==='shell');a.foes.forEach(f=>{if(f!==e)f.dead=true});
  const p={x:e.homeX,z:e.homeZ+3,y:.5,face:0,grounded:true};a.update(p,'field',DT,()=>.5,()=>false);assert(a.foe);assert.equal(a.chill(p),false);

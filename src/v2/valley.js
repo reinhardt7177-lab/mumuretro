@@ -177,6 +177,8 @@ export function lake(scene,renderer,camera,art,twilight={value:0}){
  // The water reflects the stilt houses and boat, not the whole landscape.
  // Reproject the last small texture between updates to keep the shore stable.
  const map=new T.WebGLRenderTarget(428,256,{depthBuffer:true});
+ // 화면과 같은 색 형식으로 그린다. 다르면 마을의 모든 재료가 반사 때마다 셰이더 설정을 다시 만든다.
+ map.isXRRenderTarget=true;map.texture.colorSpace=T.SRGBColorSpace;
  const mirror=new T.PerspectiveCamera(),dir=V(0,0,0),vp=new T.Matrix4();
  mirror.layers.set(3);mirror.up.set(0,-1,0);
  let stamp=-1;
@@ -220,6 +222,7 @@ export function lake(scene,renderer,camera,art,twilight={value:0}){
      color=mix(color,vec3(.32,.65,.85),.54*pow(edge,4.));
      if(clip.w>0.&&all(lessThan(abs(uv-.5),vec2(.499)))){
        vec4 m=texture2D(reflection,uv);
+       m.rgb=mix(m.rgb/12.92,pow((m.rgb+.055)/1.055,vec3(2.4)),step(.04045,m.rgb));
        color=mix(color,m.rgb*vec3(.76,.9,.94)+vec3(0.,.045,.054),(.39+.39*edge)*m.a);
      }
      #ifdef HAS_SWELL

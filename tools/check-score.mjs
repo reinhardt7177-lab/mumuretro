@@ -34,7 +34,7 @@ assert.equal(moodOf({trial:true,foe:{boss:true}}),'moth');assert.equal(moodOf({t
 { // 마을 경계를 오가도 안 바뀌고, 싸움은 한 프레임에 바뀐다. 이기면 밝게 닫는다.
  const c=conductor(),dt=1/60,run=(m,t)=>{let got=null;for(let s=0;s<t;s+=dt)got=c.step(m,dt)??got;return got};
  run('coast',2);assert.equal(c.mood,'coast');
- for(let i=0;i<20;i++){run('village',.3);run('coast',.3)}assert.equal(c.mood,'coast','경계에서 곡이 널뛴다');
+ for(let i=0;i<20;i++){assert.equal(run('village',.3),null,'경계에서 곡이 널뛴다');run('coast',.3)}assert.equal(c.mood,'coast');
  assert.equal(c.step('fight',dt)?.mood,'fight','싸움 곡이 늦다');assert.equal(run('coast',.5),null,'적이 잠깐 물러났는데 끊겼다');
  assert.equal(run('coast',2)?.won,true);assert.equal(c.mood,'coast');
 }

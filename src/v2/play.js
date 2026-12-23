@@ -17,6 +17,7 @@ import {steedView} from './steedView.js';
 import {wardrobe,OUTFITS} from './wardrobe.js';
 import {score,moodOf} from './score.js';
 import {seeds,spots as hidden} from './seeds.js';
+import {tidy,dimReflection} from './tidy.js';
 import {seedsView} from './seedsView.js';
 import {costume,rack} from './costume.js';
 import {finisher} from './finisher.js';
@@ -327,7 +328,7 @@ async function crossOver(out,at){
    if(out&&!fieldView){
      const [{buildField,fieldModels}]=await Promise.all([import('./fieldscape.js'),new Promise(done=>setTimeout(done,420))]);
      const models=await fieldModels();
-     fieldView=buildField(scene,field,landscapeArt,models);
+     fieldView=buildField(scene,field,landscapeArt,models);tidy(scene);
      fieldView.update(clock,0,p);
      // 셰이더를 미리 준비해 안개가 걷히는 순간 멈칫하지 않게 한다.
      town.visible=false;await renderer.compileAsync(scene,camera);
@@ -970,11 +971,11 @@ for(const [id,fn] of Object.entries({quest:centre,journal:toggle,close:toggle,re
 const grades=[2200000,1400000,900000,560000],pace=[];
 let grade=0,rest=2;
 function keepPace(seconds){
- // 장면 전환과 로딩은 원래 튄다. 잠깐 쉬었다가 90프레임의 가운뎃값만 본다.
+ // 장면 전환과 로딩은 원래 튄다. 잠깐 쉬었다가 90프레임을 보고, 셋 중 하나가 60분의 1초를 놓치면 줄인다.
  if((rest-=seconds)>0||seconds>.4){pace.length=0;return}
  if(pace.push(seconds)<90)return;
- const middle=pace.sort((a,b)=>a-b)[45];pace.length=0;
- if(middle<1/36||grade===grades.length-1)return;
+ const late=pace.sort((a,b)=>a-b)[60];pace.length=0;
+ if(late<1/45||grade===grades.length-1)return;
  // 이미 그보다 작게 칠하는 화면이라면 정말로 줄어드는 단계까지 내려간다.
  const drawn=renderer.domElement.width*renderer.domElement.height;
  while(grade<grades.length-1&&grades[++grade]>drawn*.9);
@@ -982,7 +983,7 @@ function keepPace(seconds){
 }
 function resize(){
  const width=innerWidth,height=innerHeight;
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(grades[grade]/(width*height))));
+ renderer.debug.checkShaderErrors=params.has("audit");renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(grades[grade]/(width*height))));
  renderer.setSize(width,height,false);camera.aspect=width/height;
  camera.fov=camera.aspect<.8?69:58;camera.updateProjectionMatrix();
 }
@@ -1103,7 +1104,8 @@ function hud(){
  text('hint',told?notice:!$('use').hidden?'':clock<until?notice:p.swim&&!mill.met?'물가나 선착장 쪽으로 헤엄쳐 보세요':ridge&&p.grounded?'앞으로 달리며 점프를 길게 눌러 활공하세요':p.gliding&&!last.flying?'방향 조작으로 착지점을 골라요':wild?field.note(p):'');
  const marker=tracked(),gate=nearGate();
  // 열 수 있는 문이 가까워지면 사당을 미리 짓는다. 실패해도 들어갈 때 다시 짓는다.
- const ahead=!wild&&!combat.foe&&gates.find(g=>!!g.ice===ice&&canVisit(g.id,book.cleared)&&Math.hypot(p.x-g.x,p.z-g.z)<13);
+ // 방 하나를 짓는 데 0.3~1.3초가 멎는다. 달려 지나칠 때 짓지 않고, 발을 멈췄을 때만 미리 짓는다.
+ const ahead=!wild&&!combat.foe&&Math.hypot(p.vx,p.vz)<1&&gates.find(g=>!!g.ice===ice&&canVisit(g.id,book.cleared)&&Math.hypot(p.x-g.x,p.z-g.z)<13);
  if(ahead&&ahead!==building){building=ahead;loadTemple().then(t=>t.prepare(ahead.id)).catch(()=>building=null)}
  if(gate&&!gate.ice&&!fieldView&&(gate===dock||gate===featherTrail))packed??=import('./fieldscape.js').then(m=>m.fieldModels()).catch(()=>packed=null);
  if(!wild&&marker&&marker.ice===ice)text('goal',marker.name);
@@ -1356,7 +1358,9 @@ if(!book.inside&&!film)rouse();
 function rehearse(){
  const kept=[];
  for(const root of scene.children){
-   if([town,snow,port,sky].includes(root))continue;
+   if([snow,sky].includes(root))continue;
+   // 풍경은 보이는 것만, 화면 밖까지 한 번 그린다. 처음 간 곳에서 멎지 않는다.
+   if([town,port].includes(root)){root.traverse(o=>{if(o.isMesh&&o.frustumCulled){kept.push([o,o.visible,true,1]);o.frustumCulled=false}});continue}
    root.traverse(o=>{
      const range=o.geometry?.drawRange;
      kept.push([o,o.visible,o.frustumCulled,range?.count]);
@@ -1366,7 +1370,7 @@ function rehearse(){
  renderer.render(scene,camera);
  for(const [o,visible,culled,count] of kept){o.visible=visible;o.frustumCulled=culled;if(count===0)o.geometry.drawRange.count=0}
 }
-soundLabels();tick(0);rehearse();fx.open();$('load').hidden=true;
+tidy(scene);dimReflection(port);dimReflection(snow);soundLabels();tick(0);rehearse();fx.open();$('load').hidden=true;
 if(book.inside){
  // 사당에서 창을 닫았다 열면, 나왔을 때 들어갔던 문 앞에 서 있어야 한다.
  const g=gates.find(g=>g.id===book.door);

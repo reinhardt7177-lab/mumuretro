@@ -56,6 +56,16 @@ console.log('Checking', base.href, out);
     assert.match(await p.title(), /무무 행성 2\.0/);
     assert.equal(await p.innerText('#place'),'별돛나루');
     await snap('harbour');
+    // 한 재료를 반사와 본 화면에서 다른 방식으로 그리면 three가 프레임마다 셰이더 설정을 다시 짠다.
+    // 한 프레임에 백 번 넘게 짜면서 달리는 길의 절반이 늦은 프레임이었다.
+    const rebuilt=await p.evaluate(async()=>{
+      const {Material}=await import('three'),was=Material.prototype.customProgramCacheKey;let n=0,frames=0;
+      Material.prototype.customProgramCacheKey=function(){n++;return was.call(this)};
+      await new Promise(done=>{const step=()=>++frames<120?requestAnimationFrame(step):done();step()});
+      Material.prototype.customProgramCacheKey=was;return n/frames;
+    });
+    assert(rebuilt<12,'셰이더 설정을 프레임마다 다시 짠다 '+rebuilt.toFixed(1));
+    console.log('PASS 프레임당 셰이더 재설정 '+rebuilt.toFixed(1)+'번');
     const first = await p.innerText('#metres');
     await p.keyboard.down('w');
     await p.waitForFunction(before=>document.querySelector('#metres').textContent!==before,first);

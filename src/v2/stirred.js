@@ -294,7 +294,7 @@ function drawFire(g,st,open){
  const f=palette(g);for(const e of [-1,1])f.put('box',0x8f8076,32.9,h+.55,60+e*.58,.36,1.3,.18);f.put('box',GOLD,32.9,h+1.2,60,.4,.12,1.36);
  f.put('pole',0x7c4b32,gate.x,h+.35,gate.z+.45,.12,.8,.12);f.put('box',GOLD,gate.x,h+.76,gate.z+.45,.5,.1,.14);f.finishLandmark();
  const smoke=plume(g,34.1,h+.3,60,20,0x8f8285,.5),lid=chest(g,sites.fire.box.x+.02,y,60,-Math.PI/2,ink.fire);
- const light=new T.PointLight(0xff6a20,0,11,1.7);light.position.set(29.4,y+1.4,60);g.add(light);
+ const light=new T.PointLight(0xff6a20,0,11,1.7);light.position.set(29.4,y+1.4,60);light.layers.enable(3);g.add(light);
  let fall=st.forge.open?1:0;
  return (t,dt)=>{
    fall+=((st.forge.open?1:0)-fall)*(1-Math.exp(-dt*4));
