@@ -18,6 +18,7 @@ import {wardrobe,OUTFITS} from './wardrobe.js';
 import {score,moodOf} from './score.js';
 import {seeds,spots as hidden} from './seeds.js';
 import {tidy,dimReflection} from './tidy.js';
+import {pacer,thin} from './pace.js';
 import {seedsView} from './seedsView.js';
 import {costume,rack} from './costume.js';
 import {finisher} from './finisher.js';
@@ -328,7 +329,7 @@ async function crossOver(out,at){
    if(out&&!fieldView){
      const [{buildField,fieldModels}]=await Promise.all([import('./fieldscape.js'),new Promise(done=>setTimeout(done,420))]);
      const models=await fieldModels();
-     fieldView=buildField(scene,field,landscapeArt,models);tidy(scene);
+     fieldView=buildField(scene,field,landscapeArt,models);tidy(scene);specks.add(fieldView.root);
      fieldView.update(clock,0,p);
      // 셰이더를 미리 준비해 안개가 걷히는 순간 멈칫하지 않게 한다.
      town.visible=false;await renderer.compileAsync(scene,camera);
@@ -968,21 +969,17 @@ for(const [id,fn] of Object.entries({quest:centre,journal:toggle,close:toggle,re
 
  sound:()=>{music.on=!music.on;try{localStorage.setItem(MUSIC_KEY,music.on?'on':'off')}catch{}soundLabels()}}))$(id).onclick=e=>{e.currentTarget.blur();fn()};
 // 느린 기기에서는 칠하는 픽셀을 스스로 줄인다. 오르내리면 출렁이므로 올리지는 않는다.
-const grades=[2200000,1400000,900000,560000],pace=[];
-let grade=0,rest=2;
+const grades=[2200000,1400000,900000,560000],pace=pacer(),specks=thin();
+let grade=0,tall=innerHeight,beat=false;
 function keepPace(seconds){
- // 장면 전환과 로딩은 원래 튄다. 잠깐 쉬었다가 90프레임을 보고, 셋 중 하나가 60분의 1초를 놓치면 줄인다.
- if((rest-=seconds)>0||seconds>.4){pace.length=0;return}
- if(pace.push(seconds)<90)return;
- const late=pace.sort((a,b)=>a-b)[60];pace.length=0;
- if(late<1/45||grade===grades.length-1)return;
+ if(pace.feed(seconds)!=='blur'||grade===grades.length-1)return;
  // 이미 그보다 작게 칠하는 화면이라면 정말로 줄어드는 단계까지 내려간다.
  const drawn=renderer.domElement.width*renderer.domElement.height;
  while(grade<grades.length-1&&grades[++grade]>drawn*.9);
- rest=3;resize();
+ resize();
 }
 function resize(){
- const width=innerWidth,height=innerHeight;
+ const width=innerWidth,height=tall=innerHeight;
  renderer.debug.checkShaderErrors=params.has("audit");renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(grades[grade]/(width*height))));
  renderer.setSize(width,height,false);camera.aspect=width/height;
  camera.fov=camera.aspect<.8?69:58;camera.updateProjectionMatrix();
@@ -1000,7 +997,7 @@ function follow(dt){
  const fieldView=gear&&!practice&&!combat.trial&&!up?(1-battleZoom)*(1-flying):0;
  const close=combat.foe&&!combat.foe.air?smooth(7.2,2.6,Math.hypot(combat.foe.x-p.x,combat.foe.z-p.z)):0;
  duelFocus+=(close-duelFocus)*(1-Math.exp(-4*dt));
- const inset=duelFocus*(camera.aspect<.8?.36:innerHeight<420?.59:1.27);
+ const inset=duelFocus*(camera.aspect<.8?.36:tall<420?.59:1.27);
  let sx=Math.sin(yaw),cz=Math.cos(yaw);
  const portrait=camera.aspect<.8;
  const ridge=wild?0:smooth(66,54,p.z)*smooth(39,49,p.z)*smooth(12,4,Math.abs(p.x));
@@ -1041,7 +1038,7 @@ function follow(dt){
  camera.position.set(aim.x+rayX*d,aim.y+rayY*d,aim.z+rayZ*d);
  if(combat.foe){
    const dx=combat.foe.x-p.x,dz=combat.foe.z-p.z;
-   if(innerHeight<300&&combat.trial)aim.y+=battleZoom*1.08;
+   if(tall<300&&combat.trial)aim.y+=battleZoom*1.08;
    const weight=battleZoom*Math.min(.4,(combat.trial?3.8:1.59)/Math.max(.01,Math.hypot(dx,dz)));
    aim.x+=dx*weight;aim.z+=dz*weight;
  }
@@ -1216,6 +1213,8 @@ function simulate(dt){
 function tick(ms){
  if(note.open||document.hidden){previous=0;requestAnimationFrame(tick);return}
  if(previous)keepPace((ms-previous)/1000);
+ // 느린 기기에서는 그림자를 한 프레임 걸러 다시 그린다.
+ renderer.shadowMap.autoUpdate=!pace.light||(beat=!beat);
  const dt=previous?Math.min((ms-previous)/1000,.075):1/60;
  previous=ms;clock+=dt;
  music.update(moodOf({temple,film:film&&film.id!=='send'&&film.id!=='bind',soaring:last.flying||film,trial:combat.trial,foe:combat.foe,aboard:ship.aboard,riding:pony.riding,wild,ice,z:p.z}),dt);
@@ -1331,10 +1330,11 @@ function tick(ms){
  battleHud();
  landscapeArt?.update(clock);
  adjustResidents(camera);
- waves(clock,!snowy&&(wild||p.z>69)&&!film&&!route,p);
+ waves(clock,!snowy&&(wild||p.z>69)&&!film&&!route,p,pace.light);
  if(wild)fieldView?.update(clock,dt,p);
  else if(!snowy){sky.userData.windField(clock,p);land(clock);harbour.update(clock,film?.id==='dawn'?film.t:null);drawFloes(clock,dt);drawStir(clock,dt,p,yaw,film)}
  paths?.update(clock,snowy);
+ specks.look(camera,pace.light?.012:.003);
  renderer.render(scene,camera);
  requestAnimationFrame(tick);
 }
@@ -1370,7 +1370,7 @@ function rehearse(){
  renderer.render(scene,camera);
  for(const [o,visible,culled,count] of kept){o.visible=visible;o.frustumCulled=culled;if(count===0)o.geometry.drawRange.count=0}
 }
-tidy(scene);dimReflection(port);dimReflection(snow);soundLabels();tick(0);rehearse();fx.open();$('load').hidden=true;
+tidy(scene);dimReflection(port);dimReflection(snow);soundLabels();tick(0);rehearse();specks.add(town);specks.add(snow);fx.open();$('load').hidden=true;
 if(book.inside){
  // 사당에서 창을 닫았다 열면, 나왔을 때 들어갔던 문 앞에 서 있어야 한다.
  const g=gates.find(g=>g.id===book.door);
@@ -1380,5 +1380,5 @@ if(book.inside){
 else if((wander||data.field?.here)&&!ice)crossOver(true,'field');
 
 if(params.has('audit')){
- window.preview={sown,music,fx,field,pony,closet,dress,look(v){yaw=v;pitch=.2},get wild(){return wild},get flight(){return !!flight},get temple(){return temple},visit,last,p,ship,combat,thaw,places,blizzard,hill,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
+ window.preview={pace,specks,sown,music,fx,field,pony,closet,dress,look(v){yaw=v;pitch=.2},get wild(){return wild},get flight(){return !!flight},get temple(){return temple},visit,last,p,ship,combat,thaw,places,blizzard,hill,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
 }

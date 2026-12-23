@@ -253,13 +253,13 @@ export function lake(scene,renderer,camera,art,twilight={value:0}){
    }`
  }));
  scene.add(water);
- return (t,onHill,p)=>{
+ return (t,onHill,p,light)=>{
    clock.value=t;
    if(p?.swim){
      const strength=1+Math.min(1,Math.hypot(p.vx,p.vz)/4);
      swimmer.value.set(p.x,p.z,Math.sin(p.face)*strength,Math.cos(p.face)*strength);
    }else swimmer.value.setScalar(0);
-   if(t-stamp<(onHill?.19:.06))return;
+   if(t-stamp<(onHill?.19:light?.16:.06))return;
    stamp=t;
    mirror.position.copy(camera.position);mirror.position.y*=-1;
    camera.getWorldDirection(dir);dir.y*=-1;
