@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { toon } from '../render/Toon.js';
+import { core, setTable } from '../sphere/TerrainCore.js';
 import { FIRST_TRAIL, TRAIL_TEXT, TRAIL_COLORS as C } from '../data/expedition.js';
 import { fitHeritageFootprint } from '../core/HeritageAssets.js';
 import { observatoryPart, landmarkFrame, landmarkSpec } from './LandmarkAssets.js';
@@ -15,13 +16,14 @@ export function planFirstTrail(planet) {
     return Array.from({ length: n + 1 }, (_, j) => a.clone().lerp(b, j / n).normalize());
   }));
   const overlook = dir(FIRST_TRAIL.overlook), waterway = dir(FIRST_TRAIL.waterway);
+  setTable('trail', samples.map(p => [...p]));
+  core.trail_ready();
   // dot 판정으로 16만 산포 후보마다 acos를 반복하지 않는다.
   const pathCos = Math.cos(2.6 / planet.R), overlookCos = Math.cos(6 / planet.R), waterCos = Math.cos(16 / planet.R);
   return { routes, samples, overlook, waterway,
-    excludes(d) { return d.dot(overlook) > overlookCos || d.dot(waterway) > waterCos || samples.some(p => d.dot(p) > pathCos); },
+    excludes(d) { return d.dot(overlook) > overlookCos || d.dot(waterway) > waterCos || core.trail_dot(d.x, d.y, d.z) > pathCos; },
     pathAt(d) {
-      let dot = -1;
-      for (const p of samples) dot = Math.max(dot, d.dot(p));
+      const dot = core.trail_dot(d.x, d.y, d.z);
       if (dot < Math.cos(1.6 / planet.R)) return 0;
       const distance = Math.acos(Math.min(1, dot)) * planet.R;
       const t = THREE.MathUtils.clamp((distance - 1.0) / .6, 0, 1);

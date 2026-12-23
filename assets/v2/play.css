@@ -16,6 +16,7 @@ button:focus-visible{outline:3px solid #ff8c29;outline-offset:2px}
 kbd{background:#62462e;color:#fff3d7;padding:2px 5px;border-radius:4px;font-size:13px}
 #hint,#controls,#use{position:fixed;left:50%;transform:translateX(-50%);padding:11px 18px;text-align:center;line-height:1.4}
 #hint{bottom:max(17%,78px);font-weight:bold;pointer-events:none;width:max-content;max-width:80%}
+#hint.over{transform:translate(-50%,calc(-100% - 12px))}
 #hint:empty,[hidden]{display:none!important}
 #controls{pointer-events:none;display:flex;gap:19px;bottom:var(--bottom);font-size:14px;white-space:nowrap;padding:9px 18px;background:#0d3036cc}
 #use{bottom:max(16%,78px)}
@@ -71,7 +72,26 @@ button:disabled{opacity:.42;cursor:default}
  #leap{right:6px;width:63px;height:63px}
  #hint,#use{bottom:99px;max-width:96%}
 }
-body.filming :is(#hud,#hint,#stick,#leap,#controls,#use){display:none}
+#frost{position:fixed;right:max(var(--pad),env(safe-area-inset-right));bottom:var(--bottom);padding:12px 22px;border-radius:30px;background:#dcf7ffee;color:#0e4460;border:1px solid #7cc6e2;box-shadow:0 2px 12px #112d332d}
+#chapter{position:fixed;top:24%;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;color:#fff9e6;font-family:Batang,serif;text-shadow:0 1px 3px #0b2c36,0 2px 18px #0b2c36cc;white-space:nowrap;padding:22px 90px 26px;background:radial-gradient(closest-side,#0b2c36b0,#0b2c3600)}
+#chapter small{display:block;font-size:clamp(15px,1.5vw,20px);letter-spacing:.34em;margin-right:-.34em;font-weight:bold;color:#ffe9b0}
+#chapter strong{display:block;font-size:clamp(28px,4.4vw,58px);line-height:1.35}
+#chapter strong:after{content:"";display:block;height:1px;margin-top:6px;background:linear-gradient(90deg,transparent,#ffe2a0,transparent)}
+@media(prefers-reduced-motion:no-preference){
+ #chapter{animation:chapter 4.8s ease both}
+ @keyframes chapter{0%{opacity:0;letter-spacing:.2em}18%,78%{opacity:1;letter-spacing:0}100%{opacity:0}}
+}
+#words,#story p{white-space:pre-line}
+#story summary{cursor:pointer;font-weight:bold;font-size:15px;padding:10px 0;min-height:44px}
+#story p{border-left:3px solid #d6bc81;padding-left:12px}
+@media(pointer:coarse),(max-width:760px){
+ #frost{right:max(112px,calc(env(safe-area-inset-right) + 90px));bottom:max(44px,calc(env(safe-area-inset-bottom) + 10px));min-height:58px;padding:10px 14px}
+}
+@media(max-width:320px){#frost{right:12px;bottom:116px}}
+body.filming :is(#hud,#hint,#stick,#leap,#controls,#use,#frost){display:none}
+body.sailing #frost{display:none}
+#frost:disabled{opacity:.55}
+@media(max-height:480px){body:is(.trial,.battling) #frost{right:max(16px,env(safe-area-inset-right));bottom:max(112px,calc(env(safe-area-inset-bottom) + 90px));min-height:44px}}
 #film{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#13262c52,transparent 14%,transparent 76%,#0a232baf)}
 #speech{position:absolute;bottom:max(6.6%,var(--bottom));left:50%;transform:translateX(-50%);color:var(--paper);background:linear-gradient(100deg,#0a242bf2,#123e41f5 55%,#0a272fef);padding:13px 29px 14px;width:max-content;max-width:90%;font:bold clamp(16px,1.54vw,22px)/1.5 Batang,serif;text-align:center;box-shadow:0 5px 22px #1028314d,0 0 0 1px #ffda996b;border-radius:4px 16px}
 #speaker{display:block;font:bold 15px "Malgun Gothic",sans-serif;color:#ffda86;letter-spacing:.07em;margin:-1px auto 5px}
@@ -217,3 +237,15 @@ body.rehearsal:not(.battling) #use{bottom:max(10%,var(--bottom));min-width:min(2
  #enemy{height:6px}
  #leap{font-size:14px;padding:2px}
 }
+#record{white-space:pre-line}
+/* 종장. 끝 카드와 제 말로 적는 줄. */
+#line{flex:1 1 100%;font:inherit;font-size:16px;padding:9px 12px;border:1px solid #b68b4f;border-radius:8px;background:#fffaf0;color:#3c2d20;min-width:0}
+#line:focus-visible{outline:3px solid #155956;outline-offset:1px}
+#card{pointer-events:auto;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6dvh,14px);padding:var(--top) 20px var(--bottom);text-align:center;color:#fff9e6;font-family:Batang,serif;background:linear-gradient(#0c2733a8,#0c2733c9);overflow:auto}
+#card[hidden]{display:none}
+#card small{font-size:clamp(14px,1.5vw,19px);letter-spacing:.2em;color:#ffe9b0;font-weight:bold}
+#card strong{font-size:clamp(30px,5vw,64px);line-height:1.2}
+#card ol{list-style:none;margin:0;padding:clamp(8px,2dvh,18px) 0;border:solid #ffe2a066;border-width:1px 0;font-size:clamp(16px,1.9vw,24px);line-height:1.75;max-width:min(680px,92vw)}
+#card p{margin:0;color:#ffe9b0;font-size:clamp(14px,1.4vw,18px)}
+#card button{font:bold 17px/1.2 inherit;font-family:inherit;font-size:17px;padding:12px 22px;border-radius:10px;border:1px solid #ffdb90;background:#155956;color:#fff9e6;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){#card{animation:finale 1.6s ease both}@keyframes finale{from{opacity:0}}}

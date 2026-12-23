@@ -52,12 +52,13 @@ export function planWorldTrails(planet,landing,spots,scatter,forage,legends,firs
     const result=[list[0]];for(let i=0;i<list.length-1;){let next=Math.min(list.length-1,i+20);while(next>i+1&&!lineClear(list[i],list[next]))next--;result.push(list[next]);i=next;}
     return{id:g.id,dirs:result,reachable:true,length:result.slice(1).reduce((sum,d,i)=>sum+d.angleTo(result[i])*R,0),target:g.dir};
   });
-  const key=(x,y,z)=>x+','+y+','+z;
+  // 칸 번호는 -23~22라 6비트씩 쓴다.
+  const key=(x,y,z)=>(x+32)*4096+(y+32)*64+z+32;
   const paint=new Map(),paintCell=.045;
   for(const r of routes)for(let i=1;i<r.dirs.length;i++){const a=r.dirs[i-1],b=r.dirs[i],n=Math.max(1,Math.ceil(a.angleTo(b)*R/.7));for(let j=0;j<=n;j++){const d=a.clone().lerp(b,j/n).normalize(),id=key(Math.floor(d.x/paintCell),Math.floor(d.y/paintCell),Math.floor(d.z/paintCell));if(!paint.has(id))paint.set(id,[]);paint.get(id).push(d);}}
   // Expand the static lookup once. Per-frame grass queries then need one cell
-  // lookup, rather than building 27 string keys for every candidate tuft.
-  const neighbours=new Map();for(const[id,items]of paint){const[x,y,z]=id.split(',').map(Number);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const k=key(x+a,y+b,z+c);if(!neighbours.has(k))neighbours.set(k,[]);neighbours.get(k).push(...items);}}
+  // lookup, rather than visiting 27 cells for every candidate tuft.
+  const neighbours=new Map();for(const[id,items]of paint){const x=(id>>12)-32,y=(id>>6&63)-32,z=(id&63)-32;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const k=key(x+a,y+b,z+c);if(!neighbours.has(k))neighbours.set(k,[]);neighbours.get(k).push(...items);}}
   const limit=spec.pathHalfWidth+spec.feather,cos=Math.cos(limit/R);
   function pathAt(d){const items=neighbours.get(key(Math.floor(d.x/paintCell),Math.floor(d.y/paintCell),Math.floor(d.z/paintCell)));if(!items)return 0;let best=cos;for(const p of items)best=Math.max(best,d.dot(p));return best===cos?0:1-THREE.MathUtils.smoothstep(Math.acos(Math.min(1,best))*R,spec.pathHalfWidth,limit);}
   return{routes,pathAt,clear,lineClear,stats:{nodes:count,visited,reachable:routes.filter(r=>r.reachable).length,totalLength:routes.reduce((s,r)=>s+(r.length||0),0),milliseconds:performance.now()-started}};

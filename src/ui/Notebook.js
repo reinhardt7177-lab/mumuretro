@@ -19,7 +19,8 @@
 //   끝이었다. 이 게임에서 가장 감정적인 문장들이다 — 편지 면이 그걸 붙잡는다.
 //   따로 저장하지 않는다. 깬 사당이 곧 읽을 수 있는 편지다.
 import { NOTE_TITLE, NOTES } from '../shrine/dialogue.js';
-import { KEEPERS, ENDING, OPENING } from '../shrine/dialogue.js';
+import { KEEPERS, ENDING, ENDING_COAST, OPENING } from '../shrine/dialogue.js';
+import { expedition } from '../core/Journey.js';
 import { registerOverlay, soloOpen, hasOpenOverlay } from './overlay.js';
 import { PORTAL_CODE } from '../world/Lab.js';
 import { SHRINE_THEMES } from '../data/lighting.js';
@@ -511,7 +512,7 @@ export function buildNotebook(shrines, specs, getForage, mapPage, getKitchen, ge
           <div class="said" style="margin-top:9px">${LEGEND.map((x) => (fg && fg.found[x.id]
             ? `<b style="color:${x.tint}">${x.label}</b> <span style="color:#7d878c">${x.got}</span>`
             : `<span style="color:#a6aeb2">? — ${x.hint}</span>`)).join('<br>')}</div>` });
-      ENDING.forEach(([, who, lines], i) => out.push({ tag: `끝 ${i + 1}`, key: `end${i}`, who,
+      (expedition.active ? ENDING_COAST : ENDING).forEach(([, who, lines], i) => out.push({ tag: `끝 ${i + 1}`, key: `end${i}`, who,
         html: `<div class="said">${lines.join('<br>')}</div>` }));
     } else {
       out.push({ tag: '?', key: 'sealed', who: '앞사람',

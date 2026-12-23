@@ -1,4 +1,4 @@
-export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spell}){
+export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spell,freeze}){
  const keys=new Set();
  const view=document.querySelector('#view'),stick=document.querySelector('#stick'),leap=document.querySelector('#leap');
  const note=document.querySelector('#note');
@@ -7,12 +7,14 @@ export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spe
    if(!held)jump=true;
    held=true;
  }
- const shortcuts={KeyN:toggle,KeyE:action,KeyR:reset,KeyF:centre,KeyJ:strike,KeyK:dodge,KeyL:bow,KeyI:spell};
+ const shortcuts={KeyN:toggle,KeyE:action,KeyR:reset,KeyF:centre,KeyJ:strike,KeyK:dodge,KeyL:bow,KeyI:spell,KeyQ:freeze};
  const chat=document.querySelector('#chat');
  window.addEventListener('keydown',e=>{
    if(!view.isConnected)return;
    if(e.ctrlKey||e.altKey||e.metaKey)return;
    if(chat.open){
+     // 새 수첩에 제 말로 적는 동안에는 글자가 단추를 누르지 않는다. 한글을 맺는 엔터도 넘긴다.
+     if(e.target instanceof HTMLInputElement){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!e.repeat)document.querySelector('#answers button').click()}return}
      const i=['KeyE','Digit1','Digit2','Digit3'].indexOf(e.code);
      if(i>=0&&!e.repeat){e.preventDefault();document.querySelectorAll('#answers button')[Math.max(0,i-1)]?.click()}
      return;

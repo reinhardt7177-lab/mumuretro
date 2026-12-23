@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {core,borrow,put,view} from '../sphere/TerrainCore.js';
 
 // A local triangle BVH for static authored meshes. It changes search order,
 // never geometry, collision silhouettes, material sides or near/far limits.
@@ -24,21 +25,23 @@ function treeFor(geometry){
   const p=geometry.attributes.position,index=geometry.index,old=cache.get(geometry);
   const positionArray=p.array||p.data?.array,indexArray=index?.array;
   if(old&&old.p===p&&old.index===index&&old.positionArray===positionArray&&old.indexArray===indexArray&&old.positionCount===p.count&&old.indexCount===index?.count&&old.positionVersion===p.version&&old.indexVersion===index?.version)return old;
-  const count=Math.floor((index?index.count:p.count)/3),ids=new Uint32Array(count),centres=new Float32Array(count*3),bounds=new Float32Array(count*6);
-  const vertex=new T.Vector3(),box=new T.Box3();
-  for(let i=0;i<count;i++){
-    ids[i]=i;box.makeEmpty();for(let k=0;k<3;k++){vertex.fromBufferAttribute(p,index?index.getX(i*3+k):i*3+k);box.expandByPoint(vertex);}
-    bounds.set([box.min.x,box.min.y,box.min.z,box.max.x,box.max.y,box.max.z],i*6);box.getCenter(vertex);centres.set(vertex.toArray(),i*3);
+  const count=Math.floor((index?index.count:p.count)/3);
+  let points=p.array;
+  if(!(points instanceof Float32Array)||p.isInterleavedBufferAttribute||p.itemSize!==3){
+    points=new Float32Array(p.count*3);
+    for(let i=0;i<p.count;i++){points[i*3]=p.getX(i);points[i*3+1]=p.getY(i);points[i*3+2]=p.getZ(i);}
   }
-  let nodes=0;
-  function build(from,to){
-    const b=new T.Box3(),c=new T.Box3();b.makeEmpty();c.makeEmpty();
-    for(let k=from;k<to;k++){const i=ids[k];vertex.fromArray(bounds,i*6);b.expandByPoint(vertex);vertex.fromArray(bounds,i*6+3);b.expandByPoint(vertex);vertex.fromArray(centres,i*3);c.expandByPoint(vertex);}
-    const node={box:b,from,to};nodes++;if(to-from<=12)return node;
-    const size=c.getSize(vertex),axis=size.x>=size.y&&size.x>=size.z?0:size.y>=size.z?1:2;if(size.getComponent(axis)<1e-8)return node;
-    ids.subarray(from,to).sort((a,b)=>centres[a*3+axis]-centres[b*3+axis]);const middle=(from+to)>>1;node.left=build(from,middle);node.right=build(middle,to);return node;
-  }
-  const tree={root:build(0,count),ids,p,index,triangles:count,nodes,positionArray,indexArray,positionCount:p.count,indexCount:index?.count,positionVersion:p.version,indexVersion:index?.version};cache.set(geometry,tree);return tree;
+  let ids,nodes,root;
+  borrow(()=>{
+    const vertices=put(points),corners=index?put(new Uint32Array(index.array)):0,order=core.alloc(count*4);
+    nodes=core.tree(vertices,corners,count,order);ids=view(Uint32Array,order,count).slice();
+    // terrain.cpp의 Node: 상자 float 6개 뒤에 from, to, left, right.
+    const at=core.tree_nodes(),box=view(Float32Array,at,nodes*10),link=view(Uint32Array,at,nodes*10);
+    const list=Array.from({length:nodes},(_,i)=>{const k=i*10;return{box:new T.Box3(new T.Vector3().fromArray(box,k),new T.Vector3().fromArray(box,k+3)),from:link[k+6],to:link[k+7]};});
+    list.forEach((node,i)=>{const left=link[i*10+8];if(left){node.left=list[left];node.right=list[link[i*10+9]];}});
+    root=list[0]||{box:new T.Box3(),from:0,to:0};
+  });
+  const tree={root,ids,p,index,triangles:count,nodes,positionArray,indexArray,positionCount:p.count,indexCount:index?.count,positionVersion:p.version,indexVersion:index?.version};cache.set(geometry,tree);return tree;
 }
 
 export function installStaticRaycastTree(mesh){

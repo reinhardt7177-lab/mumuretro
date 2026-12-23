@@ -137,6 +137,13 @@ export function lumira(scene){
      spark.scale.z=1.84;circle.add(spark);
    }
  }
+ // 잠든 눈꺼풀. 싸우는 내내 감겨 있다가 깨어나면 열린다.
+ const lid=new T.MeshLambertMaterial({color:0x5b46a8}),lash=new T.MeshBasicMaterial({color:gold});
+ const lids=sides.map(s=>{
+   const g=new T.Group(),cover=new T.Mesh(new T.SphereGeometry(.5,18,12),lid),line=new T.Mesh(new T.TorusGeometry(.125,.017,6,18,pi),lash);
+   cover.scale.set(.3,.56,.2);line.rotation.z=pi;line.position.set(0,-.02,.105);
+   g.add(cover,line);g.position.set(s*.368,.29,1.3);g.rotation.z=-s*.22;body.add(g);return g;
+ });
  const jewels=sides.map(s=>{
    const m=new T.Mesh(new T.OctahedronGeometry(.27),new T.MeshBasicMaterial({color:0xffdd62}));
    m.position.set(s*.48,1.96,.3);m.scale.y=1.68;body.add(m);return m;
@@ -154,11 +161,22 @@ export function lumira(scene){
    gem.scale.y=h;gem.position.y=h*.5;meteor.add(gem);
  }
  const pulse=halo(scene,1,0xfff192,.046);pulse.rotation.x=-pi/2;
- let lift=0,fade=0;
+ // 백야의 나비춤 한 박마다 눈보라가 벽처럼 밀려 나간다.
+ const surge=new T.Mesh(new T.CylinderGeometry(1,1.04,1,72,1,true),new T.MeshBasicMaterial({color:0xf3f6ff,transparent:true,side:T.DoubleSide,depthWrite:false}));
+ scene.add(surge);
+ let lift=0,fade=0,open=0,beat=0,sweep=1;
  return (a,t,dt,recoil=0,pose)=>{
    const e=a.queen;
-   const waiting=a.rehearsal&&!a.crowned&&!a.trial;
-   if(a.trial||waiting)fade=1;else fade=e.dead?Math.max(0,fade-dt*.82):0;
+   const waiting=a.rehearsal&&!a.crowned&&!a.trial||e.calm==='sleep';
+   if(a.trial||waiting||e.calm)fade=1;else fade=e.dead?Math.max(0,fade-dt*.82):0;
+   // 박자에 맞춰 주인공 언저리에 닿도록 조금 먼저 떠난다.
+   if(sweep>=1&&e.storm&&e.mode==='wind'&&(e.second?e.timer:e.timer-e.split)<.3)sweep=0;
+   sweep+=dt*1.5;
+   surge.visible=a.trial&&sweep<1;
+   if(surge.visible){
+     surge.position.set(e.x,2.6-.4*sweep,e.z);surge.scale.set(1.5+17*sweep,2.6,1.5+17*sweep);
+     surge.material.opacity=.62*(1-sweep);
+   }
    meteor.visible=a.trial&&a.hp>0&&e.mode==='wind'&&(e.pattern?e.pattern===5:!e.radial);
    if(meteor.visible){
      meteor.position.set(e.mark.x,1.65+7.1*e.timer/e.delay,e.mark.z);
@@ -174,11 +192,14 @@ export function lumira(scene){
    root.position.set(e.x,1.5,e.z);
    lift+=((e.air||waiting?1:0)-lift)*(1-Math.exp(-6*dt));
    const wind=e.mode==='wind'?1-e.timer/e.delay:0;
-   const open=(pose?.[2]??0)*(quiet.matches?.24:1),power=pose?.[3]??0;
+   open=e.calm==='wake'?Math.min(1,open+dt*.62):a.trial||waiting?0:open;
+   beat+=((a.blowing?1:0)-beat)*(1-Math.exp(-dt*4));
+   lids.forEach(g=>{g.visible=open<1;g.scale.y=1-.96*open*open});
+   const spread=(pose?.[2]??0)*(quiet.matches?.24:1),power=pose?.[3]??0;
    body.position.y=1.98+lift*1.47+.13*Math.sin(t*4)+3*(1-fade)+wind*.49+(pose?.[1]??0)*(quiet.matches?.18:1);
    body.position.x=-.23*recoil*Math.sin(e.face);
    body.position.z=-.23*recoil*Math.cos(e.face);
-   body.rotation.set(-.22*wind+.5*(e.impact||0)-.23*recoil+(pose?.[4]??0)*.38,e.face,.054*Math.sin(t*2.2)+.11*recoil,'YXZ');
+   body.rotation.set(-.22*wind-.2*beat+.5*(e.impact||0)-.23*recoil+(pose?.[4]??0)*.38,e.face,.054*Math.sin(t*2.2)+.11*recoil,'YXZ');
    body.scale.setScalar(fade);
    ward.visible=!waiting&&!!e.shield;ward.rotation.set(t*.19,t*.5,.23);
    ward.material.uniforms.time.value=t;
@@ -188,8 +209,8 @@ export function lumira(scene){
      jewels[i].visible=waiting||e.air&&i<e.feathers;jewels[i].rotation.y=4*t;
      const {pivot,mat,pulse}=wings[i];
      pulse.value=t;
-     pivot.rotation.y=sides[i]*(.3+.62*wind+(.13+.39*lift)*Math.sin(t*(e.phase===2?6:4.5)))*(1-.93*open);
-     pivot.rotation.z=sides[i]*(.08*Math.cos(t*4.5)-.19*(1-lift)+.48*open);
+     pivot.rotation.y=sides[i]*(.3+.62*wind+(.13+.39*lift)*Math.sin(t*(e.phase===2?6:4.5))+(quiet.matches?.1:.42)*beat*Math.sin(t*10))*(1-.93*spread);
+     pivot.rotation.z=sides[i]*(.08*Math.cos(t*4.5)-.19*(1-lift)+.48*spread);
      mat.emissive.setRGB(e.hurt*2+(e.phase===2&&!waiting?.41:0),.035+.19*power,.13+.52*power);
    }
    for(let i=0;i<stars.count;i++){

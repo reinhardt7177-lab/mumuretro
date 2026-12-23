@@ -60,6 +60,10 @@ async function run(){
     }
     await p.goto('http://127.0.0.1:'+server.address().port+'/?audit');
     await ready();console.log(out);
+    // A new traveller first sees the arrival scene. Leave it with the visible button.
+    assert.equal(await p.evaluate(()=>preview.film?.id),'dawn');
+    await p.click('#skip');
+    await p.waitForFunction(()=>!preview.film);
     await snap('coast');
     await p.keyboard.press('n');
     for(const [width,height] of [[1280,720],[1024,768],[768,1024],[390,844],[844,390],[640,360],[320,284]]){
@@ -101,7 +105,29 @@ async function run(){
     await position('strata');await enter('strata');
     await p.keyboard.press('n');await snap('return');
     assert.equal(await p.evaluate(()=>localStorage.getItem('mumuplanet.progress.v1')),null);
-    assert.equal(visits,3);
+    // A traveller who solved every shrine from the coast has never opened the ship's parcel.
+    // After the snow hill the parcel is already open there, and it is never posted from the ship:
+    // the traveller sends the new notebook from the ridge.
+    await p.evaluate(()=>{
+      const key='mumuplanet.journey.v2',state=JSON.parse(localStorage.getItem(key));
+      state.expedition.progress.cleared.push('strata');
+      Object.assign(state.expedition.progress.lab,{dials:[0,0,0],hasNote:false,read:false,open:false,done:false,sent:false});
+      Object.assign(state.coast,{glacier:false,crowned:true,hill:{seen:[],string:2}});
+      localStorage.setItem(key,JSON.stringify(state));
+    });
+    await p.reload();await ready();
+    await position('field');await enter('lab','lab');
+    assert.deepEqual(await p.evaluate(()=>{const {open,done,sent}=preview.book.progress.lab;return [open,done,sent]}),[true,false,false]);
+    await p.evaluate(()=>{
+      const key='mumuplanet.journey.v2',state=JSON.parse(localStorage.getItem(key));
+      state.coast.last={pages:['hill','wheel','ridge'].map(at=>({at,text:'왜?'})),tied:true,sent:true};
+      Object.assign(state,{inside:false,door:null});localStorage.setItem(key,JSON.stringify(state));
+    });
+    await p.reload();await ready();
+    await position('field');await enter('lab','lab');
+    assert.deepEqual(await p.evaluate(()=>{const {open,done,sent}=preview.book.progress.lab;return [open,done,sent]}),[true,true,true]);
+    console.log('PASS the parcel is sent from the ridge, once');
+    assert.equal(visits,5);
     assert.deepEqual(errors,[]);
     console.log('PASS one page per load, isolated saves, navigation, movement, journal and reload');
   }finally{await browser.close()}

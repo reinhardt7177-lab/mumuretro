@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { quality } from '../render/Quality.js';
-import {MEADOW} from '../data/lighting.js';
+import {MEADOW,FIELD_TONE} from '../data/lighting.js';
 import {MEADOW_LAYERS,plantPatchAt} from './MeadowLayers.js';
 import {loadMeadowFieldAssets,meadowAssets} from './MeadowField.js';
 import { whenFieldworkReady, fieldworkTufts } from './FieldworkAssets.js';
@@ -103,7 +103,7 @@ export function buildMeadowDetail(scene, planet, carpet, opts) {
       const p=sample.position||planet.surfaceAt(dir).addScaledVector(dir,carpet.liftAt(dir)-.015),fr=sample.matrix?null:planet.frameAt(p,rnd(2)*360);
       if(sample.matrix)dummy.matrix.copy(sample.matrix);else{dummy.position.copy(p);dummy.quaternion.copy(fr.quaternion);dummy.scale.setScalar(.65+rnd(3)*.65);dummy.updateMatrix();}mesh.setMatrixAt(mesh.count,dummy.matrix);
       if(fieldwork)color.setRGB(.89+rnd(4)*.16,.88+rnd(5)*.15,.83+rnd(4)*.19);
-      else if(authored)color.set(MEADOW[Math.floor(rnd(4)*MEADOW.length)]).multiplyScalar(.96+rnd(5)*.18);
+      else if(authored)color.set(MEADOW[Math.floor(rnd(4)*MEADOW.length)]).multiplyScalar(1.05+rnd(5)*.3),color.r*=FIELD_TONE.grass[0],color.b*=FIELD_TONE.grass[2];
       else color.setHSL(.21+rnd(4)*.045,.32,.32+rnd(5)*.16);
       mesh.setColorAt(mesh.count++,color);
       placements.push({key,position:p.clone(),matrix:dummy.matrix.clone(),mesh,index:mesh.count-1});

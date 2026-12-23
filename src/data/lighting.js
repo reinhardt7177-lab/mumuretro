@@ -11,9 +11,9 @@
 // 규칙: 빛은 따뜻하게, 그림자는 차갑게, 둘의 색상 거리는 최소 90°.
 // 그림자는 "빛이 없는 곳"이 아니라 "하늘이 비추는 곳"이다. 절대 검정으로 두지 않는다.
 export const LIGHT = {
-  sun:    0xffe6b0,   // 직사광 — 따뜻한 크림
+  sun:    0xffe9bd,   // 직사광 — 따뜻한 크림
   shadow: 0xb8c9d6,   // 그림자 — 차가운 청슬레이트
-  air:    0xa9cde5,   // 대기 · 원경 · 안개 — 옅은 하늘
+  air:    0x73c6ec,   // 대기 · 원경 · 안개 — 옅은 하늘
 };
 
 // 태양 방향(고정). 고도 42°, 방위는 카메라 기본 진행 방향에서 살짝 왼쪽 뒤 —
@@ -25,10 +25,10 @@ export const SUN_AZIM_DEG = -35;
 // 지평선 색은 반드시 LIGHT.air와 같아야 한다. 다르면 원경이 하늘에 붙지 않고
 // 지형이 하늘 앞에 오려붙인 것처럼 뜬다(§3 규칙).
 export const SKY = {
-  top:     0x4b9fdf,
+  top:     0x1672d2,
   horizon: LIGHT.air,
-  mtnFar:  0x9db8cc,
-  mtnNear: 0x7b93ad,
+  mtnFar:  0x6fb4d8,
+  mtnNear: 0x5595b8,
 };
 
 // ── 대기 원근 (§3) ──────────────────────────────────────────────────────────
@@ -49,7 +49,7 @@ export const HORIZON_U = 28;      // 카메라 고도 6.3u, R 68u 기준 지평�
 // ACES 톤매핑이 전체를 눌러서, 노출 1.0을 쓰려면 광원을 그만큼 올려야 한다.
 export const INTENSITY = {
   sun:   2.45,
-  hemi:  1.15,   // 수관 아래도 재질색이 남도록 하늘빛을 조금 더 받는다
+  hemi:  1.45,   // 수관 아래도 재질색이 남도록 하늘빛을 조금 더 받는다
   fill:  0.35,
   rim:   0.16,   // 밝은 윤곽이 면 전체를 덮지 않게 절제한다
 };
@@ -64,6 +64,8 @@ export const FOLIAGE = {
 };
 export const MEADOW = [0x6c9557, 0x789e60, 0x83a669, 0x91ae73];
 export const PATH = { soil: 0xbc975c };
+// 구운 들판 지도의 풀·바위·길을 해안과 같은 맑은 빛깔로 다시 입힌다. 풀은 곱하고, 바위와 길은 갈아입힌다.
+export const FIELD_TONE = { grass: [.98, 1.0, .5], stone: 0xa9a899, sand: 0xe0bd86 };
 
 // ── 사당 (§5 형태 언어) ─────────────────────────────────────────────────────
 // 세계의 나머지는 전부 둥근 유기물이다(원뿔 나무 · 덩어리 바위 · 매끈한 지형).
@@ -256,7 +258,7 @@ export const STARSAIL_PALETTE = {
 export const FIRE_COURT_LIGHT={top:'#354b62',horizon:'#8b9ba4',fogNear:65,fogFar:220,sky:'#bfd4e1',ground:'#65584a',ambient:2.0,sun:'#ffe2b7',sunIntensity:2.7,bias:-.001,normalBias:.05};
 
 // Original Mumu distant cliff palette; not an original-game parameter.
-export const HORIZON=Object.freeze({layers:Object.freeze([SKY.mtnFar,SKY.mtnNear,0x697f91]),shade:.24});
+export const HORIZON=Object.freeze({layers:Object.freeze([SKY.mtnFar,SKY.mtnNear,0x558ba3]),shade:.24});
 
 // Preview values authored for Mumu; not measured from another game.
-export const OUTDOOR = Object.freeze({fogNear:12,fogFar:100,skyTransition:.22,ground:0xb2a98a,environmentGain:.18,environmentKey:.20,environmentWidth:256,environmentHeight:128,planetBloom:.035,planetSaturation:1.02,planetContrast:1.015,planetVignette:.14});
+export const OUTDOOR = Object.freeze({fogNear:24,fogFar:128,skyTransition:.27,cloudCover:[.30,.86],ground:0xb2a98a,environmentGain:.18,environmentKey:.20,environmentWidth:256,environmentHeight:128,planetBloom:.035,planetSaturation:1.12,planetContrast:1.015,planetVignette:.14});

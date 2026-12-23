@@ -36,7 +36,7 @@ import { buildMapPage, loadSurveyPlate } from './ui/MapPage.js';
 import { buildTouchControls } from './ui/TouchControls.js';
 import { buildDialogue } from './ui/Dialogue.js';
 import { buildNotebook } from './ui/Notebook.js';
-import { KEEPERS, ENDING, ENDING_HOME, nextHint, OPENING } from './shrine/dialogue.js';
+import { KEEPERS, ENDING, ENDING_COAST, ENDING_HOME, nextHint, OPENING } from './shrine/dialogue.js';
 import { FIRE_AUDIENCE } from './shrine/SanctumState.js';
 import { buildLab } from './world/Lab.js';
 import { installStarsail } from './world/Starsail.js';
@@ -142,11 +142,12 @@ const forageSpots = pickForageSpots(planet, {
 const legendSpots = pickLegendSpots(planet, landingDir);
 const FORAGE_CLEAR = 10.5 / R;
 const LEGEND_CLEAR = 9.0 / R;
-const nearShrine = (dir) => dir.angleTo(landingDir) < LANDING_CLEAR
-  || trailPlan.excludes(dir)
-  || shrineSpots.some(s => dir.angleTo(s.dir) < SHRINE_CLEAR)
-  || forageSpots.some(s => dir.angleTo(s.dir) < FORAGE_CLEAR)
-  || legendSpots.some(s => dir.angleTo(s.dir) < LEGEND_CLEAR);
+// 16만 후보가 거치는 자리다. 내적으로 먼저 거르고 남은 것만 각도를 잰다.
+const clearings = [[landingDir, LANDING_CLEAR], ...shrineSpots.map(s => [s.dir, SHRINE_CLEAR]),
+  ...forageSpots.map(s => [s.dir, FORAGE_CLEAR]), ...legendSpots.map(s => [s.dir, LEGEND_CLEAR])]
+  .map(([dir, limit]) => ({ dir, limit, cos: Math.cos(limit) - 1e-9 }));
+const nearShrine = (dir) => trailPlan.excludes(dir)
+  || clearings.some(c => dir.dot(c.dir) > c.cos && dir.angleTo(c.dir) < c.limit);
 
 const scatter = buildScatter(engine.scene, planet, {
   samples: 160000, seed: 91, exclude: nearShrine,
@@ -156,7 +157,7 @@ const scatter = buildScatter(engine.scene, planet, {
 // changes radial heights only; unit directions, random draws and IDs stay intact.
 const landscape=worldArtSpec.loaded?planet.applyLandscape(worldArtSpec.relief,[landingDir,...legendSpots.map(s=>s.dir)],worldArtSpec.relief.protectFirstTrailHeights?trailPlan.samples:[]):null;
 const terraceSpec={"centre":[21,-3],"innerRadius":20,"outerRadius":27,"stepHeight":1.1,"faceStart":0.68,"faceEnd":0.98,"minimumHeight":0.5,"maximumHeightDelta":1.1,"trailInner":1.7,"trailOuter":3.1,"preserveLanding":6,"preserveForage":4.5,"preserveLegend":5,"preserveOverlook":6,"preservePortal":7.5,"refinementRadius":27,"refinementRounds":3,"assumptions":"Low bench spacing is our choice. Existing main path/site heights and deterministic placement directions stay unchanged; sides gain jumpable alternatives. Rendered triangles versus analytic contact must be measured before install."};
-const terraces=planet.applyTerraces(terraceSpec,[{dir:landingDir,radius:terraceSpec.preserveLanding},{dir:trailPlan.overlook,radius:terraceSpec.preserveOverlook},...forageSpots.map(s=>({dir:s.dir,radius:terraceSpec.preserveForage})),...legendSpots.map(s=>({dir:s.dir,radius:terraceSpec.preserveLegend})),...shrineSpots.map(s=>({dir:s.dir,radius:terraceSpec.preservePortal}))],trailPlan.samples);
+const terraces=planet.applyTerraces(terraceSpec,[{dir:landingDir,radius:terraceSpec.preserveLanding},{dir:trailPlan.overlook,radius:terraceSpec.preserveOverlook},...forageSpots.map(s=>({dir:s.dir,radius:terraceSpec.preserveForage})),...legendSpots.map(s=>({dir:s.dir,radius:terraceSpec.preserveLegend})),...shrineSpots.map(s=>({dir:s.dir,radius:terraceSpec.preservePortal}))]);
 const arrivalSite=planet.levelSite('arrival-dais',landingDir,3.2,5.2,false);
 if(arrivalReady())planet.arrivalSupport={dir:landingDir.clone(),height:.16,inner:2.58,outer:2.64,delta(d){const dot=d.dot(this.dir);return dot>Math.cos(this.outer/R)?this.height*(1-THREE.MathUtils.smoothstep(Math.acos(Math.min(1,dot))*R,this.inner,this.outer)):0;}};
 const overlookSite=planet.levelSite('wind-overlook',trailPlan.overlook,landmarkSpec.overlookSite.levelRadius,landmarkSpec.overlookSite.blendRadius,false);
@@ -463,18 +464,18 @@ function onOrb() {
 }
 
 function playEnding(i = 0) {
-  if (i >= ENDING.length) {
+  const ending = joined ? ENDING_COAST : ENDING;
+  if (i >= ending.length) {
     gameDone = true;
-    // On the coast the traveller can find all six orbs before boarding.
-    // Keep the winch, notebook and navigation rings playable in that order.
-    if(joined&&!lab.state.open){
-      noteMsg='별돛범선에서 항해 고리를 맞추고 소포를 보내자';noteT=5;
+    // 해안에서 온 여행자는 범선에서 소포를 부치지 않는다. 밖의 눈언덕과 바람고개로 이야기가 이어진다.
+    if(joined){
+      noteMsg='✨ 수첩을 다 채웠다 — 밖의 눈을 보러 가자';noteT=5;
       saveProgress();return;
     }
     lab.markDone(); saveProgress();
     noteMsg = '✨ 수첩을 다 채웠다 — 범선으로 돌아가자'; noteT = 3.4; return;
   }
-  const [id, who, lines] = ENDING[i];
+  const [id, who, lines] = ending[i];
   dialogue.play(id, who, lines, () => playEnding(i + 1));
 }
 
@@ -730,7 +731,6 @@ function stepLab(dt, intent) {
     // 키 이름은 아래 안내줄이 갖는다 — 터치 기기엔 N이 없고 📓 버튼이 있다.
     noteMsg = `📓 ${touch.visible ? '' : 'N — '}수첩을 펴 보자`; noteT = 4.5;
   } else if (did === 'solved') {
-    if(joined&&gameDone){lab.markDone();saveProgress()}
     dialogue.play('op-solved', ...OPENING.solved);
   } else if (did === 'go') {
     requestFieldArt();
@@ -1355,7 +1355,7 @@ function restoreProgress(p) {
   for (const [id, found] of Object.entries(forage.found)) if (found) lab.fillJar(id);
   sawNote = lab.state.read;
   gameDone = shrines.clearedCount() === SHRINES.length;
-  if (gameDone && p.lab.done && (!joined||lab.state.open)) lab.markDone();
+  if (gameDone && p.lab.done && !joined) lab.markDone();
   if (p.mode === 'planet' && (lab.state.open || joined)) {
     mode = 'planet'; lab.scene.remove(player.mesh); planetScene.add(player.mesh);
     engine.setScene(planetScene); contact.visible = true;
@@ -1372,10 +1372,7 @@ function restoreProgress(p) {
     roomActor.updateCamera(engine.camera, input, 1);
   }
   refreshHint(); notebook.draw(); input.reset();
-  if (joined) {
-    if(gameDone&&!p.lab.done&&lab.state.open)playEnding();
-    return;
-  }
+  if (joined) return;
   if (lab.sent) title.endCard();
   else {
     if (gameDone && !p.lab.done) {
@@ -1422,7 +1419,7 @@ installDebug({ planet, player, engine, input, step, sky, scatter, carpet, shrine
   enterShrine, exitShrine, returnToLab, get mode() { return mode; },
   audio: Audio, sfxTable: SFX, quality, settings,
   titleInfo: () => ({ spin: titleSpin, clear: titleClear }),
-  dialogue: { KEEPERS, ENDING, OPENING } });
+  dialogue: { KEEPERS, ENDING: [...ENDING, ...ENDING_COAST], OPENING } });
 
 // 검사가 상태를 준비하는 동안 사용자 탐사 기록을 덮어쓰지 않는다.
 const selftest = window.__selftest;
@@ -1515,6 +1512,12 @@ export async function joinExpedition(id,restoring){
   if(!expedition.direct&&restoring&&savedGame)id=savedGame.progress.mode==='lab'?'lab':'field';
   if(id==='lab'){
     if(mode==='planet')returnToLab();
+    // 해안에서 온 여행자는 새 수첩을 고개에서 띄운다. 범선에서는 소포를 이미 열어 본 것으로 두고 부치게 하지 않는다.
+    const sent=book.coast.last?.sent===true;
+    if(gameDone&&!lab.state.sent&&(sent||lab.state.done||book.coast.hill?.string===2)){
+      lab.importState({version:1,dials:[3,5,8],hasNote:true,read:true,open:true,done:sent,sent});
+      sawNote=true;saveProgress();
+    }
     notebook.setHas(lab.state.hasNote);
     if(!lab.state.hasNote&&!dialogue.active)dialogue.play('op-wake',...OPENING.wake);
     else if(!lab.state.read&&!dialogue.active)dialogue.play('op-parcel',...OPENING.parcel);

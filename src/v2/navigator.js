@@ -67,7 +67,7 @@ export async function navigatorPreview(glider,art){
  badge.position.set(0,.96,-.163);
  badge.scale.setScalar(.74);
  function pose(a,p,active){
-   const ready=active&&a.foe&&p.grounded&&a.hp;
+   const ready=active&&a.foe&&(p.grounded||a.trial&&(a.swing||a.cast))&&a.hp;
    if(ready){
      const f=a.swing?1-a.swing/(a.combo===3?.51:.33):0;
      const sweep=Math.sin(Math.PI*f);
@@ -134,7 +134,7 @@ export async function navigatorPreview(glider,art){
  }
  function animate(a,p,active,t,dt){
    const wet=p.swim&&active;
-   const ready=active&&p.grounded&&(a.hurt||a.hp&&(a.foe||a.swing||a.cast||a.dash));
+   const ready=active&&(p.grounded||a.trial&&(a.swing||a.cast))&&(a.hurt||a.hp&&(a.foe||a.swing||a.cast||a.dash));
    const mode=!active?5:wet?4:!ready?0:a.art==='bow'?2:a.art==='spell'?3:1;
    motion.motion(t,dt,mode,Math.hypot(p.vx,p.vz),a.combo,a.swing,a.cast,a.dash,a.hurt,
      a.shot?a.shot.t/a.shot.duration:0,actor.rotation.y,a.dx,a.dz);
@@ -158,6 +158,12 @@ export async function navigatorPreview(glider,art){
    moveBand();
  }
  actor.userData.sockets={right,left,band,badge,pose:motion?animate:pose,motion,
+   // 돌에 걸터앉는다. 엉덩이가 돌에 닿을 만큼 몸을 내리고 무릎을 접는다.
+   sit(){
+     actor.position.y-=.43*actor.scale.y;
+     for(const [side,s] of [['Right',1],['Left',-1]]){turn(side+'UpLeg',-1.42,0,s*.1);turn(side+'Leg',1.36,0,0);turn(side+'Foot',.06,0,0)}
+     turn('Spine02',.07,0,0);
+   },
    reach(amount){nav.solvePalm('Right',vector.set(-.24,1.22,.51),amount)}};
  return actor;
 }

@@ -6,7 +6,7 @@ async function stub(values){const m=new vm.SyntheticModule(Object.keys(values),f
 (async()=>{
  const three=await moduleAt('vendor/three/build/three.module.js');
  const trials=await moduleAt('src/shrine/BalanceTrials.js',{'three':three,'../util/rand.js':await stub({shuffle:a=>a}),'./BalanceTemple.js':await stub({templePart:()=>null}),'./BalanceOrderHomes.js':await stub({mixedHomeRanks:()=>[]})});
- const quest=await moduleAt('src/ui/QuestGuide.js',{'three':three,'../data/starsail.js':await stub({STARSAIL:{}})});
+ const quest=await moduleAt('src/ui/QuestGuide.js',{'three':three,'../data/starsail.js':await stub({STARSAIL:{}}),'../core/Journey.js':await stub({expedition:{active:false}})});
  const {Vector3}=three.namespace,{TwinBalance}=trials.namespace,{currentQuest}=quest.namespace;
  const d=Object.create(TwinBalance.prototype);d.seg={z0:-32,z1:-16};d.cells=[-3.6,-2.4,2.4,3.6].map(x=>({x,z:-27}));
  d.stock=[1,2,3,4].map((w,i)=>({w,at:-1,mesh:{visible:true,position:new Vector3((i-1.5)*1.9,0,-20.4)}}));d.held=null;d.instruction='各 판 두 칸';

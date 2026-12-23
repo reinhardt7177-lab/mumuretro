@@ -7,12 +7,12 @@ import {names} from './letters.js';
 const {sin,cos,PI}=Math;
 const cream=0xffedc7,gold=0xffb53a,red=0xc73821,navy=0x233c5c,teal=0x156268;
 const skin=0xffbc89,leather=0x713b27,sole=0x41261f;
-const coats={baker:0xd55127,fisher:teal,porter:navy,keeper:0xbd3628};
+const coats={baker:0xd55127,fisher:teal,porter:navy,keeper:0xbd3628,next:0x2f8a83};
 
 function portrait(body,id){
  const j=joint(body,V(0,1.35,0),'머리'),{ball,lock,lathe,beam,box}=j;
- const hair={baker:0x723222,fisher:0x77604f,porter:0x39211c,keeper:0x41302e}[id];
- const streak={baker:0xa8502c,fisher:0xd2c5aa,porter:0x5b3021,keeper:0x75473b}[id];
+ const hair={baker:0x723222,fisher:0x77604f,porter:0x39211c,keeper:0x41302e,next:0x8a4526}[id];
+ const streak={baker:0xa8502c,fisher:0xd2c5aa,porter:0x5b3021,keeper:0x75473b,next:0xb96a35}[id];
  ball(hair,0,1.65,-.05,.731,.71,.68);
  for(const s of [-1,1]){
    ball(skin,.32*s,1.552,.034,.105,.145,.093);
@@ -54,6 +54,12 @@ function portrait(body,id){
    }
    ball(red,.289,1.952,.205,.09,.103,.083);
    lock(cream,[[.289,1.952,.205],[.379,2.045,.16],[.442,2.165,.101]],.039);
+ }else if(id==='next'){
+   // 아직 모자도 훈장도 없다. 삐친 머리와 별 머리핀, 뒤로 묶은 꽁지머리.
+   for(let i=0;i<5;i++)lock(i%2?streak:hair,[[(i-2)*.07,1.94,-.08],[(i-2)*.13,2.06+.03*(i%2),-.12],[(i-2)*.19,2.1-.04*Math.abs(i-2),-.24]],.06);
+   lock(hair,[[0,1.78,-.33],[.05,1.7,-.52],[.02,1.5,-.6],[.1,1.34,-.56]],.12);
+   ball(red,.01,1.76,-.38,.17,.14,.12);
+   for(let i=0;i<5;i++)ball(gold,-.27+.05*sin(i*PI*.4),1.83+.05*cos(i*PI*.4),.2,.05,.05,.04);
  }else if(id==='porter'){
    ball(navy,0,1.928,-.044,.85,.364,.758,0,0,.11);
    lathe(red,0,-.028,[[.367,1.823],[.389,1.912]]);
@@ -141,20 +147,29 @@ function bakery(parent,stand){
  }
  for(const x of [-.317,0,.317])for(const z of [-.139,.139])bun(j,x,.947,z);
  j.finish();
+ // 흰솔의 답장. 전해 준 뒤에만 오븐 옆에 걸린다.
+ const reply=joint(root,V(0,0,0),'흰솔의 답장');
+ for(const s of [-1,1])reply.beam(leather,V(.5*s,.86,-.27),V(.5*s,1.72,-.27),.045);
+ reply.beam(cream,V(-.5,1.68,-.27),V(.5,1.68,-.27),.016);
+ for(let i=-1;i<=1;i++){
+   reply.box(0xfffaf0,.3*i,1.48,-.255,.25,.34,.014,0,0,.07*i);
+   reply.box(0x2f9fd0,.3*i+.07,1.38,-.243,.07,.07,.01,0,0,.785);
+ }
+ const letter=reply.finish();letter.visible=false;
  const steam=Array.from({length:5},()=>{
    const puff=new T.Mesh(new T.SphereGeometry(1,8,6),
      new T.MeshBasicMaterial({color:0xfff4df,transparent:true,depthWrite:false}));
    root.add(puff);return puff;
  });
- return t=>steam.forEach((puff,i)=>{
+ return Object.assign(t=>steam.forEach((puff,i)=>{
    const v=(t*.72+i*.2)%1;
    puff.position.set(.28*(i%3-1)+v*.094*sin(4*t+i),1.036+v*.618,.09*cos(i));
    puff.scale.set(.04+.047*v,.089+.05*v,.047);puff.material.opacity=.246*sin(v*PI);
- });
+ }),{letter});
 }
 
 function arms(body,id){
- const held=joint(body,V(-.205,1.207,0),'일손'),free=id==='porter'?held:joint(body,V(.205,1.207,0),'인사');
+ const held=joint(body,V(-.205,1.207,0),'일손'),free=id==='porter'||id==='next'?held:joint(body,V(.205,1.207,0),'인사');
  const mitt=id==='keeper'?teal:skin,coat=coats[id];
  for(const s of [-1,1]){
    const {ball,beam}=s<0?held:free;
@@ -185,6 +200,14 @@ function arms(body,id){
    for(let i=0;i<3;i++)box(cream,-.195,1.081,.451,.13,.015,.017,-.53,0,i*PI/3);
    free.beam(gold,V(.145,1.173,.355),V(.445,.916,.339),.034);
    free.beam(sole,V(.105,1.209,.357),V(.151,1.167,.355),.029);
+ }else if(id==='next'){
+   // 두 손으로 받쳐 든 새 수첩. 물음이 적힌 장이 펼쳐져 있다.
+   for(const s of [-1,1]){
+     box(0xa8452c,.155*s,1.1,.45,.32,.03,.42,.52,0,s*.17);
+     box(cream,.15*s,1.122,.443,.29,.03,.38,.52,0,s*.17);
+     for(let i=0;i<4;i++)box(0xb8a27a,.15*s,1.176-.036*i,.36+.062*i,.19,.008,.014,.52,0,s*.17);
+   }
+   box(red,.02,1.02,.62,.03,.012,.14,.9);
  }else{
    beam(leather,V(-.314,.959,.19),V(-.445,1.143,.69),.056);
    beam(0xd4842c,V(-.445,1.143,.69),V(-.776,1.459,1.949),.038);
@@ -266,11 +289,25 @@ function inhabitant(parent,id,x,z,phase){
  }};
 }
 
+// 다음 여행자. read가 0에서 1로 갈수록 수첩으로 고개를 숙인다.
+export function newcomer(parent){
+ const body=new T.Group();body.name='다음 여행자';parent.add(body);
+ outfit(body,'next');
+ const {head,paint}=portrait(body,'next'),{held}=arms(body,'next');
+ expeditionFit(body,head,false);
+ return {body,update(t,read){
+   const breath=sin(t*2.96);
+   head.rotation.set(.34*read+.029*breath,.07*sin(t*1.3)*(1-read),.05*cos(t*2.2));
+   head.position.y=1.35+.011*breath;
+   held.visible=read>.02;held.rotation.x=.5*(1-read)+.022*breath;
+   paint(t%3.61<.12,0,read<.9,false);
+ }};
+}
 export function residents(village,glacier){
  const stand={x:-4.58,z:.24,w:1.04,d:.61,h:2.57},steam=bakery(village,stand);
  const people=[inhabitant(village,'baker',-3.65,.2,.5),inhabitant(village,'fisher',-11,3.71,1.58),
    inhabitant(village,'porter',-2.6,-5,2.9),inhabitant(glacier,'keeper',-5,-2,2.12)];
- return {town:people.slice(0,3).map(n=>n.block),ice:[people[3].block],props:[stand],
+ return {town:people.slice(0,3).map(n=>n.block),ice:[people[3].block],props:[stand],reply:steam.letter,
    update(t,p,id,dt){
      steam(t);
      for(const n of people)n.update(t,p,id,dt);

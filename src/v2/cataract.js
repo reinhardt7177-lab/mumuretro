@@ -2,9 +2,9 @@ import * as T from 'three';
 import {planes} from './highlands.js';
 
 export function cataract(parent,art){
- const {shaders,pigment,wind}=art;
+ const {shaders,pigment,wind,nightfall}=art;
  const material=(key,transparent=false)=>new T.ShaderMaterial({
-   uniforms:{pigment:{value:pigment},seconds:wind},transparent,depthWrite:!transparent,side:T.DoubleSide,
+   uniforms:{pigment:{value:pigment},seconds:wind,nightfall},transparent,depthWrite:!transparent,side:T.DoubleSide,
    vertexShader:shaders[key+'.vert'],fragmentShader:shaders[key+'.frag']
  });
  const water=new T.Mesh(art.geometry(2,'uv'),material('falls'));
