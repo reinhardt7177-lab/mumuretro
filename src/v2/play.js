@@ -15,6 +15,7 @@ import {explorer,advance,blocked} from './travel.js';
 import {steed} from './steed.js';
 import {steedView} from './steedView.js';
 import {wardrobe,OUTFITS} from './wardrobe.js';
+import {score,moodOf} from './score.js';
 import {costume,rack} from './costume.js';
 import {finisher} from './finisher.js';
 import {buildHarbour,voyage,DECK} from './harbour.js';
@@ -179,11 +180,10 @@ const shade=contacts(scene,avatar,town);
 const p=explorer();
 let yaw=0,pitch=.22,clock=0,previous=0,notice='',until=0,arrived=ice||data.arrived===true;
 let cast=0,shown=-1,cardUntil=0,cue=null,remark='',remarkUntil=0;
-const note=$('note'),music=new Audio();
-music.preload='none';music.src='assets/audio/bgm/planet.mp3';
-music.loop=true;music.volume=.19;
+const note=$('note'),MUSIC_KEY='mumuplanet.audio.music.v1',music=score(()=>fx.device);
+try{music.on=localStorage.getItem(MUSIC_KEY)!=='off'}catch{}
 // 사당은 해안과 같은 엔진에서 열린다. 여섯 곳의 규칙은 temple.js가 돌리고 여기서는 화면과 조작만 잇는다.
-let temple=null,playing=false,pressed={};
+let temple=null,pressed={};
 const TOUCH_KEYS=/(^|· |\/ )[EQR] (— )?/g;
 const loadTemple=()=>temples??=import('./temple.js').then(async m=>{await m.prefetch();return m.temples({renderer,camera,sky,art:landscapeArt,book,avatar,say,
  onLeave(from,done){
@@ -191,7 +191,6 @@ const loadTemple=()=>temples??=import('./temple.js').then(async m=>{await m.pref
    flight={mist:1,landed:true};previous=0;resize();book.returnHome();stopMoving();
    const gate=gates.find(g=>g.id===from),side=Math.sign(p.x-gate.x)||1;
    if(Math.hypot(p.x-gate.x,p.z-gate.z)<.4)p.x+=side;
-   if(playing)music.play().catch(()=>{});
    save();rouse();
  },
  openChat(who,line,label,next){
@@ -211,7 +210,6 @@ async function visit(id){
    while(clock-begun<.42)await new Promise(requestAnimationFrame);
    place.sound(!fx.muted);
    await place.enter(id);book.enter(id);
-   playing=!music.paused;music.pause();
    temple=place;document.body.classList.add('inside');text('start','사당 밖으로');
  }catch(error){
    console.error('사당',error);if(!temples||!(await temples.catch(()=>0)))temples=null;if(book.inside)book.returnHome();
@@ -925,6 +923,12 @@ function reset(){
  arrived=false;save();if(note.open)note.close();
 }
 const controls=controller({look(dx,dy){if(film)return;if(temple){temple.look.yaw-=dx;temple.look.camPitch=clamp(temple.look.camPitch+dy,.12,1.3);return}if(ship.aboard){ship.look+=dx;ship.pitch=clamp(ship.pitch+dy,.05,.81);return}yaw+=dx;swing=null;pitch=clamp(pitch+dy,-.11,.91)},centre,toggle,action,reset,strike,dodge,bow,spell,freeze,art:ultimate,call:whistle});
+// 교실에서는 한 번에 꺼져야 한다. 소리 단추는 수첩을 열지 않아도 늘 보인다.
+function soundLabels(){
+ text('sound',music.on?'음악 끄기':'음악 켜기');text('fx',fx.muted?'소리 켜기':'소리 끄기');
+ $('hush').classList.toggle('off',fx.muted);$('hush').setAttribute('aria-label',fx.muted?'소리 켜기':'소리 끄기');
+}
+function hushAll(){fx.toggle();temples?.then(t=>t.sound(!fx.muted));soundLabels()}
 note.addEventListener('close',()=>{previous=0;document.activeElement?.blur()});
 // React on contact, including a second finger while steering. Preserve
 // keyboard and assistive clicks without repeating on pointer release.
@@ -932,14 +936,11 @@ $('dodge').onpointerdown=e=>{if(e.button===0)dodge()};
 $('dodge').onclick=e=>{e.currentTarget.blur();if(e.detail===0)dodge()};
 for(const [id,fn] of Object.entries({quest:centre,journal:toggle,close:toggle,resume:toggle,retry:reset,use:action,skip:action,stay:action,frost:freeze,strike,bow,spell,art:ultimate,call:whistle,
  retreat:()=>{note.close();respawn()},
- fx:()=>{fx.toggle();text('fx',fx.muted?'효과음 켜기':'효과음 끄기')},
+ fx:hushAll,hush:hushAll,
  cool:()=>{pressed.power='cool'},undo:()=>{pressed.recover=true},
  start:()=>{if(temple){note.close();temple.leave();return}controls.clear();up=false;spawn('harbour');arrived=false;save();note.close()},
- sound:async()=>{
-  if(music.paused){try{await music.play()}catch{$('sound').textContent='재생 불가';return}}
-  else music.pause();
-  $('sound').textContent=music.paused?'음악 켜기':'음악 끄기';
- }}))$(id).onclick=e=>{e.currentTarget.blur();fn()};
+
+ sound:()=>{music.on=!music.on;try{localStorage.setItem(MUSIC_KEY,music.on?'on':'off')}catch{}soundLabels()}}))$(id).onclick=e=>{e.currentTarget.blur();fn()};
 // 느린 기기에서는 칠하는 픽셀을 스스로 줄인다. 오르내리면 출렁이므로 올리지는 않는다.
 const grades=[2200000,1400000,900000,560000],pace=[];
 let grade=0,rest=2;
@@ -1187,6 +1188,7 @@ function tick(ms){
  if(previous)keepPace((ms-previous)/1000);
  const dt=previous?Math.min((ms-previous)/1000,.075):1/60;
  previous=ms;clock+=dt;
+ music.update(moodOf({temple,film:film&&film.id!=='send'&&film.id!=='bind',soaring:last.flying||film,trial:combat.trial,foe:combat.foe,aboard:ship.aboard,riding:pony.riding,wild,ice,z:p.z}),dt);
  if(flight)flight.mist+=((flight.landed?0:1)-flight.mist)*(1-Math.exp(-dt*(flight.landed?3.2:9)));
  if(flight?.landed&&flight.mist<.35)flight=null;
  if(temple){
@@ -1335,7 +1337,7 @@ function rehearse(){
  renderer.render(scene,camera);
  for(const [o,visible,culled,count] of kept){o.visible=visible;o.frustumCulled=culled;if(count===0)o.geometry.drawRange.count=0}
 }
-tick(0);rehearse();fx.open();$('load').hidden=true;
+soundLabels();tick(0);rehearse();fx.open();$('load').hidden=true;
 if(book.inside){
  // 사당에서 창을 닫았다 열면, 나왔을 때 들어갔던 문 앞에 서 있어야 한다.
  const g=gates.find(g=>g.id===book.door);
@@ -1345,5 +1347,5 @@ if(book.inside){
 else if((wander||data.field?.here)&&!ice)crossOver(true,'field');
 
 if(params.has('audit')){
- window.preview={field,pony,closet,dress,look(v){yaw=v;pitch=.2},get wild(){return wild},get flight(){return !!flight},get temple(){return temple},visit,last,p,ship,combat,thaw,places,blizzard,hill,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
+ window.preview={music,fx,field,pony,closet,dress,look(v){yaw=v;pitch=.2},get wild(){return wild},get flight(){return !!flight},get temple(){return temple},visit,last,p,ship,combat,thaw,places,blizzard,hill,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
 }

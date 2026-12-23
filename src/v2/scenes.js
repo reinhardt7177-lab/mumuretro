@@ -6,6 +6,7 @@ import {stirLines,heaveLines,seatLines,lastLayer,bindLines,sendLines} from './ch
 import {perch,path} from './last.js';
 import {seat,area} from './layers.js';
 
+const SOUND_KEY='mumuplanet.audio.muted.v1'; // core/Audio.js와 같은 칸
 export const duration={dawn:12.6,meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12,burst:7.4,lee:6.6,moth:6,wake:12.4,stir:6.8,hours:8.4,heave:8.6,seat:18.4,bind:8.4,send:27};
 // 소포가 별바다로 사라지고 다음 여행자의 아침이 시작되는 때, 그리고 끝 카드가 뜨는 때.
 export const MORNING=14,CARD=26;
@@ -134,8 +135,10 @@ export function frameShot(camera,{id,t,site,from},p){
 }
 
 // Trigger only from interaction. A muted game still signals departure with the flag.
+// 끈 소리는 그 기기에 남는다. 1.0과 사당이 쓰는 저장 칸을 같이 쓴다.
 export function chimes(){
  let ctx,mix,stream,howl,storm,hiss,muted=false,lastGust=0;
+ try{muted=localStorage.getItem(SOUND_KEY)==='true'}catch{}
  function prepare(){
    if(!window.AudioContext||muted)return;
    if(!ctx){
@@ -182,8 +185,8 @@ export function chimes(){
    s.connect(f).connect(g).connect(mix);s.start(now,Math.random()*2);s.stop(now+len);
  }
  let lastSplash=0;
- return {get muted(){return muted},toggle(){
-     muted=!muted;if(!muted)prepare();
+ return {get muted(){return muted},get device(){return ctx&&!muted?{ctx,mix}:null},toggle(){
+     muted=!muted;try{localStorage.setItem(SOUND_KEY,String(muted))}catch{}if(!muted)prepare();
      if(mix)mix.gain.setTargetAtTime(muted?0:1,ctx.currentTime,.018);
    },
    start(id){
