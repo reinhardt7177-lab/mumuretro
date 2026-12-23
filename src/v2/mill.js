@@ -32,6 +32,8 @@ export function goal(m,up){
  if(!up)return 'lift';
  return m.leaked&&!m.open&&!m.fixed?'patch':'ice';
 }
+// 목표창은 무엇을 이룰지만 말한다. 얼리고 고치고 녹이는 차례는 물길을 보고 알아낸다.
+export const errand=m=>!m.met?'여울 만나기':running(m)?'모래 선장 만나기':'물레를 다시 돌리기';
 export const spots={
  yeoul:[7,.85],lift:[3.65,-6.25],patch:[4.2,-10.6],ice:[4.2,-15.45],captain:[4.65,4.1]
 };
@@ -56,8 +58,8 @@ export function labels(m,up){
 export function record(m){
  if(m.sent)return '종이 한 번 울렸다. 배를 끌어올린 건 물레축에 감긴 밧줄이었다. 모래 선장에게 가면 첫 출항을 다시 볼 수 있다.';
  if(running(m))return '물이 날개를 밀고, 축에 달린 감개가 돌아간다. 선착장으로 내려가 모래 선장에게 출항을 부탁하자.';
- if(m.fixed)return '홈통의 걸쇠가 딸깍 잠겼다. 이제 끝쪽 얼음을 녹이면 물이 어디까지 닿을까?';
- if(m.open)return '물이 홈통 틈으로 쏟아진다. 여울에게 빌린 팔찌로 수문을 다시 얼려 보면 어떨까?';
- if(m.leaked)return '얼음이 임시 물막이가 됐다. 승강기와 수문 사이, 비스듬히 걸린 홈통부터 고치자.';
+ if(m.fixed)return '홈통의 걸쇠가 딸깍 잠겼다. 물길은 이어졌는데 물이 없다.';
+ if(m.open)return '물이 홈통 틈으로 쏟아진다. 물살이 세서 손을 댈 수가 없다. 물이 잠깐만 멎어 준다면.';
+ if(m.leaked)return '얼음이 물을 막고 있다. 물이 새던 자리에 홈통 한 조각이 비스듬히 걸려 있다.';
  return '여울과 날개를 밀어 보니 축은 잘 돌아간다. 물레 왼쪽 노란 승강기를 타고 올라가 보자. 빌린 팔찌로 물을 얼리거나 녹일 수 있다.';
 }

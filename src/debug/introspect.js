@@ -46,14 +46,14 @@ export function installDebug(ctx) {
           + post.bloom.renderTargetBright.width * post.bloom.renderTargetBright.height;
       }
       const outlinePx = q && !q.get('outline') ? 0 : px;
-      const fill = px + outlinePx + bloomPx + px * 2;  // 씬 + 외곽선 + 블룸 + 그레이드 + 출력
+      const fill = px + outlinePx + bloomPx + px;  // 씬 + 외곽선 + 블룸 + 출력(그레이드 포함)
       const sm = engine.sun.castShadow ? engine.sun.shadow.mapSize.x * engine.sun.shadow.mapSize.y : 0;
       const M = (v) => +(v / 1e6).toFixed(2);
       return {
         단수: q ? q.name : '(없음)',
         화면: `${W}x${H}`, 픽셀비: r.getPixelRatio(),
         칠하는픽셀: { 씬: M(px), 외곽선: M(outlinePx), 블룸: M(bloomPx),
-          그레이드: M(px), 출력: M(px), 합계Mpx: M(fill) },
+          출력: M(px), 합계Mpx: M(fill) },
         그림자맵Mpx: M(sm),
         그리기호출: calls, 삼각형: tris,
       };

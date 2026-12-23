@@ -4,6 +4,7 @@ import {starArts} from './starlight.js';
 import {joint} from './model.js';
 import {V} from './paint.js';
 import {smooth} from './ground.js';
+import {HIGH} from './duel.js';
 
 function spirit(parent,boss,id){
  const unit=new T.Group();parent.add(unit);
@@ -85,7 +86,7 @@ export function battleView(scene,a,art){
        const melee=artId==='sword';
        const reach=(e.boss?.94:.54)/Math.max(1,Math.hypot(p.x-e.x,p.z-e.z));
        art.effects.contact(melee?(heavy?2:1):4,e.x+(p.x-e.x)*reach,
-         e.y+(e.royal?1.66:e.boss?1.27:.85),e.z+(p.z-e.z)*reach);
+         e.y+(e.royal?p.y>=HIGH?3.9:1.66:e.boss?1.27:.85),e.z+(p.z-e.z)*reach);
        if(!melee)arts.burst(e,artId);
        return;
      }
@@ -97,14 +98,15 @@ export function battleView(scene,a,art){
      const pose=active&&a.hp?a.patterns?.sample(a.foe):null;
      for(const e of a.foes){
        const {unit,model,mat,footprint}=cast[e.id];
-       unit.visible=e.boss===ice&&(!e.dead||e.timer>0);
+       unit.visible=e.boss===ice&&(!e.dead||e.timer>0||!!e.calm);
        if(!unit.visible)continue;
        const wind=e.mode==='wind'?1-e.timer/e.delay:0;
-       const squat=wind*.21,scale=(e.boss?2.02:.98)*(e.dead?smooth(0,.6,e.timer):1);
-       unit.position.set(e.x,floor(e.x,e.z)+.025,e.z);
-       unit.rotation.y=e.face;
+       const squat=wind*.21,scale=(e.boss?2.02:.98)*(e.dead&&!e.calm?smooth(0,.6,e.timer):1);
+       const seat=e.calm||e;
+       unit.position.set(seat.x,floor(seat.x,seat.z)+.025,seat.z);
+       unit.rotation.y=e.calm?.25:e.face;
        const hopping=Math.abs(Math.sin(t*(e.mode==='chase'?6.8:3.1)+e.id));
-       model.position.y=.049+(e.mode==='chase'?.238:.124)*hopping+(e.dead?1-e.timer:0);
+       model.position.y=.049+(e.mode==='chase'?.238:.124)*hopping*(e.calm?.35:1)+(e.dead&&!e.calm?1-e.timer:0);
        const recoil=art?.effects.recoil(e.hurt)??e.hurt*4;
        const drive=e===a.foe&&pose?pose[4]:0;
        model.position.z=-.23*recoil+(e.pattern===3?drive:0);

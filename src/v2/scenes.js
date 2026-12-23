@@ -1,9 +1,31 @@
 import {smooth} from './ground.js';
 import {V} from './paint.js';
+import {sites} from './stir.js';
+import {stirLines,heaveLines,seatLines,lastLayer,bindLines,sendLines} from './chapters.js';
+import {perch,path} from './last.js';
+import {seat,area} from './layers.js';
 
-export const duration={meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12};
-export function caption({id,t},up){
+export const duration={dawn:12.6,meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12,burst:7.4,lee:6.6,moth:6,wake:12.4,stir:6.8,hours:8.4,heave:8.6,seat:18.4,bind:8.4,send:27};
+// 소포가 별바다로 사라지고 다음 여행자의 아침이 시작되는 때, 그리고 끝 카드가 뜨는 때.
+export const MORNING=14,CARD=26;
+export function caption({id,t,heard,site,line},up){
  switch(id){
+   case 'stir':return stirLines[site][t<3.4?0:1];
+   case 'heave':return heaveLines[t<2.6?0:t<5.2?1:2];
+   case 'seat':return t<14.6?'시간의 지킴이　'+seatLines[t<3.6?0:t<7.2?1:t<11.2?2:3]:lastLayer;
+   case 'bind':return bindLines[t<2.8?0:t<5.6?1:2];
+   case 'send':return t<3.6?sendLines[0]:t<8.4?sendLines[1]:t<MORNING?'':t<18.2?sendLines[2]:t<22.4?'새 수첩　“'+line+'”':t<CARD?sendLines[3]:'';
+   case 'hours':return t<2.8?'다섯 지킴이가 모두 눈을 떴다.':t<5.8?'쌍봉 빙하 서쪽, 잠겨 있던 고리가 천천히 돌기 시작한다.':'시간의 문이 열렸다.';
+   case 'dawn':return t<3.4?'같은 별을 한참 따라왔다. 오늘, 드디어 닿았다.':t<6.8?'그런데 조용하다. 폭포만 빼고.':
+     t<10?'물레가 멈췄다. 종도, 우편배도.':'누가 이 별을 멈춰 세운 걸까.';
+   case 'burst':return t<2.3?'서리갈기가 비켜서자, 막혀 있던 바람이 쏟아졌다.':t<4.7?'우체통이 벌컥 열리고 흰 종이가 날아올랐다.':
+     '저렇게 높은 데까지. 바람이 어디로 불었기에?';
+   case 'lee':return t<2?'도장을 찍자 나비 무늬가 반짝였다.':t<4.2?'바람이 뚝 그쳤다. 서리갈기가 돌아와 앉아 있었다.':
+     '길을 막은 게 아니었다. 등으로 바람을 막고 있었다.';
+   case 'moth':return t<2.8?'두 봉우리 사이에 누가 떠 있다. 눈을 꼭 감고 있다.':'깊은 잠 속에서 길게 숨을 내쉰다. 그 숨이 바람이 된다.';
+   // heard: 앞사람의 젖은 편지 세 통을 모두 가져왔다.
+   case 'wake':return t<3.1?'서리가 녹아내리고, 감긴 눈이 천천히 열린다.':t<6.4?(heard?'루미라　…답장이 있었구나.':'루미라　오래 기다렸어. 내 편지에는 아직 답장이 없니?'):
+     t<9.4?(heard?'루미라　겨울은 건네주는 거라고. 그래, 봄에게 잠깐 맡길게.':'루미라　너무 오래 붙잡고 있었나 봐. 이제 봄에게 맡길게.'):'눈이 녹은 자리마다 노란 꽃이 고개를 들었다. 별빛 훈장을 받았다.';
    case 'meet':return t<2.7?'여울　손으로 밀면 잘 도는데…':'여울　홈통이 말랐어. 내 물의 팔찌를 써 볼래?';
    case 'ride':return up?'물돌마을  ·  선착장':'물돌마을  ·  갈림 수문';
    case 'leak':return t<1.33?'얼음이 녹았다!':'물이 새고 있어. 저 조각이 자꾸 흔들려!';
@@ -16,7 +38,7 @@ export function caption({id,t},up){
  }
 }
 const aim=V(),offset=V();
-export function frameShot(camera,{id,t},p){
+export function frameShot(camera,{id,t,site,from},p){
  const narrow=camera.aspect<.83;
  function shot(x,y,z,dx,dy,dz,extra=1.6){
    aim.set(x,y,z);
@@ -24,6 +46,67 @@ export function frameShot(camera,{id,t},p){
    camera.position.copy(aim).add(offset);camera.lookAt(aim);
  }
  switch(id){
+   case 'stir':{
+     const {x,y,z,view:[a,b,c]}=sites[site],k=1-.035*t;
+     // 그림자의 자리는 고개와 호수 두 곳이다.
+     if(site==='shadow'&&t>3.4)shot(7,.6,29,-6+.5*t,5.6,14-.4*t,1.3);
+     else if(site==='water'&&t>3.4)shot(4.4,3.2,16.4,-8.6+.2*t,1.2,-4.2,1.25);
+     else shot(x,y+1.1,z,a*k,b,c*k,1.35);
+     break;
+   }
+   case 'heave':
+     if(t<5.2)shot(area.x,2.9,area.z,-3.4+.5*t,3.1-.12*t,15.2-.5*t,1.35);
+     else shot(.7,3.3,area.z+1.4,3.6-.5*(t-5.2),.9,6.6-.2*(t-5.2),1.4);
+     break;
+   case 'seat':
+     if(t<3.6)shot(seat.x+.3,3.8,seat.z,-3.7+.22*t,.25,5.3-.3*t,1.25);
+     else if(t<7.2)shot(seat.x+2.6,2.6,-7,-5.6+.25*(t-3.6),4.1,-11,1.2);
+     else if(t<11.2)shot(seat.x+1.6,4.6+2.1*(t-7.2),seat.z,1.2,-1.9-1.15*(t-7.2),9.2,1.2);
+     else if(t<14.6)shot(seat.x+.5,4.3,-13.6,-2.9+.12*(t-11.2),.1,4.1-.15*(t-11.2),1.3);
+     else shot(.6,1.7,-10.2,-3.6+.3*(t-14.6),2.3,5.2,1.3);
+     break;
+   case 'bind':
+     if(t<2.8)shot(0,15.1,48.7,-4.8+.35*t,.5,5.4-.2*t,1.35);
+     else if(t<5.6)shot(0,14.7,50.2,3.5-.2*(t-2.8),.45,-2.9,1.4);
+     else shot(0,15.3,56,3.9-.3*(t-5.6),.2,-9.4,1.2);
+     break;
+   case 'send':
+     if(t<3.6)shot(from.x,from.y+1.7+.5*t,from.z+1.2,-3.6+.2*t,-.9,-6.8,1.3);
+     else if(t<8.4)shot(2,25,70,-20+.9*(t-3.6),12,64,1.1);
+     else if(t<MORNING){const q=path(from,Math.min(1,t/13));shot(q.x,q.y-1.2,q.z,-2.4,-3.4,-8.6-.5*(t-8.4),1.2)}
+     else if(t<18.2)shot(0,3.6,92,.9,1.9,8.2-.2*(t-MORNING),1.1);
+     else if(t<22.4)shot(0,3.05,94,1.15-.08*(t-18.2),.3,3.5-.08*(t-18.2),1.25);
+     else shot(0,8,70,-11+.3*(t-22.4),6.5,42-.6*(t-22.4),1.2);
+     break;
+   case 'hours':
+     if(t<2.8)shot(-9,3.2,-10,3.4-.3*t,.9,9.5-.5*t,1.3);
+     else shot(-9,3.5,-10,2.2-.35*t,-.5,6.2-.25*t,1.4);
+     break;
+   case 'dawn':
+     if(t<3.4)shot(0,7,52,-11+t,15,49-1.4*t,1.15);
+     else if(t<6.8)shot(3,8,-8,-22+1.2*t,6.5,36-t,1.3);
+     else if(t<10)shot(9.6,6.6,-2,-7+.35*t,1.1,13.5-.45*t,1.3);
+     else shot(0,3.6,92,.9,1.9,8.2,1.1);
+     break;
+   case 'burst':
+     if(t<2.3)shot(3,4.4,-14,.6*t-1,-1.2,15.5-1.1*t,1.15);
+     else if(t<4.7)shot(3,4.6,-20,5.4-.4*t,-1.1,9.5,1.3);
+     else shot(-15,5.4,-4.5,6.6-.35*t,3.6,-9.2,1.25);
+     break;
+   case 'lee':
+     if(t<2)shot(3,2.9,-20,-1.1+.2*t,.35,3.6,1.3);
+     else shot(-3.8,2.9,-18.6,4.4-.3*t,.9,6.2-.2*t,1.3);
+     break;
+   case 'moth':
+     if(t<2.8)shot(3,4.6,-10,-4.4+.5*t,-1.6,11.6-.7*t,1.25);
+     else shot(3,5.1,-10,1.5-.2*t,.1,6.3-.25*t,1.5);
+     break;
+   case 'wake':
+     if(t<3.1)shot(3,3.9,-10,.7-.2*t,.1,5.3-.3*t,1.5);
+     else if(t<6.4)shot(3,3.3,-8,3.1-.15*t,.9,6.6,1.35);
+     else if(t<9.4)shot(1.2,2.2,-8.2,-3.2+.25*t,.75,6.4-.25*t,1.25);
+     else shot(3,4.8,-10,-5.5+.2*t,2.6,14.5,1.3);
+     break;
    case 'meet':{
      shot(7,2.912,.85,-.95+.103*t,.26,1.61+.074*t,1.42);break;
    }
@@ -50,7 +133,7 @@ export function frameShot(camera,{id,t},p){
 
 // Trigger only from interaction. A muted game still signals departure with the flag.
 export function chimes(){
- let ctx,mix,stream,muted=false;
+ let ctx,mix,stream,howl,storm,muted=false,lastGust=0;
  function prepare(){
    if(!window.AudioContext||muted)return;
    if(!ctx){
@@ -65,6 +148,9 @@ export function chimes(){
      filter.type='bandpass';filter.frequency.value=1250;filter.Q.value=.54;
      stream=ctx.createGain();stream.gain.value=0;
      noise.connect(filter).connect(stream).connect(mix);noise.start();
+     // 빙하의 바람. 같은 잡음에서 낮은 소리만 거른다.
+     howl=ctx.createBiquadFilter();howl.type='bandpass';howl.Q.value=1.1;
+     storm=ctx.createGain();storm.gain.value=0;noise.connect(howl).connect(storm).connect(mix);
    }
    if(ctx.state==='suspended')ctx.resume().catch(()=>{});
  }
@@ -85,18 +171,20 @@ export function chimes(){
    },
    start(id){
      prepare();
-     if(id==='meet'||id==='ride'||id==='sail')tone(133,.54,.107,'triangle',86);
-     else if(id==='freeze'||id==='leak'||id==='flow'){tone(884,.71);tone(1319,1.19,.027)}
+     if(id==='meet'||id==='ride'||id==='sail'||id==='burst'||id==='moth'||id==='heave')tone(133,.54,.107,'triangle',86);
+     else if(id==='stir'||id==='hours'||id==='seat'||id==='bind'||id==='send'){tone(98,2.6,.13,'triangle',147);tone(392,2.2,.05);tone(587,2.8,.036)}
+     else if(id==='bell'){tone(523.25,3.55,.119);tone(1052,2.79,.059);tone(1391,2.16,.046);tone(2181,1.64,.023)}
+     else if(id==='freeze'||id==='leak'||id==='flow'||id==='lee'||id==='wake'){tone(884,.71);tone(1319,1.19,.027)}
    },
    fight(event,heavy=false){
      if(['swish','dash','bow','spell','awaken'].includes(event))prepare();
-     if(event==='awaken'||event==='veil'){
+     if(event==='awaken'||event==='veil'||event==='gust'){
        tone(165,2.4,.07,'triangle',220);tone(330,1.7,.08);tone(494,2.2,.057);
      }
      if(event==='bow')tone(1021,.26,.067,'triangle',461);
      if(event==='spell'){tone(440,.6,.077,'sine',1320);tone(660,.78,.043,'triangle',1760)}
      if(event==='deflect')tone(266,.29,.07,'triangle',114);
-     if(event==='fall'||event==='break'){tone(1480,.67,.058);tone(987,.85,.07);tone(494,.54,.052)}
+     if(event==='fall'||event==='break'||event==='spent'){tone(1480,.67,.058);tone(987,.85,.07);tone(494,.54,.052)}
      if(event==='swish')tone(230,.17,.063,'triangle',581);
      if(event==='dash'){tone(381,.21,.048,'triangle',105);tone(710,.115,.023,'sine',1530)}
      if(event==='counter'||event==='victory'){
@@ -123,6 +211,14 @@ export function chimes(){
        tone(784,1.65,.047);tone(1175,1.11,.046);
      }
    },
+   // 바람을 하나 갈아탈 때마다 한 음씩 높아진다.
+   rise(n){const hz=[523.25,659.25,783.99,1046.5][n];tone(hz,2.4,.085);tone(hz*1.5,2,.04);tone(hz/2,1.6,.05,'triangle')},
+   wind(t,level){
+     if(!ctx||muted||t-lastGust<.1)return;
+     lastGust=t;
+     storm.gain.setTargetAtTime(.17*level,ctx.currentTime,.16);
+     howl.frequency.setTargetAtTime(260+330*level,ctx.currentTime,.2);
+   },
    water(t,p,open,powered){
      if(!ctx||muted)return;
      const dist=powered?Math.hypot(p.x-9,p.z+2):Math.hypot(p.x-6,p.z+11);
@@ -142,6 +238,10 @@ export function chimes(){
        const beat=u=>Math.floor(29*smooth(2,8,u));
        if(beat(before)!==beat(t))tone(166,.18,.078,'triangle',81);
      }
+     // 언덕이 솟는 동안의 낮은 울림. 마지막 한 번은 줄이 어긋나는 소리다.
+     if(id==='heave')for(const at of [1,1.7,2.4,3.6])if(before<at&&t>=at)tone(at>3?148:92,at>3?.5:.8,.12,'triangle',46);
+     if(id==='send')[3.6,5.2,6.8,8.4].forEach((at,n)=>{if(before<at&&t>=at)this.rise(n)});
+     if(id==='seat'&&before<7.4&&t>=7.4){tone(523.25,3.1,.06);tone(784,2.6,.045);tone(1175,2.2,.03)}
      if(id==='ride'&&t<2.42&&Math.floor(t*6)>Math.floor(before*6))tone(184,.17,.053,'triangle',114);
    }
  };

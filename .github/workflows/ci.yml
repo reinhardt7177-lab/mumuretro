@@ -22,5 +22,12 @@ jobs:
           node tools/check-journey.mjs
           node tools/check-terrain-corners.mjs
           node tools/check-wind-song.mjs
+          node tools/check-frost.mjs
+          node tools/check-chapters.mjs
+          node tools/check-gale.mjs
+          node tools/check-lumira.mjs
+          node tools/check-stir.mjs
+          node tools/check-layers.mjs
+          node tools/check-last.mjs
           node tools/build-web.cjs
           node tools/check-web-release.cjs

@@ -141,16 +141,25 @@ function bakery(parent,stand){
  }
  for(const x of [-.317,0,.317])for(const z of [-.139,.139])bun(j,x,.947,z);
  j.finish();
+ // 흰솔의 답장. 전해 준 뒤에만 오븐 옆에 걸린다.
+ const reply=joint(root,V(0,0,0),'흰솔의 답장');
+ for(const s of [-1,1])reply.beam(leather,V(.5*s,.86,-.27),V(.5*s,1.72,-.27),.045);
+ reply.beam(cream,V(-.5,1.68,-.27),V(.5,1.68,-.27),.016);
+ for(let i=-1;i<=1;i++){
+   reply.box(0xfffaf0,.3*i,1.48,-.255,.25,.34,.014,0,0,.07*i);
+   reply.box(0x2f9fd0,.3*i+.07,1.38,-.243,.07,.07,.01,0,0,.785);
+ }
+ const letter=reply.finish();letter.visible=false;
  const steam=Array.from({length:5},()=>{
    const puff=new T.Mesh(new T.SphereGeometry(1,8,6),
      new T.MeshBasicMaterial({color:0xfff4df,transparent:true,depthWrite:false}));
    root.add(puff);return puff;
  });
- return t=>steam.forEach((puff,i)=>{
+ return Object.assign(t=>steam.forEach((puff,i)=>{
    const v=(t*.72+i*.2)%1;
    puff.position.set(.28*(i%3-1)+v*.094*sin(4*t+i),1.036+v*.618,.09*cos(i));
    puff.scale.set(.04+.047*v,.089+.05*v,.047);puff.material.opacity=.246*sin(v*PI);
- });
+ }),{letter});
 }
 
 function arms(body,id){
@@ -270,7 +279,7 @@ export function residents(village,glacier){
  const stand={x:-4.58,z:.24,w:1.04,d:.61,h:2.57},steam=bakery(village,stand);
  const people=[inhabitant(village,'baker',-3.65,.2,.5),inhabitant(village,'fisher',-11,3.71,1.58),
    inhabitant(village,'porter',-2.6,-5,2.9),inhabitant(glacier,'keeper',-5,-2,2.12)];
- return {town:people.slice(0,3).map(n=>n.block),ice:[people[3].block],props:[stand],
+ return {town:people.slice(0,3).map(n=>n.block),ice:[people[3].block],props:[stand],reply:steam.letter,
    update(t,p,id,dt){
      steam(t);
      for(const n of people)n.update(t,p,id,dt);

@@ -43,6 +43,7 @@ async function run(){
   }
   await p.goto(new URL('/?audit',url).href);
   await p.waitForFunction(()=>window.preview);
+  if(await p.evaluate(()=>!!preview.film))await p.click('#skip');
   const fromField=process.argv.includes('--field');
   await p.evaluate(async ({id,trace,fromField})=>{
    const {routes}=await import('/src/core/Journey.js');

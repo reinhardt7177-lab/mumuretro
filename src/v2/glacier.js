@@ -190,7 +190,9 @@ export function buildGlacier(parent,art){
      put('pole',0xffd169,x+s*.98,3.54,front+.46,.234,.44,.234);
      for(const off of [-.22,.22])put('pole',wood,x+s*.98,3.54+off,front+.46,.268,.075,.268);
    }
-   block(x,z,6.2,5.2,7.9);
+   // 지붕은 용마루까지 여섯 단. 바람은 집 전체를 한 벽으로 본다(gale.js).
+   blocks.push({x,z,w:6.2,d:5.2,h:5.2,top:7.9});
+   for(const [w,h] of [[5,5.75],[3.8,6.2],[2.6,6.65],[1.4,7.1],[.6,7.5]])blocks.push({x,z,w,d:5.2,h,roof:true});
    put('box',cream,x,3.28,z,6,3.56,5);
    for(const y of [1.74,4.73,5.06])put('box',wood,x,y,z,6.19,.19,5.18);
    for(const u of [-2.98,-.81,.81,2.98])put('box',wood,x+u,3.25,z,.19,3.5,5.16);
@@ -290,10 +292,12 @@ export function buildGlacier(parent,art){
  flakes.setAttribute('position',positions);
  const cloud=new T.Points(flakes,new T.PointsMaterial({color:0xffffff,size:.062,transparent:true,opacity:.82,depthWrite:false}));
  parent.add(cloud);
- return {blocks,update(t){
+ let blown=0;
+ return {blocks,update(t,dt=0,wind=0){
+   blown+=dt*wind*17;
    for(const step of tick)step(t);
    for(let i=0;i<seed.length;i+=3){
-     positions.setXYZ(i/3,seed[i]+1.44*sin(.83*t+i),18-(seed[i+1]+t*(.67+.17*(i%5)))%18,seed[i+2]+cos(t*.54+i));
+     positions.setXYZ(i/3,seed[i]+1.44*sin(.83*t+i),18-(seed[i+1]+t*(.67+.17*(i%5)))%18,-28+(seed[i+2]+28+blown)%104+cos(t*.54+i));
    }
    positions.needsUpdate=true;
  }};

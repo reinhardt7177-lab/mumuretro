@@ -249,7 +249,7 @@ export class Engine {
   }
 
   // 후처리를 붙이면 컴포저가 외곽선 패스까지 감싸서 그린다. 없으면 기존 경로 그대로.
-  attachPost(post) { this.post = post; this.applySize(); }
+  attachPost(post) { this.post = post; this.applySize(); this.compileOnly(() => post.warm()); }
 
   // 사당 안팎 전환. 배경·안개는 씬마다 다르므로 씬 자신이 들고 있고, 여기선 갈아 끼우기만 한다.
   setScene(scene) { this.scene = scene; this.interiorArt=prepareInteriorScene(this.renderer,scene);this.applySceneShadows(); }
@@ -293,19 +293,48 @@ export class Engine {
   // 가장 낮은 단수에서만 뺀다 — 실루엣이 뭉개지므로 마지막에 버릴 것이다.
   drawScene() {
     syncInteriorScene(this.scene);
-    if (quality.get('outline')) this.outline.render(this.scene, this.camera);
+    if (quality.get('outline')) {
+      if (this.post) this.post.unfinished = true;
+      try { this.renderer.render(this.scene, this.camera); } finally { if (this.post) this.post.unfinished = false; }
+      this.outline.renderOutline(this.scene, this.camera);
+    }
     else this.renderer.render(this.scene, this.camera);
+  }
+
+  // draw가 부르는 render()를 모두 컴파일로 바꾼다. 셰이더를 하나씩 기다리지 않고 한꺼번에 맡긴다.
+  compileOnly(draw) {
+    const renderer=this.renderer,render=renderer.render,target=renderer.getRenderTarget();
+    if(!renderer.extensions.has('KHR_parallel_shader_compile'))return;
+    renderer.render=(scene,camera)=>{renderer.compile(scene,camera)};
+    try{draw()}finally{renderer.render=render;renderer.setRenderTarget(target)}
+  }
+
+  // three는 그림자용 재질을 그릴 때에야 고른다. 같은 재질을 한 종류씩 만들어 미리 맡긴다.
+  _compileShadows() {
+    if(!this.renderer.shadowMap.enabled)return;
+    const kinds=new Map(),twins=new THREE.Group(),{fog}=this.scene;
+    this.scene.traverse(o=>{
+      if(!o.isMesh||!o.castShadow||o.customDepthMaterial)return;
+      for(const m of [o.material].flat()){
+        const side=m.shadowSide??[THREE.BackSide,THREE.FrontSide,THREE.DoubleSide][m.side];
+        const kind=[side,o.isInstancedMesh,o.isSkinnedMesh,!!o.geometry.morphAttributes.position,m.alphaTest>0,!!m.map,!!m.alphaMap].join();
+        if(kinds.has(kind))continue;
+        const twin=o.clone(false);kinds.set(kind,twin);twins.add(twin);
+        twin.material=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side,alphaTest:m.alphaTest,map:m.map||null,alphaMap:m.alphaMap||null});
+      }
+    });
+    this.scene.fog=null;
+    try{this.renderer.compile(twins,this.camera,this.scene)}finally{this.scene.fog=fog}
   }
 
   async prepareFirstFrame() {
     const renderer=this.renderer;
-    if(renderer.extensions.has('KHR_parallel_shader_compile')){
-      const previous=renderer.getRenderTarget();
-      try{
-        if(this.post?.enabled)renderer.setRenderTarget(this.post.composer.readBuffer);
-        await renderer.compileAsync(this.scene,this.camera);
-      }finally{renderer.setRenderTarget(previous)}
-    }
+    this.compileOnly(()=>{
+      if(this.post?.enabled)renderer.setRenderTarget(this.post.target);
+      this.drawScene();this._compileShadows();
+    });
+    // 하나라도 덜 된 채 그리면 그 자리에서 화면이 멈춘다.
+    while(renderer.info.programs.some(program=>!program.isReady()))await new Promise(resolve=>setTimeout(resolve,10));
     // Cover the actual shadow, outline, post-processing and output passes.
     // No simulation tick, dialogue advance or player input during preparation.
     this.render();

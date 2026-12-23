@@ -24,6 +24,7 @@ const FRAG = `
   uniform vec3 uTop, uHorizon;
   uniform vec3 uSunDirection;
   uniform float uSkyTime, uSkyTransition;
+  uniform vec2 uCloudCover;
   #ifdef HAS_CLOUD_ATLAS
     uniform sampler2D uCloudAtlas;
   #endif
@@ -43,8 +44,8 @@ const FRAG = `
     vec2 cloudUV=vec2(atan(d.z,d.x)*.15915494+.5+uSkyTime*.00012,
                       asin(clamp(d.y,0.,1.))*.95492966);
     vec4 bank=texture2D(uCloudAtlas,cloudUV);
-    float opacity=bank.a*smoothstep(.01,.105,d.y)*(1.-smoothstep(.97,1.,cloudUV.y));
-    vec3 cloud=mix(uHorizon,bank.rgb,.70)+vec3(.10,.085,.055);
+    float opacity=smoothstep(uCloudCover.x,uCloudCover.y,bank.a)*smoothstep(.01,.105,d.y)*(1.-smoothstep(.97,1.,cloudUV.y));
+    vec3 cloud=mix(uHorizon,bank.rgb,.80)+vec3(.14,.12,.09);
     color=mix(color,cloud,opacity);
     #else
     // Soft bounded cloud banks. Their opacity fades at the same horizon as fog.
@@ -74,6 +75,7 @@ export class Sky {
       uHorizon: { value: new THREE.Color(SKY.horizon) },
       uSkyTime: { value: 0 },
       uSkyTransition: { value: OUTDOOR.skyTransition },
+      uCloudCover: { value: new THREE.Vector2(...OUTDOOR.cloudCover) },
       uSunDirection: { value: new THREE.Vector3(0,1,0) },
       uCloudAtlas: { value: null },
     };

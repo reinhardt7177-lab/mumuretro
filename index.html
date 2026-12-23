@@ -23,6 +23,8 @@
 <div id="controls"><span>WASD 이동</span><span>드래그 시점</span><span>Shift 달리기</span><span>Space 점프 · 길게 활공</span></div>
 <div id="stick" aria-label="이동 조이스틱"><i></i></div>
 <button id="leap">점프</button>
+<button id="frost" hidden></button>
+<div id="chapter" role="status" hidden><small></small><strong></strong></div>
 <button id="use" hidden></button>
 <div id="fight" hidden>
  <div id="meter"><span id="hearts"></span><strong id="monster"></strong><progress id="enemy"></progress><span id="tell"></span></div>
@@ -32,13 +34,15 @@
  <div class="head"><span id="who"></span><button id="leave" aria-label="대화 닫기">✕</button></div>
  <p id="words" aria-live="polite"></p><div id="answers"></div>
 </dialog>
-<div id="film" hidden><div id="speech" role="status"><span id="speaker"></span><span id="line"></span></div><button id="skip">건너뛰기</button></div>
+<div id="film" hidden><div id="speech" role="status"><span id="speaker"></span><span id="line"></span></div><button id="skip">건너뛰기</button>
+ <div id="card" hidden><small>종장 · 다음 여행자에게</small><strong>무무 행성</strong><ol id="left"></ol><p>보낸 이 　 비워 둔다</p><button id="stay">이 별에 조금 더 머물기</button></div></div>
 <dialog id="note" aria-labelledby="title">
- <div class="head"><span>무무 행성 2.0　/　첫 탐사</span><button id="close" aria-label="수첩 닫기">✕</button></div>
+ <div class="head"><span id="volume">무무 행성</span><button id="close" aria-label="수첩 닫기">✕</button></div>
  <h1 id="title">물레가 멈춘 날</h1>
  <p class="question">“폭포는 흐르는데 왜 물레는 멈췄을까?”</p>
  <p id="record"></p>
  <p id="errand"></p>
+ <section id="story" aria-label="지나온 이야기"></section>
  <section id="atlas" aria-labelledby="orbs">
   <h2 id="orbs"></h2>
   <p id="logbook"></p>
@@ -58,7 +62,7 @@
  <g fill="#153c38" font-size="15" font-weight="bold" text-anchor="middle"><text x="34" y="43">별돛나루</text><text x="113" y="89">바람고개</text><text x="269" y="42">물돌마을</text><text x="183" y="24">활공</text><text x="186" y="106">돌다리</text></g>
  </svg></div>
  <p>금빛 깃발을 따라 고개에 오르면 활공막을 챙겨요. 앞으로 뛰며 점프를 길게 누르세요. 물에 빠져도 헤엄쳐 올라갈 수 있어요.</p>
- <p class="keys">WASD·방향키 이동 / Shift 달리기 / 드래그 시점 / Space 점프·활공 / E 조사·건너뛰기 / F 목표 보기 / R 다시 출발</p>
+ <p class="keys">WASD·방향키 이동 / Shift 달리기 / 드래그 시점 / Space 점프·활공 / E 조사·건너뛰기 / Q 물 얼리기·녹이기 / F 목표 보기 / R 다시 출발</p>
  <p class="touch">왼쪽 스틱으로 걷고 끝까지 밀면 달려요. 화면을 밀어 둘러보고, 왼쪽 위 나침반을 눌러 목적지를 바라보세요.</p>
  <p>적이 나타나면 J 달빛검 3연타 · L 별화살 · I 별빛 마법 · K 회피. 붉은 원이 차기 직전에 검으로 반격할 수 있어요. F로 적을 바라봐요.</p>
  <p>쌍봉 우체통에 눈꽃 도장을 찍고 다시 말을 걸면 루미라가 깨어나요. 날개 위 두 결정에는 별화살, 보랏빛 보호막에는 마법을 써 보세요.</p>

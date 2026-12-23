@@ -23,6 +23,17 @@ Remove-Item Env:JOURNEY_SOURCE
 
 정확히 같은 좌표만 묶는 검사는 `node tools/check-terrain-corners.mjs`로 실행한다. 실제 입장·귀환과 야외 자산 요청 시점은 아래의 통합 검사로 확인한다.
 
+## 지형 코어·호수 얼음·이야기
+
+- 별들판 지형은 `tools/v2-landscape/terrain.cpp`(C++)를 WebAssembly로 만든 `assets/v2/terrain.wasm`이 계산한다. 고친 뒤 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/v2-landscape/build-terrain.ps1`로 다시 만들고 `node tools/check-terrain-core.cjs`(Chrome·Playwright 필요)로 이전 지형과 대조한다. 지형을 일부러 바꿨을 때만 `--record`로 기준을 새로 쓴다.
+- `node tools/check-frost.mjs`는 실제 이동 함수로 헤엄치고 걷고 뛰어서, 얼음 없이는 바위섬에 못 오르고 얼음으로는 닿는지 확인한다.
+- `node tools/check-gale.mjs`는 실제 빙하 충돌 상자 위에서 이동 함수로 걷고 활공한다. 벽 없이는 바람을 못 뚫고, 벽 셋 안에서 어디서 출발하든 건너며, 지붕과 기둥의 편지는 솟는 바람으로만 닿고, 어디로 밀려가도 부두로 돌아오는지 본다. 제2장만 바로 보려면 `/?chapter=2`로 연다. 저장을 읽거나 쓰지 않는다.
+- `node tools/check-lumira.mjs`는 실제 규칙 위에서 가상 플레이어들이 루미라와 싸운다. 벽 없이는 한 번도 못 이기고, 벽과 바람을 읽으면 이기며, 나비춤은 벽 뒤에서만 견디고, 밀려나 있어도 숨을 틈이 있는지 본다. `probe`를 붙이면 솜씨별 승률과 시간을 표로 찍는다. 제3장만 바로 보려면 `/?chapter=3`으로 연다. 저장을 읽거나 쓰지 않는다.
+- `node tools/check-stir.mjs`는 사당을 풀면 해안에 깨어나는 다섯 자리를 실제 이동 함수로 걷고 뛰고 날아서 푼다. 배운 것을 건너뛰면(받침을 안 밀고, 해 쪽에 안 서고, 자석돌 없이, 얼리지 않고, 용암을 안 끊고) 안 풀리는지도 함께 본다. 제4장만 바로 보려면 `/?chapter=4`로 연다. 사당 문에서 E를 누르면 푼 것으로 치고, 저장을 읽거나 쓰지 않는다.
+- `node tools/check-layers.mjs`는 제5장의 눈언덕을 실제 이동 함수로 오르고 판다. 눈이 위에서부터만 녹는지, 높이가 같아도 다른 때인지, 어떻게 파 놓아도 앉은 자리까지 갈 수 있고 갇히지 않는지, 끈을 든 채 닫은 저장이 이어지는지 본다. 제5장만 바로 보려면 `/?chapter=5`로 연다. 저장을 읽거나 쓰지 않는다.
+- `node tools/check-last.mjs`는 종장의 규칙을 실제 이동 함수로 난다. 겪은 자리에서만 새 수첩이 펴지는지, 바람 넷을 떨어지지 않고 갈아탈 수 있는지, 어디에 떨어져도 다시 뜨는지, 저장이 이어지는지 본다. 종장만 바로 보려면 `/?chapter=6`으로 연다. 저장을 읽거나 쓰지 않는다.
+- `node tools/check-chapters.mjs`는 장 순서, 겪지 않은 일을 수첩에 적지 않는지, 목표창이 물레 퍼즐의 차례를, 해안의 글이 다섯 자리의 푸는 법을, 눈언덕의 글이 누가 소포를 띄웠는지를 미리 말하지 않는지 검사한다. 줄거리는 [SCENARIO.md](../SCENARIO.md)에 있다.
+
 ## 해안과 여섯 사당
 
 - `node tools/check-journey.mjs`로 저장 이관·원본 보존·다중 탭·손상 기록·밀봉·시간의 사당 조건을 검사한다. `node tools/check-wind-song.mjs`는 제비깃과 바람종의 저장을 검사한다.

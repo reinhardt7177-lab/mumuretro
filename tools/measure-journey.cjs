@@ -45,6 +45,7 @@ async function run(){
   if(profile){await dev.send('Profiler.enable');await dev.send('Profiler.start')}
   await page.goto('http://127.0.0.1:'+server.address().port+'/?audit');
   await page.waitForFunction(()=>window.preview);
+  if(await page.evaluate(()=>!!preview.film))await page.click('#skip');
   const stats={};
   async function measure(name,n){
    stats[name]=await page.evaluate(async n=>{

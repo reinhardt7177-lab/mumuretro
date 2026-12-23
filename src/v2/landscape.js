@@ -11,7 +11,10 @@ export async function landscape(){
    const api=instance.exports;
    const source=new TextDecoder().decode(new Uint8Array(api.memory.buffer,api.shaders(),api.shader_size()));
    const shaders=Object.fromEntries(source.split('\0').filter(Boolean).map(entry=>{
-     const i=entry.indexOf('\n');return [entry.slice(0,i),entry.slice(i+1)];
+     const i=entry.indexOf('\n'),name=entry.slice(0,i),code=entry.slice(i+1);
+     // 절벽과 폭포는 빛을 스스로 칠하므로, 밤빛도 셰이더 안에서 하늘과 같은 색으로 내린다.
+     return [name,/^(range|ice|falls|mist|spray)\.frag/.test(name)?'uniform float nightfall;\n'+code.replace('#include <colorspace_fragment>',
+       'gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*vec3(.27,.23,.5)+vec3(.012,.006,.03),nightfall);\n#include <colorspace_fragment>'):code];
    }));
    const camera=new Float32Array(api.memory.buffer,api.overlook(0,0,0,1,0,0),4);
    function overlook(...args){api.overlook(...args);return camera}
@@ -210,7 +213,7 @@ export async function landscape(){
      pose:new Float32Array(api.memory.buffer,api.fx_pose(),9),
      stream:new Float32Array(api.memory.buffer,api.fx_vertices(),api.fx_capacity()*7)
    };
-   return {grove,surface,swell,silk,ridge,pigment,wind,shaders,batch,geometry,grid,overlook,scatter,effects,
+   return {grove,surface,swell,silk,ridge,pigment,wind,nightfall:{value:0},shaders,batch,geometry,grid,overlook,scatter,effects,
      update(time){wind.value=time}};
  }catch(error){console.warn('기본 지형을 사용합니다.',error);return null}
 }

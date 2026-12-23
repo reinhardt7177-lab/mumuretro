@@ -81,6 +81,8 @@ export function shrinePaths(port,snow,blocks,iceBlocks,book){
       gem.material.emissiveIntensity=selected?1.3:cleared?.08:.56;
       gem.material.color.setHex(cleared?0x84edd5:g.color||0x20b9ad);
       ring.material.color.setHex(selected?0xfffdbe:cleared?0x75dfbb:canVisit(g.id,book.cleared)?gold:0x827d85);
+      // 다섯 지킴이가 깨어난 뒤의 시간의 문.
+      if(g.id==='strata')ring.rotation.y=canVisit(g.id,book.cleared)?phase*.8:0;
       ring.scale.setScalar(selected?1.1+.12*Math.sin(phase*3):1);
     }
   }

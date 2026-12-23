@@ -7,6 +7,8 @@ export function valley(scene,blocks,art){
  const woods=art?.grove(scene);
  const random=noise(1357);
  const skyTex=texture('horizon.png');
+ // 남쪽에서 각도가 한 바퀴 돌아 만나는 자리에 밉맵이 세로 점선을 남긴다.
+ skyTex.generateMipmaps=false;skyTex.minFilter=T.LinearFilter;
  const sky=new T.Mesh(new T.SphereGeometry(390,60,36),new T.ShaderMaterial({
    side:T.BackSide,depthWrite:false,uniforms:{panorama:{value:skyTex},twilight:{value:0}},
    vertexShader:`varying vec3 ray;
@@ -162,7 +164,7 @@ export function valley(scene,blocks,art){
  return sky;
 }
 
-export function lake(scene,renderer,camera,art){
+export function lake(scene,renderer,camera,art,twilight={value:0}){
  // The water reflects the stilt houses and boat, not the whole landscape.
  // Reproject the last small texture between updates to keep the shore stable.
  const map=new T.WebGLRenderTarget(428,256,{depthBuffer:true});
@@ -173,11 +175,11 @@ export function lake(scene,renderer,camera,art){
  const clock={value:0},swimmer={value:new T.Vector4()};
  const water=new T.Mesh(sea,new T.ShaderMaterial({
   defines:art?{HAS_SWELL:1}:{},
-  uniforms:{time:clock,swimmer,mirrorVP:{value:vp},reflection:{value:map.texture},swell:{value:art?.swell}},vertexShader:`
+  uniforms:{time:clock,swimmer,twilight,mirrorVP:{value:vp},reflection:{value:map.texture},swell:{value:art?.swell}},vertexShader:`
    varying vec3 vWorld;
    void main(){ vWorld=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader:`
-   varying vec3 vWorld;uniform float time;uniform mat4 mirrorVP;uniform sampler2D reflection;
+   varying vec3 vWorld;uniform float twilight;uniform float time;uniform mat4 mirrorVP;uniform sampler2D reflection;
    uniform sampler2D swell;
    uniform vec4 swimmer;
    float rand(vec2 p){return fract(sin(dot(p, vec2(34.17, 83.59)))*14712.19);}
@@ -232,7 +234,9 @@ export function lake(scene,renderer,camera,art){
        float wake=(1.-smoothstep(.018,.14,foam))*smoothstep(-.42,.25,back)*(1.-smoothstep(.4,2.8,back));
        color=mix(color,vec3(.72,1.,.97),(.51*rings+.81*speed*wake)*(.52+.45*tide));
      }
-     gl_FragColor=vec4(mix(color,vec3(.6,.86,.94),smoothstep(56.,178.,nd)),1.);
+     color=mix(color,vec3(.6,.86,.94),smoothstep(56.,178.,nd));
+     // 밤에는 하늘과 같은 보랏빛으로 가라앉는다.
+     gl_FragColor=vec4(mix(color,color*vec3(.24,.17,.49)+vec3(.05,.02,.07),twilight),1.);
      #include <colorspace_fragment>
    }`
  }));

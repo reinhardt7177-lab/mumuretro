@@ -59,7 +59,7 @@ function relics(avatar,art){
  medal.box(aqua,0,y,z-.026,.106,.106,.02,0,0,.785);
  const badge=radiant(medal.finish(),0x483426);
  return (a,p,active,t,dt)=>{
-   const holding=active&&a.hp&&(a.foe||a.swing||a.cast)&&p.grounded&&!p.swim;
+   const holding=active&&a.hp&&(a.foe||a.swing||a.cast)&&(p.grounded||a.trial&&(a.swing||a.cast))&&!p.swim;
    if(holding&&(a.cast||a.swing))avatar.rotation.y=a.angle;
    gear?.pose(a,p,active,t,dt);
    badge.visible=a.crowned;
@@ -123,7 +123,7 @@ function nativeArts(scene,art){
        target.set(shot.e.x,targetHeight(shot.e),shot.e.z);
      }
      previous=shot;
-     const hand=a.hp&&a.swing&&p.grounded&&!p.swim&&avatar.userData.sockets?.right;
+     const hand=a.hp&&a.swing&&(p.grounded||a.trial)&&!p.swim&&avatar.userData.sockets?.right;
      let count=shot||hit?frame(flight?kind:0,flight,origin.x,origin.y,origin.z,
        target.x,target.y,target.z,hit,age,impact.x,impact.y,impact.z,floor,-yaw,quiet.matches):0;
      if(hand){

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STARSAIL } from '../data/starsail.js';
+import { expedition } from '../core/Journey.js';
 
 // Read progress only: guidance must never solve a device or change a save.
 export function currentQuest(g) {
@@ -33,7 +34,7 @@ export function currentQuest(g) {
     const candidates=g.shrines.shrines.filter((s,i)=>!s.cleared&&count>=(g.SHRINES[i].locked||0));
     candidates.sort((a,b)=>g.player.position.angleTo(a.dir)-g.player.position.angleTo(b.dir));
     const s=candidates[0];
-    if(!s)return q('home','범선으로 돌아가 소포 보내기',g.landing.pos.clone(),'E · 범선으로');
+    if(!s)return q('home',expedition.active?'범선으로 돌아가기':'범선으로 돌아가 소포 보내기',g.landing.pos.clone(),'E · 범선으로');
     return q('visit-'+g.shrines.shrines.indexOf(s),s.theme.name?`${s.theme.name} 찾기`:`${g.SHRINES[g.shrines.shrines.indexOf(s)].name} 찾기`,s.pos.clone().addScaledVector(s.facing,g.shrines.ENTER_R-.5),'E · 사당 들어가기');
   }
   const r=g.room;
