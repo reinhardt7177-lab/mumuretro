@@ -1055,7 +1055,7 @@ function follow(dt){
  }
  camera.lookAt(aim);sky.position.copy(camera.position);
  avatar.visible=d>1.22;
- if(landscapeArt)landscapeArt.veil.value=wild?d-.7:0;
+ if(landscapeArt)landscapeArt.veil.value=ice?0:d-.7;
  sun.target.position.set(Math.round(p.x/3)*3,Math.round(p.y/3)*3,Math.round(p.z/3)*3-6);
  sun.position.copy(sun.target.position).add(sunOffset);
 }

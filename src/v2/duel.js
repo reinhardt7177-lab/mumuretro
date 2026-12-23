@@ -38,7 +38,7 @@ const wilds=[['풀숲 방울이',24.5,1,9],['이슬 방울이',-11,-27,10],['나
 const kinds=[
  ['돌등이',14,-31,9,'field','shell'],['물렁이',-9,28,12,'field','water'],['깃털이',5,-8,8,'field','wing'],
  ['이끼 돌등이',-30,44,11,'field','shell'],['여울 물렁이',-42,14,14,'field','water'],['노을 깃털이',38,8,10,'field','wing'],
- ['꽃길 깃털이',-15,72,8,'coast','wing'],['물가 물렁이',13,40.5,12,'coast','water']
+ ['꽃길 깃털이',-15,72,8,'coast','wing'],['물가 물렁이',22,83,12,'coast','water']
 ];
 const AWAY=22,TURN=1.2,SOAR=2.7,ICED=3.6;
 const roster=[

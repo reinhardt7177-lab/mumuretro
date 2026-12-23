@@ -8,7 +8,7 @@ import {land} from './field.js';
 export const spots=[
  {id:'c1',kind:'perch',x:-11.44,z:62.9,h:8.9},{id:'c2',kind:'perch',x:-16,z:2,h:3.76},
  {id:'c3',kind:'ring',x:-.6,z:31,y:10,face:0},{id:'c4',kind:'ring',x:-14.2,z:23.4,y:8,face:.36},
- {id:'c5',kind:'hop',trail:[[-17,53],[-23,51],[-26,58],[-25,66]]},
+ {id:'c5',kind:'hop',trail:[[-14,56],[-21.5,57.5],[-20.5,65.5],[-26,66.5]]},
  {id:'c6',kind:'pads',x:-4,z:22},
  {id:'c7',kind:'dash',x:26.2,z:41.5,to:[24.6,13],time:4.8},
  {id:'f1',kind:'ring',x:-31,z:-9.6,y:21.8,face:-.08,field:true},{id:'f2',kind:'ring',x:-7.8,z:-33.3,y:20.7,face:1.5,field:true},
