@@ -87,7 +87,7 @@ button:disabled{opacity:.42;cursor:default}
 @media(pointer:coarse),(max-width:760px){
  #frost{right:max(112px,calc(env(safe-area-inset-right) + 90px));bottom:max(44px,calc(env(safe-area-inset-bottom) + 10px));min-height:58px;padding:10px 14px}
 }
-@media(max-width:320px){#frost{right:12px;bottom:116px}}
+@media(max-width:320px){#frost{right:12px;bottom:116px}.battling #frost{padding:10px 6px;font-size:13px;width:62px}}
 body.filming :is(#hud,#hint,#stick,#leap,#controls,#use,#frost,#cool,#undo){display:none}
 body.sailing #frost{display:none}
 #frost:disabled{opacity:.55}
@@ -220,7 +220,7 @@ body.rehearsal:not(.battling) #use{bottom:max(10%,var(--bottom));min-width:min(2
 }
 @media(max-width:360px){
  #meter{gap:3px}
- #hearts{letter-spacing:0}
+ #hearts{letter-spacing:-.06em;font-size:12px;white-space:nowrap}
 }
 @media(max-width:950px){
  body.trial #quest{min-width:44px;padding:5px}
