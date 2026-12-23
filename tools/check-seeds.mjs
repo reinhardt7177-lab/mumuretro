@@ -1,6 +1,7 @@
 // 길가의 별씨. 열둘 모두 실제 걸음·달리기·활공·길동무로 닿는다. 지름길로는 안 된다.
 import assert from 'node:assert/strict';
-import {spots,seeds,HEART,HEARTS} from '../src/v2/seeds.js';
+import {readFileSync} from 'node:fs';
+import {spots,seeds,clearing,HEART,HEARTS} from '../src/v2/seeds.js';
 import {ground} from '../src/v2/ground.js';
 import {land,area,fieldwork} from '../src/v2/field.js';
 import {advance,explorer} from '../src/v2/travel.js';
@@ -51,6 +52,15 @@ for(const id of ['c7','f4','f5']){
  if(s.steed)assert(e.steed);
  // 밟고 서 있기만 하면 다시 켜지지 않는다.
  const still=walker(id,[s.x,s.z]);let n=0;for(let i=0;i<60*12;i++)if(still.rules.step(still.p,s.field?'field':'coast',DT)?.event==='start')n++;assert.equal(n,1);
+}
+{ // 별들판의 길에는 나무도 바위도 심지 않는다. 길동무로 달리는 길 한가운데에 나무가 선 적이 있다.
+ for(const s of spots.filter(s=>s.field&&s.kind!=='ring'))for(let t=0;t<=1;t+=.05){
+   if(s.to)for(const side of [-2,0,2]){const d=Math.hypot(s.to.x-s.x,s.to.z-s.z);assert(clearing(s.x+(s.to.x-s.x)*t-side*(s.to.z-s.z)/d,s.z+(s.to.z-s.z)*t+side*(s.to.x-s.x)/d),s.id+' 길이 막힐 수 있다')}
+   else for(const q of s.trail)assert(clearing(q.x,q.z));
+ }
+ assert(!clearing(-13,58)&&!clearing(0,0),'들판을 다 비웠다');
+ const scape=readFileSync(new URL('../src/v2/fieldscape.js',import.meta.url),'utf8');
+ assert(/function tree\([^)]*\)\{\s*if\(clearing\(x,z\)\)return;/.test(scape)&&/&&!taken\)blocks\.push/.test(scape),'풍경이 별씨 길을 안 비운다');
 }
 { // 자리: 물속·채집 자리·적 한가운데가 아니다. 다른 지역에서는 아무 일도 없다.
  const foes=duel().foes,field=fieldwork({},{});

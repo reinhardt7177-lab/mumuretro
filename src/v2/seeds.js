@@ -22,6 +22,15 @@ for(const s of spots){
  if(s.to)s.to={x:s.to[0],z:s.to[1],y:g(...s.to)};
  s.y??=s.h??(s.kind==='pads'?0:g(s.x,s.z));
 }
+// 별들판의 나무와 바위가 달리는 길과 꽃자리를 막지 않는다.
+export function clearing(x,z,r=0){
+ return spots.some(s=>{
+   if(!s.field||s.kind==='ring')return false;
+   if(s.trail)return s.trail.some(q=>Math.hypot(q.x-x,q.z-z)<2.2+r);
+   const dx=s.to.x-s.x,dz=s.to.z-s.z,t=Math.max(0,Math.min(1,((x-s.x)*dx+(z-s.z)*dz)/(dx*dx+dz*dz)));
+   return Math.hypot(s.x+dx*t-x,s.z+dz*t-z)<2.4+r;
+ });
+}
 export const HEART=4,HEARTS=5;
 export function seeds(saved){
  const found=new Set(spots.map(s=>s.id).filter(id=>Array.isArray(saved)&&saved.includes(id))),at={};let race=null,off=true;
