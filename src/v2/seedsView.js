@@ -1,0 +1,75 @@
+import * as T from 'three';
+import {joint} from './model.js';
+import {spots} from './seeds.js';
+import {smooth} from './ground.js';
+
+const FAR=70;
+function petals(j,n,r,color,flat=false){
+ for(let i=0;i<n;i++){const a=i/n*Math.PI*2,c=Math.cos(a)*r,s=Math.sin(a)*r;
+   if(flat)j.ball(color[i%color.length],c,0,s,r*1.15,.07,r*.62,0,-a,0);else j.ball(color[i%color.length],c,s,0,r*1.15,r*.62,.07,0,0,a)}
+}
+const build={
+ // 꼭대기의 바람개비. 멀리서도 도는 것이 보인다.
+ perch(g){
+   const post=joint(g),fan=new T.Group();post.box(0x8a5a35,0,.5,0,.07,1,.07);post.ball(0x5f9b3c,.1,.5,0,.26,.05,.12,0,0,.5);post.finish();
+   const j=joint(fan);for(let i=0;i<4;i++){const a=i*Math.PI/2;j.lock(i%2?0xffc84d:0xf26d4b,[[0,0,0],[Math.cos(a)*.24-Math.sin(a)*.1,Math.sin(a)*.24+Math.cos(a)*.1,.02],[Math.cos(a)*.46,Math.sin(a)*.46,.03]],.13,.35)}
+   j.ball(0xfff3cf,0,0,.05,.15,.15,.1);j.finish();fan.position.set(0,1.06,.07);g.add(fan);g.scale.setScalar(1.7);return t=>{g.rotation.y=.5*Math.sin(t*.4);fan.rotation.z=t*3.1};
+ },
+ ring(g,s){
+   const wheel=new T.Group(),j=joint(wheel);
+   for(let i=0;i<18;i++){const a=i/18*Math.PI*2,x=Math.cos(a)*1.75,y=Math.sin(a)*1.75;j.ball([0xffb6c9,0xfff3cf,0xffd766][i%3],x,y,0,.74,.36,.16,0,0,a+1.1);if(i%3===0)j.ball(0x7cc355,x*1.1,y*1.1,-.06,.6,.22,.1,0,0,a+2)}
+   j.finish();wheel.traverse(o=>o.castShadow=false);g.add(wheel);g.rotation.y=s.face;return t=>{wheel.rotation.z=t*.45;wheel.position.y=.16*Math.sin(t*1.3)};
+ },
+ pads(g){
+   const j=joint(g);for(let i=0;i<8;i++){const a=i/8*Math.PI*2,x=Math.cos(a)*2.1,z=Math.sin(a)*2.1;j.ball(i%2?0x5fa845:0x7cc355,x,0,z,.95,.07,.86,0,a);
+     j.box(0xffb6c9,x,.13,z,.4,.12,.16,0,a,.1);j.box(0xffd3de,x,.17,z,.16,.13,.4,.1,a,0);j.box(0xffd766,x,.24,z,.13,.1,.13,0,a+.6)}
+   j.finish();return t=>{g.position.y=.05+.02*Math.sin(t*1.7)};
+ },
+ hop(g){
+   const j=joint(g);j.lock(0x6fae45,[[0,0,0],[.03,.3,0],[0,.56,0]],.05);j.ball(0x6fae45,.13,.24,0,.28,.05,.13,0,0,.5);
+   const head=new T.Group(),h=joint(head);petals(h,7,.17,[0xffffff,0xfff3cf],true);h.ball(0xffc84d,0,.05,0,.19,.14,.19);h.finish();j.finish();head.position.y=.6;head.rotation.x=.35;g.add(head);
+   return (t,s,q)=>{const m=g.userData;m.at??={...q};if(m.at.x!==q.x&&!m.from)Object.assign(m,{from:m.at,u:0});
+     if(m.from){m.u=Math.min(1,m.u+m.dt*1.5);const e=smooth(0,1,m.u);g.position.set(m.from.x+(q.x-m.from.x)*e,m.from.y+(q.y-m.from.y)*e+4.5*Math.sin(Math.PI*e),m.from.z+(q.z-m.from.z)*e);g.rotation.y=e*14;if(m.u>=1){m.at={...q};m.from=null}}
+     else{g.position.set(q.x,q.y,q.z);g.rotation.y=0;g.rotation.z=.09*Math.sin(t*2.2)}};
+ },
+ dash(g){
+   const j=joint(g);j.lathe(0x9a6a40,0,0,[[.72,-.3],[.63,.04],[.57,.36],[.52,.42],[.001,.42]]);j.lathe(0xf0cd8e,0,0,[[.5,.41],[.47,.445],[.001,.45]]);
+   for(const r of [.36,.22])j.lathe(0xc08d52,0,0,[[r+.02,.45],[r,.457],[r-.02,.45]]);
+   j.ball(0x4d9a3c,0,.47,0,.34,.04,.66);j.beam(0x2f6f2b,new T.Vector3(0,.49,-.3),new T.Vector3(0,.49,.3),.03);j.ball(0x6fae45,.5,.16,.3,.4,.2,.3);j.finish();return()=>{};
+ }
+};
+// 별씨 — 잎 돋은 작은 별. 튀어 올라 한 바퀴 돌고 씨앗 하나를 남긴다.
+function sprite(){
+ const g=new T.Group(),j=joint(g);
+ for(let i=0;i<5;i++){const a=i/5*Math.PI*2+Math.PI/2;j.lock(0xffd766,[[0,0,0],[Math.cos(a)*.2,Math.sin(a)*.2,0],[Math.cos(a)*.42,Math.sin(a)*.42,0]],.21,.8)}
+ j.ball(0xffe596,0,0,.05,.44,.42,.34);
+ for(const s of [-1,1]){j.ball(0x3b2a20,s*.09,.03,.21,.06,.1,.04);j.ball(0xff9c7a,s*.16,-.06,.19,.08,.045,.04)}
+ j.ball(0x3b2a20,0,-.06,.22,.09,.04,.03);for(const s of [-1,1])j.ball(0x7cc355,s*.12,.5,0,.26,.05,.13,0,0,s*.6);j.beam(0x5f9b3c,new T.Vector3(0,.3,0),new T.Vector3(0,.48,0),.04);
+ j.finish();g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.emissive=new T.Color(0x6b4a10)}});g.visible=false;return g;
+}
+export function seedsView(scene,rules){
+ const rows=spots.map(s=>{const g=new T.Group();g.name='별씨 '+s.kind;g.position.set(s.x,s.y,s.z);const move=build[s.kind](g,s);g.visible=false;scene.add(g);return {s,g,move}});
+ const star=sprite();scene.add(star);
+ const beam=new T.Mesh(new T.CylinderGeometry(1.5,1.5,9,28,1,true),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{left:{value:1}},
+   vertexShader:'varying float h;void main(){h=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'varying float h;uniform float left;void main(){float a=(1.-h)*.62*step(h,left)+.5*smoothstep(.03,0.,abs(h-left));gl_FragColor=vec4(vec3(1.,.8,.32)*a,a);}'}));
+ beam.name='별씨 빛기둥';beam.visible=false;scene.add(beam);
+ let shown=null;
+ return {
+   pop(e){shown={...e,age:0}},
+   draw(p,region,t,dt,yaw){
+     for(const {s,g,move} of rows){
+       g.visible=region!=='ice'&&!!s.field===(region==='field')&&!rules.found.has(s.id)&&Math.hypot(s.x-p.x,s.z-p.z)<FAR;
+       if(g.visible){g.userData.dt=dt;move(t,s,s.trail&&rules.at(s))}
+     }
+     const r=rules.race;beam.visible=!!r;
+     if(r){beam.position.set(r.spot.to.x,r.spot.to.y+4.3,r.spot.to.z);beam.material.uniforms.left.value=r.left/r.spot.time}
+     star.visible=!!shown;
+     if(shown){
+       const a=shown.age+=dt,rise=smooth(0,.35,a),go=smooth(1.35,2.05,a);
+       star.position.set(shown.x+(p.x-shown.x)*go,shown.y+.4+1.5*rise+.1*Math.sin(a*7)*(1-go)+(p.y+1.2-shown.y-1.9)*go,shown.z+(p.z-shown.z)*go);
+       star.rotation.set(0,yaw+(1-smooth(0,.9,a))*13,.22*Math.sin(a*8));star.scale.setScalar(1.25*rise*(1-go*.85));if(a>2.05)shown=null;
+     }
+   }
+ };
+}

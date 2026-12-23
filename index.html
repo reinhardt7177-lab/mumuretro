@@ -18,6 +18,7 @@
 <div id="hud">
  <button id="quest" aria-label="목표 방향으로 보기"><span class="compass"><svg id="needle" viewBox="0 0 40 40"><path d="M20 3 31 33 20 27 9 33Z" fill="#ffcc63"/><path d="M20 3 20 27 9 33Z" fill="#ef853c"/></svg></span><span><small id="place">별돛나루</small><strong id="goal">바람고개로</strong></span><span id="metres"></span></button>
  <button id="journal"><svg width="23" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/><path d="M17 4v8l-1.5-1-1.5 1V5" fill="#bc4e26" stroke="none"/></svg>수첩 <kbd>N</kbd></button>
+ <button id="hush" aria-label="소리 끄기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/><path class="wave" d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="cut" d="m17 9.500 5 5m0-5-5 5"/></svg></button>
 </div>
 <div id="hint" role="status"></div>
 <div id="controls"><span>WASD 이동</span><span>드래그 시점</span><span>Shift 달리기</span><span>Space 점프 · 길게 활공</span></div>
@@ -65,7 +66,7 @@
  <p class="touch">왼쪽 스틱으로 걷고 끝까지 밀면 달려요. 화면을 밀어 둘러보고, 왼쪽 위 나침반을 눌러 목적지를 바라보세요.</p>
  <p>적이 나타나면 J 달빛검 3연타 · L 별화살 · I 별빛 마법 · K 회피. 칼이 닿을수록 별빛이 차고, 가득 차면 U로 필살기를 써요. 필살기는 입은 옷마다 달라요. 붉은 원이 차기 직전에 검으로 반격할 수 있어요. F로 적을 바라봐요.</p>
  <p>쌍봉 우체통에 눈꽃 도장을 찍고 다시 말을 걸면 루미라가 깨어나요. 날개 위 두 결정에는 별화살, 보랏빛 보호막에는 마법을 써 보세요.</p>
- <div class="tools"><button id="start">나루로</button><button id="retry">고개로</button><button id="sound">음악 켜기</button><button id="fx">효과음 끄기</button></div>
+ <div class="tools"><button id="start">나루로</button><button id="retry">고개로</button><button id="sound">음악 끄기</button><button id="fx">소리 끄기</button></div>
  <button id="resume">탐험 계속하기</button>
 </dialog>
 <div id="load" role="status">무무 행성 <i>2.0</i><small>별돛나루에 닻을 내리는 중…</small>

@@ -87,7 +87,7 @@ button:disabled{opacity:.42;cursor:default}
 @media(pointer:coarse),(max-width:760px){
  #frost{right:max(112px,calc(env(safe-area-inset-right) + 90px));bottom:max(44px,calc(env(safe-area-inset-bottom) + 10px));min-height:58px;padding:10px 14px}
 }
-@media(max-width:320px){#frost{right:12px;bottom:116px}}
+@media(max-width:320px){#frost{right:12px;bottom:116px}.battling #frost{padding:10px 6px;font-size:13px;width:62px}}
 body.filming :is(#hud,#hint,#stick,#leap,#controls,#use,#frost,#cool,#undo){display:none}
 body.sailing #frost{display:none}
 #frost:disabled{opacity:.55}
@@ -220,7 +220,7 @@ body.rehearsal:not(.battling) #use{bottom:max(10%,var(--bottom));min-width:min(2
 }
 @media(max-width:360px){
  #meter{gap:3px}
- #hearts{letter-spacing:0}
+ #hearts{letter-spacing:-.06em;font-size:12px;white-space:nowrap}
 }
 @media(max-width:950px){
  body.trial #quest{min-width:44px;padding:5px}
@@ -269,3 +269,6 @@ body:is(.filming,.sailing,.battling,.inside) #call{display:none}
 @media(pointer:coarse),(max-width:760px){#call{bottom:max(148px,calc(136px + env(safe-area-inset-bottom)));left:max(16px,env(safe-area-inset-left))}}
 @media(max-width:480px){#call{bottom:max(268px,calc(256px + env(safe-area-inset-bottom)))}}
 @media(max-height:480px){#call{bottom:max(118px,calc(108px + env(safe-area-inset-bottom)));left:max(8px,env(safe-area-inset-left))}}
+#hud #hush{position:fixed;right:max(var(--pad),env(safe-area-inset-right));top:calc(max(var(--pad),env(safe-area-inset-top)) + 74px);width:44px;height:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:22px;background:#0d3036b8}
+#hush .cut,#hush.off .wave{display:none}
+#hush.off .cut{display:inline}

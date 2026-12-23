@@ -6,6 +6,7 @@ import {turf,tiles} from './valley.js';
 import {meadow} from './meadow.js';
 import {dapple} from './sunbreak.js';
 import {land,trail,feathers,PORT,TREE,FIRE,BELL} from './field.js';
+import {clearing} from './seeds.js';
 import {loadFieldSpecimens} from '../world/FieldSpecimens.js';
 import {loadFieldWildlife,createFieldTracks,createFieldBeast,poseFieldBeast} from '../world/FieldWildlife.js';
 import {loadKitchenCraft} from '../world/KitchenCraft.js';
@@ -66,6 +67,7 @@ export function buildField(parent,f,art,models){
  // 나무와 바위 -----------------------------------------------------------
  const woods=art?.grove(root);
  function tree(kind,x,z,h,close=true){
+   if(clearing(x,z))return;
    const y=land(x,z);
    if(woods)woods.add(kind,x,y-.2,z,h,close);
    else{put('taper',wood,x,y+h*.25,z,h*.07,h*.5,h*.07);put('crown',kind?0x3f8050:0x82ab3b,x,y+h*.65,z,h*.6,h*.6,h*.6)}
@@ -87,9 +89,10 @@ export function buildField(parent,f,art,models){
    if(!crag&&random()<.5)continue;
    let w=.25+random()**3*(crag?4.4:trail(x,z)>4?2.2:.5);if(y<-.7||!open(x,z,1.1+w*.5))continue;
    const bush=!crag&&y>1&&random()<.6;if(bush)w=Math.min(w,.95);
-   if(w>.7)shadeRoot(x,z,w*.9);
-   put(bush?'crown':'rock',bush?(random()<.5?0x819b36:0x507d3a):y>19?0xd9e6ee:stone[2+(i%2)],x,y-.06,z,w,w*(crag?.95:.72),w*.8,random()*.5,random()*6);
-   if(w>.8&&!bush)blocks.push({x,z,w:w*.74,d:w*.62,h:y+w*.42});
+   // 난수 차례는 그대로 쓰고 놓지만 않는다. 나머지 풍경이 바뀌지 않는다.
+   const taken=w>.5&&clearing(x,z,w*.4);if(w>.7&&!taken)shadeRoot(x,z,w*.9);
+   (taken?()=>{}:put)(bush?'crown':'rock',bush?(random()<.5?0x819b36:0x507d3a):y>19?0xd9e6ee:stone[2+(i%2)],x,y-.06,z,w,w*(crag?.95:.72),w*.8,random()*.5,random()*6);
+   if(w>.8&&!bush&&!taken)blocks.push({x,z,w:w*.74,d:w*.62,h:y+w*.42});
  }
  // 들꽃은 몇 군데에 확실하게 핀다.
  const beds=[[-7,33,0xffc32d],[9,46,0xfff4d9],[-10,3,0xb48cff],[12,27,0xff8551],[-22,-22,0xfff4d9],[24,-20,0xffdf42],[5,-28,0xb48cff],[-34,36,0xff8551],[28,33,0xfffaf0],[-44,-6,0xffdf42],[8,-48,0xffc32d]];

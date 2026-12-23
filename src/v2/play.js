@@ -15,6 +15,10 @@ import {explorer,advance,blocked} from './travel.js';
 import {steed} from './steed.js';
 import {steedView} from './steedView.js';
 import {wardrobe,OUTFITS} from './wardrobe.js';
+import {score,moodOf} from './score.js';
+import {seeds,spots as hidden} from './seeds.js';
+import {tidy,dimReflection} from './tidy.js';
+import {seedsView} from './seedsView.js';
 import {costume,rack} from './costume.js';
 import {finisher} from './finisher.js';
 import {buildHarbour,voyage,DECK} from './harbour.js';
@@ -81,7 +85,8 @@ if(preview>=5)Object.assign(data,{erased:[...order],stirred:[...order]});
 if(preview===6)Object.assign(data,{hill:{seen:[...eras],string:2}});
 const mill=restore(data),fx=chimes();
 let up=mill.met&&data.arrived===true&&data.up===true,film=null;
-const combat=duel(data,combatEvent),lettersState=letters(data,mill,combat.won);
+const sown=seeds(data.seeds);
+const combat=duel({...data,hearts:sown.hearts},combatEvent),lettersState=letters(data,mill,combat.won);
 combat.rehearsal=practice;
 let ice=mill.sent&&data.glacier===true;
 // 별들판. 해안과 따로 있는 섬이라 처음 건너갈 때 짓는다.
@@ -160,7 +165,7 @@ if(classic){
 const gear=avatar.userData.sockets;
 if(gear)breeze(avatar,landscapeArt);
 const outfit=costume(avatar);outfit.wear(closet.worn.id);
-const ponyView=steedView(scene),drawRack=rack(port,ground),finish=finisher(scene);
+const ponyView=steedView(scene),sprouts=seedsView(scene,sown),drawRack=rack(port,ground),finish=finisher(scene);
 avatar.scale.setScalar(gear?1.17:.94);
 const animatePilot=gear?null:aviator(avatar);
 const bracelet=new T.Group(),bands=palette(bracelet);
@@ -179,11 +184,10 @@ const shade=contacts(scene,avatar,town);
 const p=explorer();
 let yaw=0,pitch=.22,clock=0,previous=0,notice='',until=0,arrived=ice||data.arrived===true;
 let cast=0,shown=-1,cardUntil=0,cue=null,remark='',remarkUntil=0;
-const note=$('note'),music=new Audio();
-music.preload='none';music.src='assets/audio/bgm/planet.mp3';
-music.loop=true;music.volume=.19;
+const note=$('note'),MUSIC_KEY='mumuplanet.audio.music.v1',music=score(()=>fx.device);
+try{music.on=localStorage.getItem(MUSIC_KEY)!=='off'}catch{}
 // 사당은 해안과 같은 엔진에서 열린다. 여섯 곳의 규칙은 temple.js가 돌리고 여기서는 화면과 조작만 잇는다.
-let temple=null,playing=false,pressed={};
+let temple=null,pressed={};
 const TOUCH_KEYS=/(^|· |\/ )[EQR] (— )?/g;
 const loadTemple=()=>temples??=import('./temple.js').then(async m=>{await m.prefetch();return m.temples({renderer,camera,sky,art:landscapeArt,book,avatar,say,
  onLeave(from,done){
@@ -191,7 +195,6 @@ const loadTemple=()=>temples??=import('./temple.js').then(async m=>{await m.pref
    flight={mist:1,landed:true};previous=0;resize();book.returnHome();stopMoving();
    const gate=gates.find(g=>g.id===from),side=Math.sign(p.x-gate.x)||1;
    if(Math.hypot(p.x-gate.x,p.z-gate.z)<.4)p.x+=side;
-   if(playing)music.play().catch(()=>{});
    save();rouse();
  },
  openChat(who,line,label,next){
@@ -211,7 +214,6 @@ async function visit(id){
    while(clock-begun<.42)await new Promise(requestAnimationFrame);
    place.sound(!fx.muted);
    await place.enter(id);book.enter(id);
-   playing=!music.paused;music.pause();
    temple=place;document.body.classList.add('inside');text('start','사당 밖으로');
  }catch(error){
    console.error('사당',error);if(!temples||!(await temples.catch(()=>0)))temples=null;if(book.inside)book.returnHome();
@@ -242,7 +244,7 @@ function templeHud(){
 function save(){
  if(practice)return;
  const anchor=nearGate()?{x:p.x,z:p.z,yaw}:null;
- book.saveCoast({kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
+ book.saveCoast({kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,seeds:sown.save(),field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
 }
 function spawn(at){
  const kit=p.kit;
@@ -326,7 +328,7 @@ async function crossOver(out,at){
    if(out&&!fieldView){
      const [{buildField,fieldModels}]=await Promise.all([import('./fieldscape.js'),new Promise(done=>setTimeout(done,420))]);
      const models=await fieldModels();
-     fieldView=buildField(scene,field,landscapeArt,models);
+     fieldView=buildField(scene,field,landscapeArt,models);tidy(scene);
      fieldView.update(clock,0,p);
      // 셰이더를 미리 준비해 안개가 걷히는 순간 멈칫하지 않게 한다.
      town.visible=false;await renderer.compileAsync(scene,camera);
@@ -363,13 +365,14 @@ function aimAt(){
 function gather(thing){
  p.face=Math.atan2((thing.dish??thing.plate??thing.site?.trap??thing.site??(thing.id==='bell'?BELL:FIRE)).x+(thing.pick?.x??0)-p.x,(thing.dish??thing.plate??thing.site?.trap??thing.site??(thing.id==='bell'?BELL:FIRE)).z+(thing.pick?.z??0)-p.z);
  const did=field.use(thing);
- if(did.event==='cook'){fieldView.serve(did.dish);combat.hp=5}
+ if(did.event==='cook'){fieldView.serve(did.dish);combat.hp=combat.max}
  fx.start({nope:'nope',set:'set',got:'freeze',cook:'flow',bell:'bell',song:'flow'}[did.event]);
  cast=.5;save();say(did.text,did.event==='cook'||did.first?7:3.6);
 }
 // 팔찌의 힘은 하나다. 수문에서도 호수에서도 바라보는 물을 얼리거나 녹인다.
 function freeze(){
  if(temple){pressed.power='heat';return}
+ if(!film&&!chat.open&&!note.open&&!ship.aboard&&combat.chill(p)){cast=.5;fx.start('freeze');return}
  if(wild||film||chat.open||note.open||ship.aboard||!mill.met||(practice||combat.foe&&!ice)&&!combat.trial||!combat.hp)return;
  if(up){if(nearby(mill,up,p)==='ice')action();return}
  const did=ice?hill.cast(p)??blizzard.cast(facing()):places.cast(p)??thaw.cast(p);
@@ -516,7 +519,7 @@ function choose(key){
  if(key==='bread')lettersState.bread=1;
  if(key==='deliver')lettersState.bread=2;
  if(key==='reply')lettersState.replied=true;
- if(['heal','deliver','reply'].includes(key))combat.hp=5;
+ if(['heal','deliver','reply'].includes(key))combat.hp=combat.max;
  if(['deliver','reply'].includes(key))fx.start('flow');
  save();talk(speaker,{text:replies[key],choices:[['이야기 마치기','close']]});
 }
@@ -551,7 +554,7 @@ function combatEvent(event,e,artId){
  if(event==='hurt')response?.contact(3,p.x,p.y+1,p.z);
  if(event==='awaken')response?.contact(0,0,0,0);
  if(event==='victory'){
-   say(e.royal?practice?'루미라가 눈을 떴어요 · 별빛 훈장!':'바람이 멎었다.':e.boss?'서리갈기가 비켜섰다.':'방울이가 물러갔다! 생명 한 칸 회복',e.royal?7:3.6);
+   say(e.royal?practice?'루미라가 눈을 떴어요 · 별빛 훈장!':'바람이 멎었다.':e.boss?'서리갈기가 비켜섰다.':e.name+'가 물러갔다! 생명 한 칸 회복',e.royal?7:3.6);
  }
  if(event==='victory'&&e.id===2)cue={id:'burst',wait:1.2};
  if(event==='victory'&&e.royal&&!practice){e.calm='rest';cue={id:'wake',wait:1.1}}
@@ -562,10 +565,28 @@ function combatEvent(event,e,artId){
  if(e?.id===2&&event==='deflect')mutter(++clangs<4?'갈기가 얼음처럼 단단하다. 칼이 튕긴다.':'저 힘으로 단단한 것에 부딪힌다면…');
  if(event==='crash')mutter('머리를 박고 휘청인다. 갈기가 깨졌다!');
  if(event==='regrow')mutter('갈기에 다시 서리가 내려앉는다.');
+ if(e?.kind&&learn[event]){const lines=learn[event][e.kind]??learn[event];mutter(lines[Math.min(lines.length-1,tried[e.kind]=(tried[e.kind]??-1)+1)])}
  if(event==='counter')say('반격 성공!',.72);
- fx.fight({crash:'break',rush:'gust',regrow:'veil'}[event]??event,heavy,combat.combo);
+ fx.fight({crash:'break',rush:'gust',regrow:'veil',through:'dash',flip:'break',drop:'fall'}[event]??event,heavy,combat.combo);
 }
 let clangs=0;
+// 길가의 별씨. 찾기 전에는 아무 말도 하지 않는다.
+function sprouted(e){
+ if(e.event==='hop'){fx.start('set');return}
+ if(e.event==='start'){fx.start('bell');return}
+ if(e.event==='late'){fx.start('nope');say(e.steed?'빛이 꺼졌다. 두 발로는 모자란다.':'빛이 꺼졌다. 조금 모자랐다.',2.6);return}
+ const n=sown.found.size;
+ sprouts.pop(e);fx.start(e.heart?'flow':'freeze');
+ if(e.heart){combat.max=sown.hearts;combat.hp=combat.max}
+ save();
+ say(e.heart?'씨앗 넷이 한데 모여 따뜻해졌다. 생명이 한 칸 늘었다.':n===1?'숨어 있던 작은 별씨가 씨앗 하나를 쥐여 주고 사라졌다.':'별씨를 찾았다. 씨앗이 '+['','하나','둘','셋'][n%4]+' 모였다.',e.heart?5:3.6);
+}
+// 튕기고 지나간 것만 말한다. 거듭되면 눈에 보이는 것을 한마디 더 한다.
+const tried={},learn={
+ deflect:{shell:['바위에 칼이 튕긴다.','앞은 온통 바위다.','몸을 돌리는 게 느리다.','뒤쪽은 말랑해 보인다.']},
+ through:{water:['칼이 물을 지나가 버린다.','베어도 도로 붙는다.','물은 베이지 않는다. 얼음이라면…']},
+ flip:['벌렁 뒤집혔다!'],iced:['꽁꽁 굳었다!'],drop:['중심을 잃고 떨어졌다!']
+};
 function mutter(line){remark=line;remarkUntil=clock+1.9}
 function art(id){
  if(!temple&&!film&&!chat.open&&!note.open&&!ship.aboard)combat.attack(p,id);
@@ -624,7 +645,7 @@ function battleHud(){
  document.body.classList.toggle('battling',active);
  document.body.classList.toggle('trial',combat.trial||practice);
  if(!active)return;
- text('hearts','♥'.repeat(combat.hp)+'♡'.repeat(5-combat.hp));
+ text('hearts','♥'.repeat(combat.hp)+'♡'.repeat(combat.max-combat.hp));
  text('monster',foe.royal?'루미라의 겨울잠':foe.name);
  $('enemy').max=foe.max;$('enemy').value=foe.hp;
  text('tell',!touching()&&combat.hurt>0?'맞았어요! K로 옆으로 피하기':
@@ -636,8 +657,10 @@ function battleHud(){
      foe.air?(combat.blowing?'날개바람':'높이 떠 있다')+'  ·  머리 위 보석 '+'◆'.repeat(foe.feathers):'내려앉았다!');
  }
  if(foe.id===2)text('tell',clock<remarkUntil?remark:!foe.armor?'빈틈! 연속 공격':foe.mode==='rush'?'돌진!':'갈기를 세우고 노려본다');
+ if(foe.kind&&foe.mode!=='wind')text('tell',clock<remarkUntil?remark:foe.flip?'뒤집혔다! 연속 공격':foe.ice?'얼었다! 연속 공격':
+   foe.kind==='shell'?'바위 이마를 앞세운다':foe.kind==='water'?'몸이 물처럼 출렁인다':foe.up>1?'높이 떠 있다':'내려앉았다! 연속 공격');
  if(foe.pattern&&foe.mode==='wind'&&combat.hp&&!foe.storm&&!((foe.royal||foe.armor)&&clock<remarkUntil)){
-   const counter=!foe.royal&&!foe.armor&&foe.timer<.24&&Math.hypot(p.x-foe.x,p.z-foe.z)<=3.7;
+   const counter=!foe.royal&&!foe.armor&&foe.kind!=='water'&&!(foe.up>1.3)&&foe.timer<.24&&Math.hypot(p.x-foe.x,p.z-foe.z)<=3.7;
    text('tell',counter?'지금 반격!':warning(foe));
  }
  text('strike',touching()?'검':'J 달빛검');
@@ -798,6 +821,7 @@ function showStory(){
    ['모닥불 요리 '+field.made.size+' / '+RECIPES.length,recipeNotes()],
    ['나루 옷걸이 '+closet.owned.length+' / '+OUTFITS.length,closet.owned.map(o=>o.name+' · '+o.art+'\n'+o.got)],
    ['길동무',pony.tamed?['어린 서리갈기. 휘파람을 불면 달려온다. 물과 얼음은 무서워한다. 빙하에서는 어미 곁에 머문다.']:[]],
+   ['별씨 '+sown.found.size+' / '+hidden.length,sown.found.size?['넷이 모일 때마다 생명이 한 칸 늘어난다.']:[]],
    ['새 수첩 '+last.pages.length+' / '+PAGES,last.pages.map(q=>'“'+q.text+'”')]]
    .filter(([,list])=>list.length).map(([name,list])=>{
      const box=document.createElement('details'),head=document.createElement('summary');
@@ -810,7 +834,7 @@ function toggle(){
  if(film)return;
  if(note.open){note.close();return}
  controls.pause();
- text('errand','생명 '+combat.hp+' / 5  ·  '+(lettersState.stamped?'눈꽃 도장':lettersState.bread===1?'따뜻한 밤빵':lettersState.bread===2?'밤빵 배달 완료':'물돌마을 빵집에서 소담을 만나 보세요'));
+ text('errand','생명 '+combat.hp+' / '+combat.max+'  ·  '+(lettersState.stamped?'눈꽃 도장':lettersState.bread===1?'따뜻한 밤빵':lettersState.bread===2?'밤빵 배달 완료':'물돌마을 빵집에서 소담을 만나 보세요'));
  $('retreat').hidden=!combat.trial||practice;
  $('practice').hidden=!practice&&(!!combat.foe||ship.aboard);
  if(combat.crowned)text('errand',$('errand').textContent+' · 별빛 훈장');
@@ -925,6 +949,12 @@ function reset(){
  arrived=false;save();if(note.open)note.close();
 }
 const controls=controller({look(dx,dy){if(film)return;if(temple){temple.look.yaw-=dx;temple.look.camPitch=clamp(temple.look.camPitch+dy,.12,1.3);return}if(ship.aboard){ship.look+=dx;ship.pitch=clamp(ship.pitch+dy,.05,.81);return}yaw+=dx;swing=null;pitch=clamp(pitch+dy,-.11,.91)},centre,toggle,action,reset,strike,dodge,bow,spell,freeze,art:ultimate,call:whistle});
+// 교실에서는 한 번에 꺼져야 한다. 소리 단추는 수첩을 열지 않아도 늘 보인다.
+function soundLabels(){
+ text('sound',music.on?'음악 끄기':'음악 켜기');text('fx',fx.muted?'소리 켜기':'소리 끄기');
+ $('hush').classList.toggle('off',fx.muted);$('hush').setAttribute('aria-label',fx.muted?'소리 켜기':'소리 끄기');
+}
+function hushAll(){fx.toggle();temples?.then(t=>t.sound(!fx.muted));soundLabels()}
 note.addEventListener('close',()=>{previous=0;document.activeElement?.blur()});
 // React on contact, including a second finger while steering. Preserve
 // keyboard and assistive clicks without repeating on pointer release.
@@ -932,23 +962,20 @@ $('dodge').onpointerdown=e=>{if(e.button===0)dodge()};
 $('dodge').onclick=e=>{e.currentTarget.blur();if(e.detail===0)dodge()};
 for(const [id,fn] of Object.entries({quest:centre,journal:toggle,close:toggle,resume:toggle,retry:reset,use:action,skip:action,stay:action,frost:freeze,strike,bow,spell,art:ultimate,call:whistle,
  retreat:()=>{note.close();respawn()},
- fx:()=>{fx.toggle();text('fx',fx.muted?'효과음 켜기':'효과음 끄기')},
+ fx:hushAll,hush:hushAll,
  cool:()=>{pressed.power='cool'},undo:()=>{pressed.recover=true},
  start:()=>{if(temple){note.close();temple.leave();return}controls.clear();up=false;spawn('harbour');arrived=false;save();note.close()},
- sound:async()=>{
-  if(music.paused){try{await music.play()}catch{$('sound').textContent='재생 불가';return}}
-  else music.pause();
-  $('sound').textContent=music.paused?'음악 켜기':'음악 끄기';
- }}))$(id).onclick=e=>{e.currentTarget.blur();fn()};
+
+ sound:()=>{music.on=!music.on;try{localStorage.setItem(MUSIC_KEY,music.on?'on':'off')}catch{}soundLabels()}}))$(id).onclick=e=>{e.currentTarget.blur();fn()};
 // 느린 기기에서는 칠하는 픽셀을 스스로 줄인다. 오르내리면 출렁이므로 올리지는 않는다.
 const grades=[2200000,1400000,900000,560000],pace=[];
 let grade=0,rest=2;
 function keepPace(seconds){
- // 장면 전환과 로딩은 원래 튄다. 잠깐 쉬었다가 90프레임의 가운뎃값만 본다.
+ // 장면 전환과 로딩은 원래 튄다. 잠깐 쉬었다가 90프레임을 보고, 셋 중 하나가 60분의 1초를 놓치면 줄인다.
  if((rest-=seconds)>0||seconds>.4){pace.length=0;return}
  if(pace.push(seconds)<90)return;
- const middle=pace.sort((a,b)=>a-b)[45];pace.length=0;
- if(middle<1/36||grade===grades.length-1)return;
+ const late=pace.sort((a,b)=>a-b)[60];pace.length=0;
+ if(late<1/45||grade===grades.length-1)return;
  // 이미 그보다 작게 칠하는 화면이라면 정말로 줄어드는 단계까지 내려간다.
  const drawn=renderer.domElement.width*renderer.domElement.height;
  while(grade<grades.length-1&&grades[++grade]>drawn*.9);
@@ -956,7 +983,7 @@ function keepPace(seconds){
 }
 function resize(){
  const width=innerWidth,height=innerHeight;
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(grades[grade]/(width*height))));
+ renderer.debug.checkShaderErrors=params.has("audit");renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(grades[grade]/(width*height))));
  renderer.setSize(width,height,false);camera.aspect=width/height;
  camera.fov=camera.aspect<.8?69:58;camera.updateProjectionMatrix();
 }
@@ -1028,7 +1055,7 @@ function follow(dt){
  }
  camera.lookAt(aim);sky.position.copy(camera.position);
  avatar.visible=d>1.22;
- if(landscapeArt)landscapeArt.veil.value=wild?d-.7:0;
+ if(landscapeArt)landscapeArt.veil.value=ice?0:d-.7;
  sun.target.position.set(Math.round(p.x/3)*3,Math.round(p.y/3)*3,Math.round(p.z/3)*3-6);
  sun.position.copy(sun.target.position).add(sunOffset);
 }
@@ -1066,7 +1093,8 @@ function hud(){
  $('leap').hidden=up||!combat.hp;
  $('call').hidden=!pony.tamed||ice||up||!!combat.foe||!combat.hp||p.swim;text('call',(touching()?'':'H　')+(pony.riding?'내리기':'휘파람'));
  const spot=!wild&&mill.met&&!up&&(!combat.foe||ice)&&combat.hp&&(ice?hill.aim(p)??blizzard.aim(facing()):places.aim(p)??thaw.aim(p));
- $('frost').hidden=!spot&&!(ice&&combat.foe&&combat.hp);$('frost').disabled=!spot;
+ const soft=combat.foe?.kind==='water'&&combat.hp>0;
+ $('frost').hidden=!spot&&!soft&&!(ice&&combat.foe&&combat.hp);$('frost').disabled=!spot&&!combat.wet;
  text('frost',(touching()?'':'Q　')+(spot?.melt?'녹이기':spot?.cool?'식히기':'얼리기'));
  text('leap',p.gliding?'활공 중':p.kit?'점프↗':'점프');
  const ridge=!wild&&p.kit&&p.z>44&&p.z<56&&Math.abs(p.x)<6;
@@ -1076,7 +1104,8 @@ function hud(){
  text('hint',told?notice:!$('use').hidden?'':clock<until?notice:p.swim&&!mill.met?'물가나 선착장 쪽으로 헤엄쳐 보세요':ridge&&p.grounded?'앞으로 달리며 점프를 길게 눌러 활공하세요':p.gliding&&!last.flying?'방향 조작으로 착지점을 골라요':wild?field.note(p):'');
  const marker=tracked(),gate=nearGate();
  // 열 수 있는 문이 가까워지면 사당을 미리 짓는다. 실패해도 들어갈 때 다시 짓는다.
- const ahead=!wild&&!combat.foe&&gates.find(g=>!!g.ice===ice&&canVisit(g.id,book.cleared)&&Math.hypot(p.x-g.x,p.z-g.z)<13);
+ // 방 하나를 짓는 데 0.3~1.3초가 멎는다. 달려 지나칠 때 짓지 않고, 발을 멈췄을 때만 미리 짓는다.
+ const ahead=!wild&&!combat.foe&&Math.hypot(p.vx,p.vz)<1&&gates.find(g=>!!g.ice===ice&&canVisit(g.id,book.cleared)&&Math.hypot(p.x-g.x,p.z-g.z)<13);
  if(ahead&&ahead!==building){building=ahead;loadTemple().then(t=>t.prepare(ahead.id)).catch(()=>building=null)}
  if(gate&&!gate.ice&&!fieldView&&(gate===dock||gate===featherTrail))packed??=import('./fieldscape.js').then(m=>m.fieldModels()).catch(()=>packed=null);
  if(!wild&&marker&&marker.ice===ice)text('goal',marker.name);
@@ -1124,6 +1153,7 @@ function simulate(dt){
  const whisper=pony.step(p,region(),dt,roomy);
  if(whisper==='notice')say('풀숲에 하얀 갈기가 보인다. 귀를 쫑긋 세우고 이쪽을 본다.',5);
  if(whisper==='fled')say('발소리에 놀라 저만치 달아났다.',3.4);
+ combat.cold=mill.met;
  if(!up)combat.update(pony.riding?{...p,y:p.y+9}:p,wild?'field':ice,dt,ice?()=>1.5:wild?meadowY:ground,(x,z,y)=>blocked(x,z,y,walls(),.58));
  const dashing=before>0&&!!response;
  if(before>0){
@@ -1159,6 +1189,7 @@ function simulate(dt){
    advance(p,input,blocks,dt,places.floor(p),false,dashing);
  }
  p.fine=places.whole;
+ if(!up&&!film&&!practice&&!chat.open&&!last.flying){const news=sown.step(p,region(),dt,thaw.floes);if(news)sprouted(news)}
  if(dashing&&!combat.dash)p.vx=p.vz=0;
  if(combat.trial){
    fence(p);
@@ -1187,6 +1218,7 @@ function tick(ms){
  if(previous)keepPace((ms-previous)/1000);
  const dt=previous?Math.min((ms-previous)/1000,.075):1/60;
  previous=ms;clock+=dt;
+ music.update(moodOf({temple,film:film&&film.id!=='send'&&film.id!=='bind',soaring:last.flying||film,trial:combat.trial,foe:combat.foe,aboard:ship.aboard,riding:pony.riding,wild,ice,z:p.z}),dt);
  if(flight)flight.mist+=((flight.landed?0:1)-flight.mist)*(1-Math.exp(-dt*(flight.landed?3.2:9)));
  if(flight?.landed&&flight.mist<.35)flight=null;
  if(temple){
@@ -1288,6 +1320,7 @@ function tick(ms){
    sun.position.copy(sun.target.position).add(sunOffset);
  }
  combat.stopped=held;
+ sprouts.draw(p,region(),clock,film||flight?0:dt,yaw);
  ponyView.update(pony,film||flight?0:dt,clock,floorAt,pony.here&&pony.land===region()&&!route&&!snowy);
  outfit.tint();finish.step(held>0?dt*.06:dt,snowy?()=>1.5:floorAt);
  if(!snowy&&!wild)drawRack(closet,clock);
@@ -1325,7 +1358,9 @@ if(!book.inside&&!film)rouse();
 function rehearse(){
  const kept=[];
  for(const root of scene.children){
-   if([town,snow,port,sky].includes(root))continue;
+   if([snow,sky].includes(root))continue;
+   // 풍경은 보이는 것만, 화면 밖까지 한 번 그린다. 처음 간 곳에서 멎지 않는다.
+   if([town,port].includes(root)){root.traverse(o=>{if(o.isMesh&&o.frustumCulled){kept.push([o,o.visible,true,1]);o.frustumCulled=false}});continue}
    root.traverse(o=>{
      const range=o.geometry?.drawRange;
      kept.push([o,o.visible,o.frustumCulled,range?.count]);
@@ -1335,7 +1370,7 @@ function rehearse(){
  renderer.render(scene,camera);
  for(const [o,visible,culled,count] of kept){o.visible=visible;o.frustumCulled=culled;if(count===0)o.geometry.drawRange.count=0}
 }
-tick(0);rehearse();fx.open();$('load').hidden=true;
+tidy(scene);dimReflection(port);dimReflection(snow);soundLabels();tick(0);rehearse();fx.open();$('load').hidden=true;
 if(book.inside){
  // 사당에서 창을 닫았다 열면, 나왔을 때 들어갔던 문 앞에 서 있어야 한다.
  const g=gates.find(g=>g.id===book.door);
@@ -1345,5 +1380,5 @@ if(book.inside){
 else if((wander||data.field?.here)&&!ice)crossOver(true,'field');
 
 if(params.has('audit')){
- window.preview={field,pony,closet,dress,look(v){yaw=v;pitch=.2},get wild(){return wild},get flight(){return !!flight},get temple(){return temple},visit,last,p,ship,combat,thaw,places,blizzard,hill,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
+ window.preview={sown,music,fx,field,pony,closet,dress,look(v){yaw=v;pitch=.2},get wild(){return wild},get flight(){return !!flight},get temple(){return temple},visit,last,p,ship,combat,thaw,places,blizzard,hill,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
 }
