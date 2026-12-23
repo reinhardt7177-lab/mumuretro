@@ -76,7 +76,7 @@ export function buildRace(parent,m){
    crystal.put('rock',[0x52b8ea,0x93eaff,0x6bd2ff][j%3],x,h*.38,z,.81,h,.834,.11,j,.13*x);
    crystal.put('cone',0xe4fbff,x,h*.79,z,.47,h*.37,.48,0,.25,.16*x);
  }
- crystal.finish();glaze(ice);
+ crystal.finish(true,true);glaze(ice);
  const cover=group('수문 덮개',0,.89,-4.43,race),lid=palette(cover);
  for(let i=-3;i<=3;i++)lid.put('box',0xad6935,i*.25,0,0,.24,.143,1.27);
  for(const z of [-.45,.45])lid.put('box',brass,0,.092,z,1.779,.055,.111);

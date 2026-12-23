@@ -1125,18 +1125,21 @@ function lunge(cut,s,dt){
  const go=cut.lunge*(e?1:.6)*dt/((cut.hit-from)*cut.long),x=p.x+Math.sin(combat.angle)*go,z=p.z+Math.cos(combat.angle)*go;
  if(!blocked(x,z,p.y,walls(),.34)&&Math.abs(floorAt(x,z)-p.y)<.4)Object.assign(p,{x,z});
 }
-function simulate(dt){
+// 느린 기기에서는 한 프레임을 여러 걸음으로 나눈다. 뼈대는 화면에 나올 마지막 걸음에서 한 번만 움직인다.
+// 걸음마다 움직였더니 느릴수록 일이 늘어 더 느려졌다.
+let still=0;
+function simulate(dt,shown=true){
  dt=response?.tempo(dt)??dt;
  if(held>0){const stop=Math.min(held,dt);held-=stop;dt-=stop*.94}
  const kit=p.kit;
  const input=controls.read(yaw,dt);
  if(combat.hp===0){
    combat.hurt=Math.max(0,combat.hurt-dt);
-   animateLimbs(avatar,dt,false,false,{});return;
+   still+=dt;if(shown){animateLimbs(avatar,still,false,false,{});still=0}return;
  }
  if(practice&&!combat.trial){
    avatar.position.set(p.x,p.y,p.z);avatar.rotation.y=p.face;
-   animateLimbs(avatar,dt,false,false,{});return;
+   still+=dt;if(shown){animateLimbs(avatar,still,false,false,{});still=0}return;
  }
  const before=combat.dash,cutting=before<=0&&combat.swing>0&&p.grounded&&!p.swim?SWING[combat.combo]:null;
  if(cutting){
@@ -1198,10 +1201,12 @@ function simulate(dt){
    arrived=true;save();say('물돌마을 도착 · 나침반을 눌러 길을 확인하세요');
  }
  avatar.position.set(p.x,p.y,p.z);avatar.rotation.y=p.face;
+ still+=dt;if(!shown)return;
  const speed=Math.hypot(p.vx,p.vz);
- animateLimbs(avatar,dt,!p.swim&&!combat.dash&&speed>.45,input.run,
+ animateLimbs(avatar,still,!p.swim&&!combat.dash&&speed>.45,input.run,
    {airborne:!p.grounded,gliding:p.gliding,vy:p.vy,landing:p.land,
     speed:speed/avatar.scale.x});
+ still=0;
  if(pony.riding){if(gear)gear.ride(ponyView.seat,ponyView.beat,ponyView.rush);else avatar.position.y+=.62;}
  if(gear){if(sat)gear.sit();return}
  const tail=avatar.userData.scarfTail;
@@ -1271,7 +1276,7 @@ function tick(ms){
    animateLimbs(avatar,dt,false,false,{});follow(dt);
  }else if(!chat.open){
    const n=Math.max(1,Math.ceil(dt*90));
-   for(let i=0;i<n;i++)simulate(dt/n);
+   for(let i=0;i<n;i++)simulate(dt/n,i===n-1);
    follow(dt);hud();
    if(cast>0&&gear){cast=Math.max(0,cast-dt);gear.reach(Math.sin(Math.PI*cast*2))}
  }

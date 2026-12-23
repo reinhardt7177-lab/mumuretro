@@ -107,6 +107,12 @@ console.log('Checking', base.href, out);
     await p.keyboard.press('k');
     await p.waitForTimeout(300);
     assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),saved);
+    // 같은 재료를 나눠 쓰므로, 누가 하나의 색을 바꾸면 상관없는 물건까지 물든다.
+    const dyed=await p.evaluate(async()=>{const {shared,look}=await import('./src/v2/tidy.js');
+      return {all:shared.length,bad:shared.filter(([m,was])=>look(m)!==was).map(([m,was])=>was+' → '+look(m))}});
+    assert(dyed.all>50,'나눠 쓴 재료가 없음 '+dyed.all);
+    assert.deepEqual(dyed.bad,[]);
+    console.log('PASS 나눠 쓴 재료 '+dyed.all+'개 · 만든 뒤 색이 바뀐 것 없음');
     for(const asset of ['assets/v2/landscape.wasm','assets/v2/horizon.png','assets/v2/meadow.png',
        'assets/v2/navigator.css','assets/characters/sky-navigator/navigator-v03.glb']) {
       assert(loaded.has(asset),asset);

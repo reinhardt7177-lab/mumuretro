@@ -136,7 +136,7 @@ export function buildGlacier(parent,art){
      far.put('rock',snow,x,.12*w,z,w*.93,w*.4,w*.85,0,i);
    }
  }
- far.finish(false);
+ far.finish(false,true);
  if(art){
    for(const mesh of parent.children){
      if(mesh.isInstancedMesh&&mesh.material.isMeshLambertMaterial){
