@@ -1,0 +1,66 @@
+import * as T from 'three';
+import {SWING} from './duel.js';
+
+// 칼질 세 번의 자세. 배우 좌표(앞 +Z, 오른손 -X, 키 1.5) 안에서 젖히기 → 베기 → 버티기로 잇는다.
+// hand: 손이 지나는 세 점, tip: 그때 칼끝이 향하는 쪽, turn/lean/roll: 몸통, step: 내딛는 폭
+export const CUTS={
+ 1:{hand:[[-.44,1.34,-.14],[-.17,1.17,.44],[.27,.80,.27]],tip:[[-.55,.75,-.62],[-.30,.10,1],[.88,-.42,.32]],
+   turn:[-.98,.86],lean:[-.15,.42],roll:[.16,-.20],step:.62,hop:0},
+ 2:{hand:[[.27,.93,.21],[-.02,1.08,.46],[-.50,1.17,.02]],tip:[[.86,-.12,-.32],[.20,.05,1],[-.94,.26,-.18]],
+   turn:[.92,-.98],lean:[.20,.30],roll:[-.18,.20],step:-.58,hop:0},
+ 3:{hand:[[-.16,1.56,-.12],[-.12,1.32,.42],[-.05,.74,.42]],tip:[[.10,.62,-.90],[0,.70,.74],[.04,-.52,.86]],
+   turn:[-.42,.26],lean:[-.40,.74],roll:[.06,-.04],step:.80,hop:.52},
+};
+export const span=combo=>SWING[combo]?.long??.46;
+const clamp=T.MathUtils.clamp,mix=T.MathUtils.lerp;
+const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+// 칼빛은 베는 동안에만 길게 남는다. 젖힐 때는 보이지 않는다(starfx.rs sweep의 0.16~0.86).
+export function glow(combo,swing){
+ const {wind,end}=SWING[combo]??SWING[1],s=1-swing/span(combo);
+ return s<wind?.14*s/wind:s<end?.17+.36*(s-wind)/(end-wind):.53+.47*(s-end)/(1-end);
+}
+
+export function slash(){
+ const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),z=new T.Vector3(),x=new T.Vector3(),y=new T.Vector3();
+ const next=new T.Vector3(),matrix=new T.Matrix4();
+ const out={weight:0,hand:new T.Vector3(),tilt:new T.Quaternion(),turn:0,lean:0,roll:0,step:0,hop:0,push:0};
+ const keep={hand:new T.Vector3(),tilt:new T.Quaternion()},parts=['turn','lean','roll','step','hop'];
+ let combo=0,after=1,from=0,before=0;
+ function along(points,u,to){
+   a.fromArray(points[0]);b.fromArray(points[1]);c.fromArray(points[2]);
+   // 가운데 점을 정확히 지나는 이차 곡선
+   const k=1-u;b.multiplyScalar(2).addScaledVector(a,-.5).addScaledVector(c,-.5);
+   return to.copy(a).multiplyScalar(k*k).addScaledVector(b,2*k*u).addScaledVector(c,u*u);
+ }
+ return (id,swing,dt)=>{
+   if(swing>0){
+     // 이어 베면 앞 칼질이 끝난 자세에서 곧장 다음 칼을 젖힌다.
+     if(swing>before){from=out.weight;keep.hand.copy(out.hand);keep.tilt.copy(out.tilt);for(const k of parts)keep[k]=out[k]}
+     combo=id;after=0;
+   }else after+=dt;
+   before=swing;
+   const cut=CUTS[combo];
+   if(!cut||after>.24){out.weight=0;return out}
+   const s=swing>0?1-swing/span(combo):1;
+   const {wind,end}=SWING[combo],load=ease(s/(wind*.8));
+   // 뒤로 더 당겼다가(음수) 터지듯 베고, 끝에서 조금 지나쳤다 멎는다.
+   const u=s<wind?-.13*ease(s/wind):s<end?mix(-.13,1.09,ease((s-wind)/(end-wind))):1+.09*(1-ease((s-end)/.16));
+   out.weight=mix(from,1,ease(s/.12))*(1-ease(after/.26));
+   along(cut.hand,u,out.hand);along(cut.tip,u,z).normalize();
+   along(cut.hand,u+.05,next).sub(along(cut.hand,u-.05,x));
+   // 날은 베는 방향으로 선다.
+   x.copy(next).addScaledVector(z,-next.dot(z)).normalize();y.crossVectors(z,x);
+   out.tilt.setFromRotationMatrix(matrix.makeBasis(x,y,z));
+   const body=v=>mix(v[0]*load,v[1],clamp(u,0,1.09));
+   out.turn=body(cut.turn);out.lean=body(cut.lean);out.roll=body(cut.roll);
+   out.step=cut.step*ease((s-wind*.45)/(end-wind*.45));
+   out.hop=cut.hop*Math.sin(Math.PI*clamp((s-wind*.35)/(end-wind*.35),0,1));
+   out.push=.16*ease((s-wind*.5)/(end-wind*.5));
+   if(from>.05){
+     const k=ease(s/(wind*.75));
+     out.hand.lerpVectors(keep.hand,out.hand,k);out.tilt.slerpQuaternions(keep.tilt,out.tilt,k);
+     for(const part of parts)out[part]=mix(keep[part],out[part],k);
+   }
+   return out;
+ };
+}

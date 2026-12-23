@@ -37,7 +37,7 @@ assert.match(page('index.html'), /src="src\/v2\/start\.js"/);
 assert.match(page('index.html'), /href="classic\.html"/);
 assert.match(page('classic.html'), /src="src\/core\/loader\.js"/);
 for (const name of ['src/v2/play.js','src/v2/navigator.js','assets/v2/horizon.png',
-  'src/v2/shrinePaths.js','src/v2/crossing.js','src/core/Journey.js',
+  'src/v2/shrinePaths.js','src/v2/temple.js','src/v2/templeLight.js','src/v2/field.js','src/v2/fieldscape.js','src/v2/slash.js','src/data/shrineColors.js','src/core/Journey.js',
   'src/sphere/TerrainCorners.js',
   'assets/ui/journey.css','assets/ui/expedition.css','src/world/WindSong.js',
   'assets/models/adventure/swallow-eaves-v01.glb','assets/models/adventure/windridge-botanics-v01.glb',

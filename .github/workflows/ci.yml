@@ -26,6 +26,8 @@ jobs:
           node tools/check-chapters.mjs
           node tools/check-gale.mjs
           node tools/check-mane.mjs
+          node tools/check-blade.mjs
+          node tools/check-field.mjs
           node tools/check-lumira.mjs
           node tools/check-stir.mjs
           node tools/check-layers.mjs

@@ -12,7 +12,7 @@ export const gates=[
   ['fire','흔들리는 사당','붉은 들길',10,63,0xe95632,'▲'],
   ['strata','시간의 사당','쌍봉 빙하 서쪽',-9,-10,0xba7351,'◷']
 ].map(([id,name,place,x,z,color,glyph],i)=>({id,name,place,x,z,color,glyph,ice:i===5}));
-export const dock={id:'field',name:'별들판',place:'별돛나루',x:-2.9,z:93,ice:false};
+export const dock={id:'field',name:'별들판',place:'별돛나루',x:2.7,z:94,ice:false};
 export const ridge={id:'ridge',name:'제비깃 길',place:'바람고개 서쪽',x:-4.1,z:51,ice:false,color:0xf7a733};
 export const routes=[dock,ridge,...gates];
 export function canVisit(id,cleared){

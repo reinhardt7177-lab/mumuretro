@@ -293,7 +293,7 @@ export function buildWaterAdventure(spec,seed){
   const shrineSeg=dungeon.rectOf('shrine'),final=new WaterAudience(scene,shrineSeg,world),prize=new Prize(scene,final.prizePos),goals={},hints={};
   for(const r of spec.rooms){if(!r.goal)continue;const seg=dungeon.rectOf(r.id);goals[r.id]=r.goal;
     const board=addBoard(scene,seg,-1,r.name,r.goal,0xb3e4e9);board.group.scale.setScalar(.63);board.group.position.set(seg.x0+1,1.6,seg.z1-2);board.group.rotation.y=.55;
-    if(r.hints){const board=addBoard(scene,seg,1,'물의 기록','팔찌의 힌트 버튼으로 펼치기',0xe0c786,true);board.group.scale.setScalar(.55);board.group.position.set(seg.x1-1,1.6,seg.z1-2);board.group.rotation.y=-.55;hints[r.id]={board,texts:r.hints,level:0,t:0};}
+    if(r.hints){const board=addBoard(scene,seg,1,'물의 기록','왼쪽 위 목표를 눌러 펼치기',0xe0c786,true);board.group.scale.setScalar(.55);board.group.position.set(seg.x1-1,1.6,seg.z1-2);board.group.rotation.y=-.55;hints[r.id]={board,texts:r.hints,level:0,t:0};}
   }
   const api={spec,seed,scene,dungeon,gates,final,prize,goals,hints,shrineSeg,waterAdventure:true,world,runTier:0,
     obstacles:final.obstacles,veils:[],fadeVeils(){},applyTier(t){this.runTier=t;},nudge(){return null;},
@@ -302,7 +302,7 @@ export function buildWaterAdventure(spec,seed){
     changeWater(heat,actor){return this.activeTrial(actor)?.change(heat,actor)||false;},
     recoverWater(actor){const g=this.activeTrial(actor);if(!g||g.state.completed)return false;g.resetWater();return true;},
     hint(actor){const seg=dungeon.segmentAt(actor.position.z),h=hints[seg?.id];if(!h)return '';h.level=Math.min(h.texts.length,h.level+1);h.board.set(`힌트 ${h.level}`,h.texts[h.level-1],false);return h.texts[h.level-1];},
-    restart(){world.bracelet=false;this.hasProgress=false;this.checkpoint=null;this.legacyWater=null;this.migratedWater=false;for(const g of gates){g.solved=false;g.gate.restart();}dungeon.resetDoors();final.restart();prize.reset();for(const h of Object.values(hints)){h.level=0;h.t=0;h.board.set('물의 기록','팔찌의 힌트 버튼으로 펼치기',true);}},
+    restart(){world.bracelet=false;this.hasProgress=false;this.checkpoint=null;this.legacyWater=null;this.migratedWater=false;for(const g of gates){g.solved=false;g.gate.restart();}dungeon.resetDoors();final.restart();prize.reset();for(const h of Object.values(hints)){h.level=0;h.t=0;h.board.set('물의 기록','왼쪽 위 목표를 눌러 펼치기',true);}},
   };
   // Keep the web save/return-hub contract; none of the former WaterCourt geometry is built.
   api.court={update(){},restart(){},prompt(p){return prize.taken&&p.distanceTo(final.altar)<2?'E — 입구로 돌아가기':null;}};

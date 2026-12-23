@@ -46,6 +46,10 @@ function workshop(parent){
  return {face,line,beam:p.beam,put:p.put,finish(){finish();p.finish()}};
 }
 
+// 배가 별에 닿는 첫 장면. 바다에서 들어와 나루 곁에 멎는다.
+export const DECK={x:-7.05,y:1.84,z:93.75};
+export const voyage=t=>62*Math.max(0,1-t/11.6)**2;
+
 export function buildHarbour(scene){
  const pier=new T.Group();
  pier.name='별돛나루';
@@ -92,11 +96,13 @@ export function buildHarbour(scene){
      post(honey,x,2.76,z,.44,.045);
      post(bark,x,.3,z,.51,1.2);
      for(let k=0;k<3;k++)post(rope,x,2.26+k*.093,z,.53,.081);
-     if(i>0)line(V(x,2.36,z-2.86),V(x,2.36,z),.39);
+     if(i>0&&!(s<0&&i===3))line(V(x,2.36,z-2.86),V(x,2.36,z),.39);
      solid(x,z,.48,.48,i===6?3.69:2.79);
      if(i===6)lamp(x,3.12,z);
    }
-   solid(x,94,.1,17.2,2.36);
+   // 왼쪽 난간은 배로 건너는 널판 자리만 비운다.
+   if(s>0)solid(x,94,.1,17.2,2.36);
+   else{solid(x,88.6,.1,5.9,2.36);solid(x,98.3,.1,8.6,2.36)}
    for(const z of [85.4,102.56]){
      for(const u of [0,2.4])post(bark,u*s,.19,z,.44,2.5);
      beam(wood,V(x,.05,z),V(x-s*1.65,1.34,z),.21);
@@ -149,20 +155,27 @@ export function buildHarbour(scene){
    }
  }
  crate(-3.4,89.1,2);
- barrel(-3.87,90.38);bouquet(-3.26,91.19);
+ barrel(-3.87,90.38);bouquet(-3.8,98.2);
  barrel(3.35,90.25);crate(3.86,91.48);bouquet(3.26,92.48);
  crate(3.39,99.8);barrel(3.67,101.13);bouquet(-3.77,100.9);
  finish();
- solid(-7.43,96.45,4.16,11.6,10.5);
+ // 갑판은 딛고 설 수 있다. 물 위에서는 뱃전에 막힌다.
+ const B=BOAT,at=(x,z,w,d,h)=>solid(B.x+x,B.z+z,w,d,h),step=(x,z,w,d,h)=>blocks.push({x:B.x+x,z:B.z+z,w,d,h,step:true});
+ at(0,0,3.7,10.4,1.2);
+ step(0,-.6,3.1,7.3,DECK.y);step(0,-4.55,1.6,.9,DECK.y+.16);
+ step(2.08,-3.9,1.75,.62,DECK.y-.02);
+ at(1.96,.2,.1,7.1,2.6);at(-1.96,-.6,.1,7.6,2.6);at(.95,-5.25,1.5,.1,2.7);at(-.95,-5.05,1.4,.1,2.7);
+ at(0,-.35,3.4,.9,2.76);
  const update=mailBoat(scene);
  return {blocks,update};
 }
 
+const BOAT={x:-7.43,z:96.45};
 function mailBoat(scene){
  const boat=new T.Group();
  boat.name='별돛 우편배';
  scene.add(boat);
- boat.position.set(-7.43,0,96.45);
+ boat.position.set(BOAT.x,0,BOAT.z);
  const {face,put,beam,line,finish}=workshop(boat),waves=[];
  // Keel to gunwale. Width and sheer are interpolated independently at each station.
  const stations=[[-5.72,.02,.77],[-4.73,1.06,.35],[-3.47,1.72,.14],[-2,1.97,.03],
@@ -216,11 +229,38 @@ function mailBoat(scene){
    }
    for(const s of [-1,1])line(V(0,top-.84,z),V(s*1.61,1.89,z+.86),.05);
  }
+ // 뱃전 밧줄. 널판 자리(z -3.9)만 비운다.
+ for(const s of [-1,1]){
+   let last=null;
+   for(const z of [-4.75,-3.35,-1.9,-.4]){
+     const p=V(s*(z<-4?1.18:z<-3?1.72:1.9),2.42,z);
+     put('pole',wood,p.x,2.12,z,.13,.72,.13);put('rock',brass,p.x,2.52,z,.19,.17,.19);
+     if(last&&!(s>0&&z===-3.35))line(last,p,.12);
+     last=p;
+   }
+ }
+ // 돛대 앞에 묶어 둔 짐
+ for(const [x,w,c] of [[-1.12,1,wood],[0,1.1,0x9b5a35],[1.12,1,wood]]){
+   put('box',c,x,2.27,-.35,w,.94,.86);
+   for(const y of [1.92,2.66])put('box',honey,x,y,-.35,w+.07,.12,.94);
+   put('box',cream,x,2.3,-.8,.32,.24,.03);
+ }
  line(V(0,7.1,-4.22),V(0,3,-6.71),.08);
  line(V(0,9.55,.75),V(0,2.3,5.12),.28,true);
  finish();
- return t=>{
-   boat.position.y=.053*Math.sin(t*1.45);
+ // 널판은 배가 멎은 뒤에 걸친다.
+ const plank=new T.Group();plank.name='널판';scene.add(plank);
+ {
+   const p=palette(plank);
+   for(let i=0;i<7;i++)p.put('box',i%2?0xd69a5f:0xc58a52,-1.33+i*.33,0,0,.31,.075,.86);
+   for(const s of [-1,1]){p.put('box',wood,-.34,-.07,s*.34,2.4,.1,.09);p.put('box',brass,-.34,.03,s*.44,2.4,.06,.05)}
+   p.finishLandmark();
+ }
+ return (t,film=null)=>{
+   const off=film===null?0:voyage(film),lower=film===null?1:Math.max(0,Math.min(1,(film-11.5)/.9));
+   boat.position.z=BOAT.z+off;
+   plank.position.set(BOAT.x+2.42,1.78,BOAT.z-3.9);plank.rotation.z=(1-lower)*(1-lower)*1.25;plank.visible=lower>0;
+   boat.position.y=(off>1?.11:.035)*Math.sin(t*1.45);
    boat.rotation.z=.016*Math.sin(t*1.19+.53);
    boat.rotation.x=.009*Math.sin(t*1.41);
    for(const wave of waves)wave(t);

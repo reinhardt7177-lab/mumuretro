@@ -62,9 +62,15 @@ export async function landscape(){
    canopy.colorSpace=T.SRGBColorSpace;
    const sprays=new T.MeshLambertMaterial({vertexColors:true,map:canopy,alphaTest:.38,side:T.DoubleSide});
    const wind={value:0};
+   // 숲속에서 카메라와 주인공 사이에 낀 잎을 점점이 비운다. 0이면 그대로 둔다.
+   const veil={value:0};
    const leaves=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
    leaves.onBeforeCompile=shader=>{
-     shader.uniforms.breeze=wind;
+     shader.uniforms.breeze=wind;shader.uniforms.veil=veil;
+     shader.fragmentShader='uniform float veil;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+       float grain=fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))));
+       if(1./gl_FragCoord.w<veil-1.8*grain)discard;
+     `);
      shader.vertexShader='attribute float flex; uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
        #include <begin_vertex>
        float phase=dot(instanceMatrix[3].xz,vec2(.62,.31))+breeze*1.65;
@@ -213,7 +219,7 @@ export async function landscape(){
      pose:new Float32Array(api.memory.buffer,api.fx_pose(),9),
      stream:new Float32Array(api.memory.buffer,api.fx_vertices(),api.fx_capacity()*7)
    };
-   return {grove,surface,swell,silk,ridge,pigment,wind,nightfall:{value:0},shaders,batch,geometry,grid,overlook,scatter,effects,
+   return {veil,grove,surface,swell,silk,ridge,pigment,wind,nightfall:{value:0},shaders,batch,geometry,grid,overlook,scatter,effects,
      update(time){wind.value=time}};
  }catch(error){console.warn('기본 지형을 사용합니다.',error);return null}
 }

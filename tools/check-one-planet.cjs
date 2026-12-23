@@ -8,12 +8,14 @@ const path=require('node:path');
 const out=path.resolve(__dirname,'../tmp','one-planet-'+Date.now());
 fs.mkdirSync(out,{recursive:true});
 
+// `coast` or `last` runs one half; both by default.
+const part=process.argv[2];
 async function run(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  const browser=await chromium.launch({channel:'chrome'});
+  const browser=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--ignore-gpu-blocklist']});
   try{
     const p=await browser.newPage({viewport:{width:1280,height:720},serviceWorkers:'block'});
-    p.setDefaultTimeout(135000);
+    p.setDefaultTimeout(40000);
     let visits=0;
     const errors=[];
     const resources=[];
@@ -22,8 +24,7 @@ async function run(){
     p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
     await p.route('**/counter.js',r=>{visits++;return r.fulfill({contentType:'application/javascript',body:''})});
     const snap=name=>p.screenshot({path:path.join(out,name+'.jpg'),quality:88});
-    const ready=()=>p.waitForFunction(()=>window.preview&&document.querySelector('#view')&&!document.querySelector('.passage'));
-    const inside=mode=>p.waitForFunction(m=>window.game?.mode===m&&document.querySelector('#coast-return')&&!document.querySelector('.passage'),mode);
+    const ready=()=>p.waitForFunction(()=>window.preview&&document.querySelector('#load').hidden&&!preview.flight&&!preview.temple);
     async function position(id){
       await p.evaluate(async id=>{
         const {routes}=await import('./src/core/Journey.js');
@@ -34,29 +35,34 @@ async function run(){
       },id);
       await p.waitForFunction(id=>preview.paths.near(preview.p,preview.ice)?.id===id&&!document.querySelector('#use').hidden,id);
     }
-    async function enter(id,mode='room'){
+    const within=id=>p.waitForFunction(id=>window.preview?.temple?.room.spec.id===id&&!preview.flight,id);
+    async function shrine(id){
       const start=await p.evaluate(()=>[preview.p.x,preview.p.z]);
-      if(id==='lab'){await p.keyboard.press('n');await p.click('#board')}
-      else await p.keyboard.press('e');
-      await inside(mode);
-      if(mode==='room')assert.equal(await p.evaluate(()=>game.room.spec.id),id);
+      await p.keyboard.press('e');await within(id);
       assert.equal(await p.evaluate(()=>preview.book.door),id);
       await snap(id);
       if(id==='balance'){
-        await p.keyboard.press('Escape');
-        const z=await p.evaluate(()=>game.roomActor.position.z);
+        const z=await p.evaluate(()=>preview.temple.actor.position.z);
         await p.keyboard.down('w');
-        await p.waitForFunction(z=>game.roomActor.position.z<z-.3,z);
+        await p.waitForFunction(z=>preview.temple.actor.position.z<z-.3,z);
         await p.keyboard.up('w');
       }
-      if(id==='strata'){
-        await p.reload();await inside('room');
-        assert.deepEqual(await p.evaluate(()=>[game.room.spec.id,game.room.runTier,game.player.canGlide]),['strata',5,true]);
-      }
-      await p.click('#coast-return');await ready();
+      // Closing the window inside a shrine resumes there, without the opening film.
+      if(id==='strata'){await p.reload();await within(id);assert(!await p.evaluate(()=>preview.film))}
+      await p.keyboard.press('n');await p.click('#start');await ready();
       const state=await p.evaluate(()=>[preview.book.inside,preview.book.ok,preview.p.x,preview.p.z]);
-      assert.deepEqual(state,[false,true,...start]);
-      console.log('PASS',id,mode,'round trip');
+      assert.deepEqual(state.slice(0,2),[false,true]);
+      assert(Math.hypot(state[2]-start[0],state[3]-start[1])<1.5,id+' returns to its gate '+state);
+      console.log('PASS',id,'round trip');
+    }
+    async function field(id){
+      await p.keyboard.press('e');await p.waitForFunction(()=>preview.wild&&!preview.flight);
+      await snap(id);
+      if(id==='field'){await p.reload();await p.waitForFunction(()=>window.preview?.wild&&!preview.flight&&document.querySelector('#load').hidden);assert(!await p.evaluate(()=>preview.film))}
+      await p.evaluate(async()=>{const {PORT}=await import('./src/v2/field.js');Object.assign(preview.p,{x:PORT.x,z:PORT.z-1.2})});
+      await p.waitForFunction(()=>document.querySelector('#use').textContent.includes('별돛나루'));
+      await p.keyboard.press('e');await p.waitForFunction(()=>!preview.wild&&!preview.flight);
+      console.log('PASS',id,'round trip');
     }
     await p.goto('http://127.0.0.1:'+server.address().port+'/?audit');
     await ready();console.log(out);
@@ -64,7 +70,11 @@ async function run(){
     assert.equal(await p.evaluate(()=>preview.film?.id),'dawn');
     await p.click('#skip');
     await p.waitForFunction(()=>!preview.film);
+    // Nothing may stand on the straight way off the gangplank: a box met head-on never lets you slide past.
+    const way=await p.evaluate(()=>preview.blocks.filter(b=>b.h>2.4&&b.x+b.w/2+.34>-4.2&&b.x-b.w/2-.34<0&&Math.abs(b.z-92.6)<b.d/2+.34).map(b=>[b.x,b.z]));
+    assert.deepEqual(way,[],'something blocks the gangplank');
     await snap('coast');
+    if(part!=='last'){
     await p.keyboard.press('n');
     for(const [width,height] of [[1280,720],[1024,768],[768,1024],[390,844],[844,390],[640,360],[320,284]]){
       await p.setViewportSize({width,height});
@@ -79,57 +89,35 @@ async function run(){
     await p.setViewportSize({width:1280,height:720});
     await p.locator('#destinations button').filter({hasText:'균형의 사당'}).click();
     await p.waitForFunction(()=>document.querySelector('#goal').textContent==='균형의 사당');
+    await p.evaluate(()=>{Object.assign(preview.p,{x:0,z:90,y:1.76});preview.look(0)});
     await p.keyboard.down('w');await p.waitForFunction(()=>preview.p.z<87);await p.keyboard.up('w');
     await snap('approach');
-    for(const id of ['balance','shadow','sift','water','fire','field','ridge']){
-      await position(id);await enter(id,['field','ridge'].includes(id)?'planet':'room');
-      if(id==='fire')assert(!resources.some(url=>url.endsWith('/mumu-field-specimens.glb')));
+    // check-shrine-solves.cjs <id> v2 enters, solves and leaves each of the six.
+    for(const id of ['balance','water']){await position(id);await shrine(id)}
+    for(const id of ['field','ridge']){await position(id);await field(id)}
+    assert.equal(resources.filter(url=>url.endsWith('/navigator-v03.glb')).length,2); // one per page load
+    assert.equal(visits,2);
     }
-    assert.equal(resources.filter(url=>url.endsWith('/mumu-field-specimens.glb')).length,1);
-    assert.equal(resources.filter(url=>url.endsWith('/navigator-v02.glb')).length,1);
-    await position('field');await enter('lab','lab');
-    assert.equal(visits,1);
+    if(part!=='coast'){
     // Separate fixture for the final gate. Do not mark unfinished puzzle
     // snapshots as completed or touch either of the original storage keys.
     await p.evaluate(()=>{
       const key='mumuplanet.journey.v2',state=JSON.parse(localStorage.getItem(key));
+      state.expedition??={version:1,savedAt:1,progress:{mode:'planet',inShrine:false,position:[0,60,0],heading:[0,0,-1],cleared:[],lab:{version:1,dials:[0,0,0]},forage:{version:1},map:{version:1},notebook:{version:1},kitchen:{version:1}}};
       const progress=state.expedition.progress;
       delete progress.shrineRuns;delete progress.waterRoom;
       progress.cleared=['balance','shadow','sift','water','fire'];
       Object.assign(state.coast,{met:true,open:true,fixed:true,sent:true,glacier:true,arrived:true,
-        kit:true,anchor:null,cleared:[true,true,true]});
+        kit:true,anchor:null,stirred:['balance','shadow','sift','water','fire'],cleared:[true,true,true]});
       localStorage.setItem(key,JSON.stringify(state));
     });
     await p.reload();await ready();
     assert(await p.evaluate(()=>preview.ice));
-    await position('strata');await enter('strata');
-    await p.keyboard.press('n');await snap('return');
+    await position('strata');await shrine('strata');
     assert.equal(await p.evaluate(()=>localStorage.getItem('mumuplanet.progress.v1')),null);
-    // A traveller who solved every shrine from the coast has never opened the ship's parcel.
-    // After the snow hill the parcel is already open there, and it is never posted from the ship:
-    // the traveller sends the new notebook from the ridge.
-    await p.evaluate(()=>{
-      const key='mumuplanet.journey.v2',state=JSON.parse(localStorage.getItem(key));
-      state.expedition.progress.cleared.push('strata');
-      Object.assign(state.expedition.progress.lab,{dials:[0,0,0],hasNote:false,read:false,open:false,done:false,sent:false});
-      Object.assign(state.coast,{glacier:false,crowned:true,hill:{seen:[],string:2}});
-      localStorage.setItem(key,JSON.stringify(state));
-    });
-    await p.reload();await ready();
-    await position('field');await enter('lab','lab');
-    assert.deepEqual(await p.evaluate(()=>{const {open,done,sent}=preview.book.progress.lab;return [open,done,sent]}),[true,false,false]);
-    await p.evaluate(()=>{
-      const key='mumuplanet.journey.v2',state=JSON.parse(localStorage.getItem(key));
-      state.coast.last={pages:['hill','wheel','ridge'].map(at=>({at,text:'왜?'})),tied:true,sent:true};
-      Object.assign(state,{inside:false,door:null});localStorage.setItem(key,JSON.stringify(state));
-    });
-    await p.reload();await ready();
-    await position('field');await enter('lab','lab');
-    assert.deepEqual(await p.evaluate(()=>{const {open,done,sent}=preview.book.progress.lab;return [open,done,sent]}),[true,true,true]);
-    console.log('PASS the parcel is sent from the ridge, once');
-    assert.equal(visits,5);
+    }
     assert.deepEqual(errors,[]);
     console.log('PASS one page per load, isolated saves, navigation, movement, journal and reload');
-  }finally{await browser.close()}
+  }finally{await Promise.race([browser.close(),new Promise(r=>setTimeout(r,5000))])}
 }
-run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());
+run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{server.close();setTimeout(()=>process.exit(process.exitCode??0),300)});

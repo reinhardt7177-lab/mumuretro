@@ -2,13 +2,14 @@ import * as T from 'three';
 import {loadNavigator,buildNavigator} from '../sphere/Navigator.js';
 import {actionContract} from '../sphere/ActionPoses.js';
 import {V} from './paint.js';
+import {slash,span} from './slash.js';
 
 const navigatorLoaded=loadNavigator();
 
 // The GLB has wrist weights but no finger joints. Keep the source geometry
 // intact and replace only the hand triangles on this preview instance.
 function gloves(actor,nav,motion){
- const body=actor.getObjectByProperty('isSkinnedMesh',true);
+ const body=actor.getObjectByName('Navigator_body')??actor.getObjectByProperty('isSkinnedMesh',true);
  if(!motion||!body?.geometry.index)return null;
  const {index,attributes:{skinWeight,skinIndex}}=body.geometry;
  const hands=['Right','Left'].map(side=>body.skeleton.bones.indexOf(nav.bones[side+'Hand']));
@@ -64,12 +65,13 @@ export async function navigatorPreview(glider,art){
  right.scale.setScalar(.8);left.scale.setScalar(.8);
  left.rotation.x=-1.32;
  band.scale.setScalar(.84);
- badge.position.set(0,.96,-.163);
- badge.scale.setScalar(.74);
+ badge.position.set(0,1.052,-.185);
+ badge.scale.setScalar(.6);
+ actor.updateMatrixWorld(true);nav.bones.Spine01.attach(badge); // 뛰어도 등에 붙어 있다
  function pose(a,p,active){
    const ready=active&&a.foe&&(p.grounded||a.trial&&(a.swing||a.cast))&&a.hp;
    if(ready){
-     const f=a.swing?1-a.swing/(a.combo===3?.51:.33):0;
+     const f=a.swing?1-a.swing/span(a.combo):0;
      const sweep=Math.sin(Math.PI*f);
      if(a.art==='sword'){
        const side=a.combo===2?-1:1;
@@ -103,13 +105,13 @@ export async function navigatorPreview(glider,art){
    bone.quaternion.premultiply(local.copy(basis).multiply(offset).multiply(basis.invert()));
  }
  function leg(side,i,spread){
-   const v=motion.joints;
+   const v=joints;
    turn(side+'UpLeg',-v[i],0,spread);
    turn(side+'Leg',v[i+1],0,0);
    turn(side+'Foot',v[i]-v[i+1],0,-spread);
  }
  function palm(i,side,mount,wet){
-   const v=motion.joints,hold=v[28+i];
+   const v=joints,hold=v[28+i];
    wrist.copy(mount.quaternion);
    if(digits&&!wet){
      goal.copy(wrist).multiply(align[i]);
@@ -132,13 +134,29 @@ export async function navigatorPreview(glider,art){
      mount.quaternion.slerp(goal,hold);
    }
  }
+ const cutting=slash(),joints=new Float32Array(40);
+ let heading=0,bank=0,rush=0;
+ // 온몸으로 벤다. 팔만 움직이던 자세 위에 몸통·다리·손을 덮어쓴다.
+ function strike(cut){
+   const w=cut.weight,v=joints,to=(i,x)=>{v[i]+=(x-v[i])*w};
+   if(w<.001)return;
+   to(6,cut.hand.x);to(7,cut.hand.y);to(8,cut.hand.z);
+   to(9,.30);to(10,1.02+.10*cut.lean);to(11,-.10-.22*cut.lean);
+   to(12,cut.lean);to(13,cut.turn);to(14,cut.roll);to(15,-.72*cut.lean);
+   const s=cut.step,bend=.17+.20*Math.abs(s);
+   to(16,bend-s*.62);to(17,2*bend);to(18,bend+s*.62);to(19,2*bend);
+   to(24,.70*(1-Math.cos(bend)*Math.cos(s*.62))-cut.hop);
+   v[1]=Math.max(v[1],w);v[27]=Math.max(v[27],w);v[28]=Math.max(v[28],w);
+ }
  function animate(a,p,active,t,dt){
    const wet=p.swim&&active;
    const ready=active&&(p.grounded||a.trial&&(a.swing||a.cast))&&(a.hurt||a.hp&&(a.foe||a.swing||a.cast||a.dash));
    const mode=!active?5:wet?4:!ready?0:a.art==='bow'?2:a.art==='spell'?3:1;
-   motion.motion(t,dt,mode,Math.hypot(p.vx,p.vz),a.combo,a.swing,a.cast,a.dash,a.hurt,
+   motion.motion(t,dt,mode,Math.hypot(p.vx,p.vz),a.combo,a.swing/span(a.combo)*(a.combo===3?.51:.33),a.cast,a.dash,a.hurt,
      a.shot?a.shot.t/a.shot.duration:0,actor.rotation.y,a.dx,a.dz);
-   const v=motion.joints;
+   joints.set(motion.joints.subarray(0,40));
+   const v=joints,cut=cutting(a.combo,mode===1?a.swing:0,dt);
+   if(!wet)strike(cut);
    actor.rotation.set(wet?v[3]:0,active?v[34]:actor.rotation.y,wet?v[5]:0,'YXZ');
    if(digits){digits[0].update();digits[1].update()}
    if(wet){
@@ -147,14 +165,28 @@ export async function navigatorPreview(glider,art){
      actor.position.set(p.x,v[4],p.z).sub(vector);
    }
    if(wet||v[1]>.002){
-     if(!wet)actor.position.y=p.y-v[24]*actor.scale.y;
+     if(!wet){
+       actor.position.y=p.y-v[24]*actor.scale.y;
+       const push=cut.push*cut.weight;
+       actor.position.x+=Math.sin(actor.rotation.y)*push;actor.position.z+=Math.cos(actor.rotation.y)*push;
+     }
      turn('Spine02',v[12],v[13],v[14]);
      turn('Head',v[15],-v[13]*.78,v[39]);
      leg('Right',16,v[38]-v[25]);leg('Left',18,v[38]+v[25]);
      right.rotation.set(v[20],v[21],v[22],'YXZ');
+     if(!wet&&cut.weight>.001)right.quaternion.slerp(cut.tilt,cut.weight);
      left.rotation.set(0,0,v[23]);
      palm(0,'Right',right,wet);palm(1,'Left',left,wet);
    }
+   else if(dt>0){
+     // 속도를 내면 앞으로, 방향을 틀면 안쪽으로 몸을 기울인다.
+     const speed=p.grounded?Math.hypot(p.vx,p.vz):0,k=1-Math.exp(-dt*9);
+     const spin=Math.atan2(Math.sin(p.face-heading),Math.cos(p.face-heading))/dt;
+     rush+=(T.MathUtils.clamp((speed-2.4)/5.3,0,1)-rush)*k;
+     bank+=(T.MathUtils.clamp(spin*.035,-.24,.24)*rush-bank)*k;
+     if(rush>.01){turn('Hips',.17*rush,0,-bank);turn('Head',-.13*rush,0,bank*.6)}
+   }
+   heading=p.face;
    moveBand();
  }
  actor.userData.sockets={right,left,band,badge,pose:motion?animate:pose,motion,

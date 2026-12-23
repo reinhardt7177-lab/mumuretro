@@ -2,6 +2,7 @@ import * as T from 'three';
 import {joint} from './model.js';
 import {V} from './paint.js';
 import {ground} from './ground.js';
+import {span,glow} from './slash.js';
 
 const gold=0xffbf3d,light=0xfff5b5,aqua=0x44eaff;
 function radiant(group,amount){
@@ -75,7 +76,7 @@ function relics(avatar,art){
    if(art&&bow.visible)bow.rotation.z=-.19+(a.shot?.art==='bow'?art.effects.pose[8]:0);
    if(!holding)return;
    if(blade.visible){
-     const f=a.swing?1-a.swing/(a.combo===3?.51:.33):0;
+     const f=a.swing?1-a.swing/span(a.combo):0;
      if(!gear)armR.rotation.z=-.83-.24*Math.sin(f*Math.PI);
      blade.rotation.y=gear?(a.swing?(a.combo===2?-1:1)*(f-.5)*2.69:-.68):-.66+(a.swing?2.55*f-.73:0);
      blade.rotation.x=gear?0:-.16;
@@ -129,7 +130,7 @@ function nativeArts(scene,art){
      if(hand){
        hand.getWorldPosition(base);
        hand.localToWorld(tip.set(0,0,1.48));
-       count=art.effects.sweep(count,1-a.swing/(a.combo===3?.51:.33),
+       count=art.effects.sweep(count,glow(a.combo,a.swing),
          base.x,base.y,base.z,tip.x,tip.y,tip.z,quiet.matches);
      }
      count=art.effects.feedbackFrame(count,yaw,p.x,p.y,p.z,a.dash,quiet.matches,

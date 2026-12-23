@@ -1,13 +1,14 @@
 import * as T from 'three';
 import {planes} from './highlands.js';
 
-export function sunbreak(town,art){
- if(!art)return;
+// 구름 그늘이 땅 위를 지나가게 한다.
+export function dapple(town,art){
  const seen=new Set(),{shaders,wind,pigment}=art;
  town.traverse(o=>{
    const m=o.material;
-   if(!m?.isMeshLambertMaterial||seen.has(m)||o.isSkinnedMesh)return;
-   seen.add(m);
+   // 나뭇잎 재질은 해안과 별들판이 함께 쓴다. 두 번 덧씌우면 셰이더가 깨진다.
+   if(!m?.isMeshLambertMaterial||seen.has(m)||m.userData.dappled||o.isSkinnedMesh)return;
+   seen.add(m);m.userData.dappled=true;
    const prepare=m.onBeforeCompile,key=m.customProgramCacheKey();
    m.customProgramCacheKey=()=>key+'-sunbreak';
    m.onBeforeCompile=function(shader,renderer){
@@ -20,6 +21,11 @@ export function sunbreak(town,art){
        shader.fragmentShader.replace('#include <opaque_fragment>',shaders['light-paint']);
    };
  });
+}
+export function sunbreak(town,art){
+ if(!art)return;
+ dapple(town,art);
+ const {shaders,wind,pigment}=art;
  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
    uniforms:{sky:{value:pigment},clock:wind},
    vertexShader:shaders['shaft.vert'],fragmentShader:shaders['shaft.frag']});

@@ -1,3 +1,4 @@
+import {gates} from '../core/Journey.js';
 export const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 export function smooth(a,b,t){
  const f=clamp((t-a)/(b-a),0,1);
@@ -14,7 +15,17 @@ export function road(x,z){
  const east=abs(z-(51-.47*x))+Math.max(-x,x-25,0);
  return Math.min(slope+Math.max(0,47-z),low,east);
 }
+// 사당 문이 서는 자리는 땅을 평평하게 골라 둔다. 비탈에 그대로 세우면 문이 반쯤 묻힌다.
+const pads=[];
 export function grass(x,z){
+ let h=slope(x,z);
+ for(const g of pads){
+   const d=Math.hypot(x-g.x,z-g.z);
+   if(d<8.4)h=g.y+(h-g.y)*smooth(2.8,8.4,d);
+ }
+ return h;
+}
+function slope(x,z){
  const shore=32+2*sin(x*.32)+2*cos(x*.2);
  const south=smooth(shore-2,shore+7,z)*smooth(96,84,z);
  const east=smooth(16,20,x)*(1-smooth(12,18,z))*smooth(-15,1,z);
@@ -28,6 +39,7 @@ export function grass(x,z){
  const back=smooth(-23,-45,z)*smooth(13,25,abs(x+6))*(13+5*cos(x*.13)+2*sin(x*.49+z*.25));
  return -2.2+land*(h+2.2)+back;
 }
+for(const g of gates)if(!g.ice&&g.id!=='water')pads.push({x:g.x,z:g.z,y:slope(g.x,g.z)});
 export function bridge(z){
  return 1.54+1.25*Math.sin(Math.PI*clamp((z-10)/31,0,1));
 }

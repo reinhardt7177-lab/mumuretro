@@ -147,7 +147,7 @@ function visualProgress(g, scene) {
   const addMat = m => { if (m?.isMaterial && !materials.includes(m)) materials.push(m); };
   nodes.forEach(o => mats(o).forEach(addMat)); Object.values(g).forEach(addMat);
   const nodeState = o => [nodes.indexOf(o.parent), ...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray(), o.visible,
-    mats(o).map(m => materials.indexOf(m)), o.isLight ? o.intensity : null, o.isLight ? o.color.getHex() : null];
+    mats(o).map(m => materials.indexOf(m.twinOf ?? m)), o.isLight ? o.intensity : null, o.isLight ? o.color.getHex() : null];
   const matState = m => [m.color?.getHex() ?? null, m.opacity];
   const initialNodes = nodes.map(nodeState), initialMats = materials.map(matState);
   // 모델을 개편한 뒤 옛 노드 번호를 다른 물건에 적용하지 않는다. 개편 시에는
