@@ -3,22 +3,23 @@ import {BERTHS,TOUCH,flown} from './moor.js';
 import {smooth} from './ground.js';
 import {V} from './paint.js';
 import {sites} from './stir.js';
+import {BEATS,SPARK} from './nextship.js';
 import {stirLines,heaveLines,seatLines,lastLayer,bindLines,sendLines} from './chapters.js';
 import {perch,path} from './last.js';
 import {seat,area} from './layers.js';
 
 const SOUND_KEY='mumuplanet.audio.muted.v1'; // core/Audio.js와 같은 칸
 const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-export const duration={dawn:14.2,touch:9,rise:3.8,cross:4.8,home:4.8,meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12,burst:7.4,lee:6.6,moth:6,wake:12.4,stir:6.8,hours:8.4,heave:8.6,seat:18.4,bind:8.4,send:27};
+export const duration={dawn:14.2,touch:9,rise:3.8,cross:4.8,home:4.8,meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12,burst:7.4,lee:6.6,moth:6,wake:12.4,stir:6.8,hours:8.4,heave:8.6,seat:18.4,bind:8.4,send:34};
 // 소포가 별바다로 사라지고 다음 여행자의 아침이 시작되는 때, 그리고 끝 카드가 뜨는 때.
-export const MORNING=14,CARD=26;
-export function caption({id,t,heard,site,line,at},up){
+export const MORNING=14,CARD=32.5;
+export function caption({id,t,heard,site,line,at,far},up){
  switch(id){
    case 'stir':return stirLines[site][t<3.4?0:1];
    case 'heave':return heaveLines[t<2.6?0:t<5.2?1:2];
    case 'seat':return t<14.6?'시간의 지킴이　'+seatLines[t<3.6?0:t<7.2?1:t<11.2?2:3]:lastLayer;
    case 'bind':return bindLines[t<2.8?0:t<5.6?1:2];
-   case 'send':return t<3.6?sendLines[0]:t<8.4?sendLines[1]:t<MORNING?'':t<18.2?sendLines[2]:t<22.4?'새 수첩　“'+line+'”':t<CARD?sendLines[3]:'';
+   case 'send':return t<3.6?sendLines[0]:t<8.4?sendLines[1]:t<MORNING?'':t<MORNING+BEATS[1]?far?sendLines[t<MORNING+BEATS[0]?4:5]:sendLines[2]:t<MORNING+BEATS[2]?'새 수첩　“'+line+'”':t<CARD?sendLines[3]:'';
    case 'hours':return t<2.8?'다섯 지킴이가 모두 눈을 떴다.':t<5.8?'쌍봉 빙하 서쪽, 잠겨 있던 고리가 천천히 돌기 시작한다.':'시간의 문이 열렸다.';
    case 'cross':return '돛에 별가루가 차자 배가 물을 떠났다. 별나무가 선 섬이 별들판이다.';
    case 'home':return '두 봉우리와 폭포가 다시 보인다. 배가 나루로 내려앉는다.';
@@ -96,9 +97,9 @@ export function frameShot(camera,{id,t,site,from,at},p){
      if(t<3.6)shot(from.x,from.y+1.7+.5*t,from.z+1.2,-3.6+.2*t,-.9,-6.8,1.3);
      else if(t<8.4)shot(2,25,70,-20+.9*(t-3.6),12,64,1.1);
      else if(t<MORNING){const q=path(from,Math.min(1,t/13));shot(q.x,q.y-1.2,q.z,-2.4,-3.4,-8.6-.5*(t-8.4),1.2)}
-     else if(t<18.2)shot(0,3.6,92,.9,1.9,8.2-.2*(t-MORNING),1.1);
-     else if(t<22.4)shot(0,3.05,94,1.15-.08*(t-18.2),.3,3.5-.08*(t-18.2),1.25);
-     else shot(0,8,70,-11+.3*(t-22.4),6.5,42-.6*(t-22.4),1.2);
+     else if(t<MORNING+BEATS[1])shot(0,3.6,92,.9,1.9,8.2-.2*(t-MORNING),1.1);
+     else if(t<MORNING+BEATS[2])shot(0,3.05,94,1.15-.08*(t-MORNING-BEATS[1]),.3,3.5-.08*(t-MORNING-BEATS[1]),1.25);
+     else shot(0,8,70,-11+.3*(t-MORNING-BEATS[2]),6.5,42-.6*(t-MORNING-BEATS[2]),1.2);
      break;
    case 'hours':
      if(t<2.8)shot(-9,3.2,-10,3.4-.3*t,.9,9.5-.5*t,1.3);
@@ -307,6 +308,9 @@ export function chimes(){
      // 언덕이 솟는 동안의 낮은 울림. 마지막 한 번은 줄이 어긋나는 소리다.
      if(id==='heave')for(const at of [1,1.7,2.4,3.6])if(before<at&&t>=at)tone(at>3?148:92,at>3?.5:.8,.12,'triangle',46);
      if(id==='send')[3.6,5.2,6.8,8.4].forEach((at,n)=>{if(before<at&&t>=at)this.rise(n)});
+     // 소포가 난간에 톡 닿고, 꺼져 있던 엔진에 불씨 하나가 살아난다.
+     if(id==='send'&&before<MORNING+BEATS[0]&&t>=MORNING+BEATS[0])tone(520,.17,.05,'triangle',392);
+     if(id==='send'&&before<MORNING+SPARK&&t>=MORNING+SPARK){tone(98,2.4,.08,'triangle',147);this.rise(1)}
      if(id==='seat'&&before<7.4&&t>=7.4){tone(523.25,3.1,.06);tone(784,2.6,.045);tone(1175,2.2,.03)}
      if(id==='ride'&&t<2.42&&Math.floor(t*6)>Math.floor(before*6))tone(184,.17,.053,'triangle',114);
    }

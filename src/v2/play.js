@@ -257,10 +257,10 @@ function templeHud(){
 }
 const chime={crank:()=>fx.start('set'),land:()=>fx.start('snap'),open:()=>fx.start('freeze'),click:()=>fx.start('set'),route:()=>fx.start('stir'),sail:()=>fx.start('ride'),ring:()=>fx.start('stir'),bump:()=>fx.start('snap')};
 // 범선을 못 불러와도 여행은 시작된다. 그때는 나루에 선 채로 연다.
-async function voyageOut(){
+async function voyageOut(gentle){
  try{
    const {starship}=await import('./starship.js');
-   return cabin=await starship({renderer,camera,avatar,openChat,ring:(id,n)=>chime[id]?.(n),tell:text=>say(text,3.4),keep:save,
+   return cabin=await starship({gentle,renderer,camera,avatar,openChat,ring:(id,n)=>chime[id]?.(n),tell:text=>say(text,3.4),keep:save,
      onWake:()=>say(touching()?'왼쪽 스틱으로 걷고, 화면을 밀어 하늘을 둘러보세요':'WASD로 걷고, 화면을 끌어 하늘을 둘러보세요',8),
      onLeave(to){
        temple=null;document.body.classList.remove('inside','starship','logged','filming');text('start','나루로');
@@ -270,6 +270,9 @@ async function voyageOut(){
      }});
  }catch(error){console.error('우주 범선',error);return null}
 }
+// 결말에서 소포가 닿을 다른 범선. 받는 동안 화면이 잠깐씩 멎으므로 마지막 장을 적는 대화창이 떠 있을 때 준비한다. 못 받으면 나루에서 맺는다.
+let faraway=null,others=null;
+function callOthers(){others??=(cabin?cabin.ready(true).then(()=>cabin):voyageOut(true)).then(async ship=>{await ship?.rehearse();faraway=ship;if(!ship)others=null}).catch(error=>{others=null;console.error('다른 범선',error)})}
 let craft=null,cabin=null,bulk=[];
 // 범선은 마지막에 내려앉은 자리에 떠 있다.
 let berth=BERTHS[data.berth]&&(data.berth!=='ice'||mill.sent)?data.berth:'dock';
@@ -494,6 +497,7 @@ function openPage(at){
  const {see,ask,tell}=pageNotes[at],both=[[ask,'ask'],[tell,'tell']];
  if(leaves.findIndex(s=>s.id===at)%2)both.reverse();
  draft={at};
+ if(last.pages.length===2)callOthers();
  talk({id:'blank'},{text:see+'\n'+['빈 장 셋이 그대로다.','빈 장이 둘 남았다.','마지막 한 장이다.'][last.pages.length],choices:[...both,[pageLines.mine,'mine']]});
 }
 function pen(key){
@@ -974,7 +978,7 @@ function endFilm(){
  // 바다 위에서 안개로 이어진다. 못 건너가도 나루에 서 있는다.
  else if(id==='cross'){spawn('dock');crossOver(true,'field');flight.mist=1}
  else if(id==='home'){spawn('dock')}
- else if(id==='send'){hush=0;ice=up=false;spawn('harbour');save();say(lastLines.after,7)}
+ else if(id==='send'){faraway?.rest();faraway=others=null;hush=0;ice=up=false;spawn('harbour');save();say(lastLines.after,7)}
 }
 function action(){
  if(temple){pressed.action=true;return}
@@ -1036,6 +1040,7 @@ function play(id,more){
  if(id==='heave'&&hill.inside(p))Object.assign(p,{z:-9.6,y:BASE});
  if(id==='seat')Object.assign(p,{x:-2.1,z:-12.3,y:BASE+H,face:Math.atan2(seat.x+2.1,seat.z+12.3)});
  film={id,t:0,heard:thaw.found.every(Boolean),...more};save();
+ if(id==='bind'||id==='send')callOthers();
  document.body.classList.add('filming');$('film').hidden=false;
  speak();fx.start(id);
 }
@@ -1358,9 +1363,15 @@ function tick(ms){
  if(film){
    const before=film.t;
    film.t+=dt;fx.update(film.id,before,film.t);
+   if(film.id==='send'&&before<MORNING&&film.t>=MORNING)film.far=!!faraway;
    // 끝 카드는 읽을 만큼 읽고 스스로 닫는다.
    if(film.id==='send'){if(film.t<MORNING)p.y-=1.5*dt;film.t=Math.min(film.t,duration.send-.01)}
    if(film.t>=duration[film.id])endFilm();
+   // 별이 가득한 밤이 하얗게 걷히고 다른 배가 나타난다.
+   if(film?.far){
+     $('mist').style.opacity=smooth(MORNING+1.1,MORNING,film.t);$('card').hidden=film.t<CARD;$('skip').hidden=!$('card').hidden;
+     faraway.other(film.t-MORNING,dt);speak();renderer.render(faraway.scene,camera);requestAnimationFrame(tick);return;
+   }
    $('card').hidden=film?.id!=='send'||film.t<CARD;$('skip').hidden=!$('card').hidden;
  }
  if(film){
@@ -1402,7 +1413,7 @@ function tick(ms){
  const route=ship.aboard?passageState(ship.s):null;
  const snowy=film?.id==='hours'||(route?.ice??ice);
  town.visible=!snowy&&!wild;if(fieldView)fieldView.root.visible=wild;snow.visible=snowy;
- $('mist').style.opacity=route?.mist??flight?.mist??0;
+ $('mist').style.opacity=route?.mist??flight?.mist??(film?.id==='send'&&film.t<MORNING?smooth(MORNING-.8,MORNING,film.t):0);
  scene.fog.color.setHex(snowy?0xc7dafe:0xaedcfa);
  scene.fog.density=snowy?.0051:.0055;
  dusk+=((combat.trial||practice&&!combat.crowned?1:0)-dusk)*(1-Math.exp(-dt*3));
@@ -1517,5 +1528,5 @@ if(book.inside){
 else if((wander||data.field?.here)&&!ice&&!temple)crossOver(true,'field');
 
 if(params.has('audit')){
- window.preview={pace,specks,sown,music,fx,field,pony,closet,dress,look(v){yaw=v;pitch=.2},get wild(){return wild},get flight(){return !!flight},get temple(){return temple},visit,last,p,ship,combat,thaw,places,blizzard,hill,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
+ window.preview={launchParcel,get faraway(){return faraway},pace,specks,sown,music,fx,field,pony,closet,dress,look(v){yaw=v;pitch=.2},get wild(){return wild},get flight(){return !!flight},get temple(){return temple},visit,last,p,ship,combat,thaw,places,blizzard,hill,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
 }

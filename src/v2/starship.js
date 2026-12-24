@@ -8,6 +8,7 @@ import {sail,ladle,CRANKS} from './lane.js';
 import {helm,resume,dial,awake,count,manual,FIRES} from './engine.js';
 import {engineRoom,solids,closeups} from './engineRoom.js';
 import {starflight} from './starflight.js';
+import {nextShip,SPARK} from './nextship.js';
 import {NOTES} from '../shrine/dialogue.js';
 import {gates} from '../core/Journey.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -92,7 +93,7 @@ const halfWidth=z=>{
 let packed;
 // 해안을 짓는 동안 함께 받아 둔다.
 export const prefetch=()=>packed??=Promise.all([shipModel(),loadSpacePaint()]);
-export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,ring,tell,keep}){
+export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,ring,tell,keep,gentle}){
  const [asset,paint]=await prefetch();
  const scene=new T.Scene(),hull=new T.Group(),state=helm(),sunAt=V(14,20,11),ship=rig(asset,'space',sunAt,thin);scene.add(hull);hull.add(ship.root);
  const get=name=>ship.nodes[name],drum=get('RecoveryDrum'),box=get('MailCase'),lid=get('MailLid');
@@ -143,8 +144,10 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
  const lane=new T.InstancedMesh(new T.OctahedronGeometry(.26),new T.MeshBasicMaterial({color:0xffd06a}),46),dot=new T.Object3D();
  lane.frustumCulled=false;scene.add(lane);
 
- scene.add(new T.HemisphereLight(0xc9d6ff,0xa9704a,1.75));
- const sun=new T.DirectionalLight(0xffe2b4,2.5);sun.position.copy(sunAt);sun.castShadow=true;
+ const fill=new T.HemisphereLight(0xc9d6ff,0xa9704a);scene.add(fill);
+ const sun=new T.DirectionalLight(0xffe2b4,2.5);sun.position.copy(sunAt);
+ const bright=k=>{fill.intensity=.8+.95*k;sun.intensity=.7+1.8*k};bright(1);
+ sun.castShadow=true;
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;Object.assign(sun.shadow.camera,{left:-17,right:17,top:20,bottom:-20,near:1,far:60});scene.add(sun);
 
  // 걷는 갑판. 난간에서 조금 안쪽까지만 간다.
@@ -160,7 +163,7 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
   {x:5.25,z:-2.4,r:.68},{x:4.7,z:-10,r:.6},{x:-4.7,z:-.8,r:.6},{x:5.25,z:-1.3,x2:5.25,z2:1,r:.45}];
  const look={yaw:0,camPitch:.3,camDist:9,consumeYaw(){const d=this.yaw;this.yaw=0;return d}};
 
- let aboard=null,to='dock',home=null,fly=false,size=1,clock=0,film=null,page=null,near=null,raised=0,gap=0,dawned=0,left=false;
+ let guest=null,sparks=0,aboard=null,to='dock',home=null,fly=false,size=1,clock=0,film=null,page=null,near=null,raised=0,gap=0,dawned=0,left=false;
  const talk={get active(){return !!page},
   show(){openChat(page.who,page.lines[page.i],page.i===page.lines.length-1?'알겠어':'다음',()=>talk.next())},
   read(who,lines,then){page={who,lines,i:0,then};talk.show()},
@@ -278,7 +281,7 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
    const lighting=film?.id==='ignite'?film.t:null;
    arm.rotation.z=lighting!==null||fly?.7:-.45;
    // 푼 만큼 창에 불이 들어온다. 점화할 때는 다섯이 차례로 다시 켜진다.
-   room.update(clock,dt,state,near,lighting!==null?Math.floor(lighting/.5):count(state),fly?1:lighting>2.9?Math.min(1,(lighting-2.9)/1.2):0);drift.update(clock);
+   room.update(clock,dt,state,near,guest?.root.visible?sparks:lighting!==null?Math.floor(lighting/.5):count(state),fly?1:lighting>2.9?Math.min(1,(lighting-2.9)/1.2):0);drift.update(clock);
    const mark=errand();cue.visible=!!mark;if(mark){cue.position.set(mark.x,2.5+Math.min(1.9,.27*dist(actor.position,mark.x,mark.z))+.12*Math.sin(clock*3),mark.z);cue.rotation.y=clock*2}
    lane.visible=dawned>.02&&!fly;
    if(lane.visible)for(let i=0;i<46;i++){
@@ -313,15 +316,52 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
    left=true;film=null;fly=false;drift.stop();hull.scale.setScalar(1);if(page){page=null;openChat(null)}
    hull.remove(carrier);home.add(avatar);avatar.scale.setScalar(size);
    onLeave(aboard&&to);
+   rest();
+ }
+ // 다음 여행자의 배로 꾸몄던 것을 우리 배로 되돌린다.
+ function own(){if(guest)guest.root.visible=false;ship.cloth.color.set(0xffffff);parcel.visible=true;bright(1)}
+ function rest(){
+   own();
    // 해안에 있는 동안은 그래픽 메모리를 돌려준다. 다시 오르면 ready()가 되살린다.
    // 배의 모양과 돛 그림은 물에 뜬 범선(moor.js)과 함께 쓴다. 여기서 비우면 나루의 선체가 사라진다.
    const ours=new Set();ship.root.traverse(o=>ours.add(o));
    scene.traverse(o=>{const keep=ours.has(o);if(!keep)o.geometry?.dispose?.();for(const m of [o.material].flat())if(m){if(!keep)m.map?.dispose();m.dispose()}});
    for(const map of Object.values(paint))map.dispose();sun.shadow.map?.dispose();sun.shadow.map=null;
  }
+ // 종장의 끝: 같은 별바다의 다른 배. 나를 태우지 않고 그림만 보여 준다.
+ function other(s,dt){
+   if(!guest?.root.visible){
+     guest??=nextShip(hull);guest.root.visible=true;aboard=null;film=page=near=null;fly=false;Object.assign(state,helm());
+     raised=dawned=ready5=gap=0;unfurled=.42;hull.position.set(0,0,0);hull.rotation.set(0,0,0);hull.scale.setScalar(1);world(PLANET,1.35);
+     orbs.forEach(o=>o.visible=false);rings.forEach(r=>r.at=0);ship.cloth.color.set(0xffb79a);between.value.set(-9,0);
+   }
+   // 엔진이 꺼진 배는 어둡다. 첫 불씨와 함께 밝아진다.
+   sparks=s>SPARK?1:0;bright(.12+.6*smooth((s-SPARK)/1.6));animate(dt);cue.visible=parcel.visible=false;guest.update(s,clock,camera.aspect<.83);guest.shot(camera,s);
+ }
+ const pause=()=>new Promise(r=>setTimeout(r,20));
+ // 재질을 하나씩 준비한다. 한꺼번에 맡기면 그동안 해안을 그리는 일까지 멎는다.
+ async function compileEach(...roots){
+   const seen=new Set(),all=[];
+   for(const root of roots)root.traverse(o=>{for(const m of [o.material].flat())if(m){const key=m.uuid+!!o.isInstancedMesh+!!o.isSkinnedMesh;if(!seen.has(key)){seen.add(key);if(all.at(-1)!==o)all.push(o)}}});
+   for(const o of all)await renderer.compileAsync(o,camera,scene);
+ }
+ // 다음 여행자의 배를 미리 그려 둔다. 처음 나타나는 순간 0.4초 멎던 것을 막는다.
+ // 모양과 그림이 처음 그릴 때 올라가므로 몇 개씩 나눠 그린다. 틈새에 그린 그림은 다음 프레임이 덮는다.
+ async function rehearse(){
+   guest??=nextShip(hull);guest.root.visible=false;await compileEach(guest.root);
+   const draw=s=>{const kept=camera.clone();other(s,0);renderer.render(scene,camera);camera.copy(kept,false)},parts=[];
+   scene.traverse(o=>{if(o.material)parts.push([o,o.layers.mask])});
+   try{
+     for(const [o] of parts)o.layers.mask=0;
+     for(let i=0;i<parts.length;i+=6){for(const [o,mask] of parts.slice(i,i+6))o.layers.mask=mask;draw(6);await pause()}
+   }finally{for(const [o,mask] of parts)o.layers.mask=mask}
+   for(const s of [1,11,17]){draw(s);await pause()}
+   own();
+ }
  // back: {cleared, at, ports}. 별에 내린 적이 있으면 소포도 엔진도 이미 풀린 갑판이다.
  // saved: 첫 여행 도중에 닫은 갑판. 켠 불은 그대로 이어진다.
  function enter(back=null,saved=null){
+   own();
    aboard=back;to=back?.at??'dock';left=fly=false;film=page=near=null;
    Object.assign(state,resume(saved,!!back));
    raised=state.crank/CRANKS;dawned=state.lit[4]?1:0;ready5=awake(state)?1:0;gap=0;bow.set(-1,4.5,-13.5);hull.position.y=0;hull.rotation.set(0,0,0);world(back?NEAR:PLANET,1.35);
@@ -332,14 +372,15 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
    renderer.render(scene,camera);
  }
  animate(0);
- async function ready(){
+ async function ready(gentle){
  // 주인공은 아직 해안에 서 있다. 범선의 빛으로 한 벌 더 준비해 두지 않으면 첫 화면이 2초쯤 굳는다.
- await Promise.all([renderer.compileAsync(scene,camera),renderer.compileAsync(avatar,camera,scene)]);
+ if(gentle)await compileEach(scene,avatar);
+  else await Promise.all([renderer.compileAsync(scene,camera),renderer.compileAsync(avatar,camera,scene)]);
  // 큰 그림은 한 장씩 올린다. 한꺼번에 올리면 그만큼 멎는다.
  for(const map of [...Object.values(paint),print,ship.cloth.map]){renderer.initTexture(map);await new Promise(r=>setTimeout(r))}
  }
- await ready();
- return {enter,ready,leave,step,skip,look,actor,talk,state,scene,mood:'sail',ship:true,
+ await ready(gentle);
+ return {enter,ready,leave,other,rehearse,rest,step,skip,look,actor,talk,state,scene,mood:'sail',ship:true,
    get inside(){return 'ship'},get prompt(){return prompt()},get goal(){return goal()},get name(){return '우주 범선'},
    get power(){return false},get film(){return film},get flying(){return fly},get voyage(){return drift.now},get mist(){return fly?smooth((drift.now.t-drift.now.end+1.3)/1.2):0},get line(){return line()},get lifted(){return raised},
    // 앞에는 물음 여섯, 뒷장에는 이 별로 오는 길. 답은 어디에도 없다.

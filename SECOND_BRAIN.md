@@ -10,6 +10,8 @@
 
 **2026-12-23 · 지형 코어와 장별 이야기.** 별들판 지형을 C++/WebAssembly로 옮기고 사당 입장과 후처리를 줄였다. 이야기는 서장~종장 일곱 장이며 줄거리는 [SCENARIO.md](SCENARIO.md), 대본은 `src/v2/chapters.js`다. 새 플레이는 제1장(호수 얼리기, `src/v2/frost.js`)과 제2장(빙하의 바람과 눈벽, 규칙 `src/v2/gale.js`·그림 `src/v2/drift.js`), 제3장(눈벽과 날개바람으로 깨우는 루미라, 규칙 `src/v2/duel.js`), 제4장(사당을 풀면 해안에 깨어나는 다섯 자리, 규칙 `src/v2/stir.js`·그림 `src/v2/stirred.js`), 제5장(눈언덕의 층 읽기, 규칙 `src/v2/layers.js`·그림 `src/v2/outcrop.js`), 종장(새 수첩과 마지막 활공, 규칙 `src/v2/last.js`·그림 `src/v2/lantern.js`)까지 모두 구현했다. 소포는 범선이 아니라 바람고개에서 띄우며, 끝난 뒤에도 섬을 계속 돌아다닐 수 있다. 새 수첩에 적은 글은 기기 저장에만 남고 밖으로 보내지 않는다. [측정과 남은 일](reports/2026-12-23/TALOS_AND_CHAPTERS.md) · [제2장](reports/2026-12-23/CHAPTER_TWO.md) · [제3장](reports/2026-12-23/CHAPTER_THREE.md) · [제4장](reports/2026-12-23/CHAPTER_FOUR.md) · [제5장](reports/2026-12-23/CHAPTER_FIVE.md) · [종장](reports/2026-12-23/CHAPTER_LAST.md) · [배포 전 다듬기](reports/2026-12-23/POLISH.md)
 
+**종장의 다른 범선 (2026-12-24).** 결말은 `nextship.js`(배우·카메라)와 `starship.js`의 `other`·`rehearse`·`own`이 맡는다. 우리 갑판을 빌려 찍고 되돌린다. 마지막 장의 대화창에서 미리 준비하고, 못 받으면 예전처럼 나루에서 맺는다. [보고서](reports/2026-12-24/NEXT_TRAVELLER.md)
+
 **착륙 물보라와 나루 (2026-12-24).** 착륙은 `splashdown.js`, 언덕에 가린 것을 빼는 것은 `pace.js`의 `buried`. 화면글은 `hud()`가 모아 한 번만 적는다. 속도는 벽시계가 아니라 CPU가 정말 쓴 시간으로 잰다. 값은 `reports/2026-12-24/SPLASHDOWN_AND_HARBOUR.md`.
 
 **우주 범선 다시 그리기 (2026-12-24).** 별바다와 나루의 범선은 `starsail-v04.glb`와 `src/v2/shipPaint.js` 한 벌을 함께 쓴다. 모양을 함께 쓰므로 한쪽에서 비우면 안 된다. 만드는 법과 측정값은 `reports/2026-12-24/STARSHIP_RENDER.md`.
