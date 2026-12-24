@@ -19,3 +19,7 @@ Blender 4.5.3 LTS 공식 Windows 포터블을 실제 실행해 제작했다. 시
 스크립트는 v01 파일을 다시 생성한다. Blender에서 직접 수정했다면 먼저 v02 같은 별도 파일로 저장하고 스크립트 출력 경로도 바꾼다. 자동 백업 `.blend1`은 Git에서 제외한다.
 
 게임 좌표 `(x,y,z)`를 Blender `(x,-z,y)`로 변환하고 glTF의 Y-up 내보내기로 되돌린다. 갑판 높이는 게임 y=0이다. 충돌·상호작용·소포 회수 상태는 [Starsail.js](../../src/world/Starsail.js), 배치 기준은 [starsail.js](../../src/data/starsail.js)에서 관리한다.
+
+## v04 (2026-12-24, 지금 게임이 쓰는 배)
+
+`blender --background --factory-startup --python tools/blender/build_starsail_v04.py`로 다시 만든다. 결과는 `assets/models/starsail-v04.glb`와 이 폴더의 `starsail-v04.blend`다. 게임 쪽 재질은 `src/v2/shipPaint.js`, 측정값은 `reports/2026-12-24/STARSHIP_RENDER.md`에 있다.

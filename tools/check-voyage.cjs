@@ -7,7 +7,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    const c=await browser.newContext({viewport:{width:1100,height:640}}),p=await c.newPage();p.setDefaultTimeout(25000);p.errors=[];
    p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>m.type()==='error'&&p.errors.push(m.text()));
    await p.route('**/counter.js',r=>r.fulfill({contentType:'application/javascript',body:''}));
-   if(block)await p.route('**/starsail-v03.glb',r=>r.abort());
+   if(block)await p.route('**/starsail-v04.glb',r=>r.abort());
    if(state)await p.addInitScript(([k,v])=>localStorage.getItem(k)||localStorage.setItem(k,v),[KEY,JSON.stringify(state)]);
    await p.goto(base+'/?audit');await ready(p);return p;
  };
@@ -92,10 +92,18 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    state.expedition={version:1,savedAt:1,progress:{mode:'planet',inShrine:false,position:[0,60,0],heading:[0,0,-1],cleared:['balance','water'],lab:{version:1,dials:[0,0,0]},forage:{version:1},map:{version:1},notebook:{version:1},kitchen:{version:1}}};
    const p=await open(state),walk=walker(p),berth=()=>p.evaluate(()=>preview.scene.getObjectByName('우주 범선')?.visible),use=()=>p.evaluate(()=>document.querySelector('#use').hidden?'':document.querySelector('#use').textContent);
    const aboard=async()=>{assert((await use()).includes('범선에 오르기'),'널판 앞에 오르기 단추가 없다');await p.keyboard.press('e');await p.waitForFunction(()=>preview.film?.id==='rise');await p.keyboard.press('e');await p.waitForFunction(()=>preview.temple?.ship);await p.waitForTimeout(500)};
+   const painted_=[];
    // 내릴 곳은 배를 몰고 간 쪽의 불빛이다.
    const land=async(to,key)=>{await walk(3.2,-4.4);assert((await use()).includes('엔진 점화'),await use());await p.keyboard.press('e');await p.waitForTimeout(200);await p.keyboard.press('e');await p.waitForFunction(()=>preview.temple?.flying);
      if(key)await p.keyboard.down(key);await p.waitForFunction(()=>preview.film?.id==='touch',null,{timeout:40000});if(key)await p.keyboard.up(key);await p.keyboard.press('e');await p.waitForFunction(()=>!preview.film&&!preview.flight);await p.waitForTimeout(300);
-     assert.deepEqual(await p.evaluate(()=>[preview.wild,preview.book.coast.berth,preview.book.coast.glacier,document.body.matches('.inside,.starship,.filming')]),[to==='field',to,to==='ice',false]);assert(await berth(),'타고 온 범선이 곁에 없다')};
+     assert.deepEqual(await p.evaluate(()=>[preview.wild,preview.book.coast.berth,preview.book.coast.glacier,document.body.matches('.inside,.starship,.filming')]),[to==='field',to,to==='ice',false]);assert(await berth(),'타고 온 범선이 곁에 없다');
+     // 있다고 적혀 있어도 안 그려질 수 있다. 선체를 숨긴 그림과 견줘 실제로 칠해진 점을 센다.
+     // 따로 만든 그림판에서는 셰이더가 달라 고장이 안 나타난다. 화면에 그린 것을 바로 읽는다.
+     const painted=await p.evaluate(()=>{const {renderer:r,scene,camera}=preview,g=r.getContext(),w=g.drawingBufferWidth,h=g.drawingBufferHeight,s=scene.getObjectByName('우주 범선'),body=s.getObjectByName('Ship'),cam=camera.clone();
+       cam.fov=50;cam.updateProjectionMatrix();cam.up.set(0,1,0);cam.position.copy(s.position).add({x:-24,y:12,z:20});cam.lookAt(s.position);
+       const take=on=>{body.visible=on;r.render(scene,cam);const a=new Uint8Array(w*h*4);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,a);return a},a=take(false),b=take(true);
+       let n=0;for(let i=0;i<a.length;i+=4*97)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>12)n++;return n});
+     assert(painted>300,to+'에 내린 범선의 선체가 그려지지 않는다: '+painted);painted_.push(painted)};
    await p.waitForFunction(()=>preview.scene.getObjectByName('우주 범선'));
    await p.evaluate(()=>{Object.assign(preview.p,{x:1.4,z:97.5,y:1.76});preview.look(0)});await p.waitForTimeout(200);await walk(3.6,98.2);await aboard();
    assert.equal(await p.locator('#journal').isVisible(),true);
@@ -110,7 +118,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    await p.evaluate(()=>{Object.assign(preview.p,{x:15.2,z:60.2});preview.look(0)});await p.waitForTimeout(200);await walk(16.2,61);await aboard();
    await path();await land('ice','d');await walk(4.6,11.6);await aboard();
    await path();await land('dock','a');
-   assert.deepEqual(await p.evaluate(()=>preview.book.cleared),['balance','water'],'오르내리며 구슬을 잃었다');
+   assert.deepEqual(await p.evaluate(()=>preview.book.cleared),['balance','water'],'오르내리며 구슬을 잃었다');console.log('선체가 칠한 점',painted_.join(' '));
    await p.keyboard.down('w');await p.waitForTimeout(500);await p.keyboard.up('w');assert(await p.evaluate(()=>preview.p.z)<97,'내린 뒤 걸을 수 있다');
    assert.deepEqual(p.errors,[]);console.log('PASS 승선: 오르기, 구슬 선반, 갑판에서 이어 하기, 몰아서 별들판, 빙하, 나루로');
  }
