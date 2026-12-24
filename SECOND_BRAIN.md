@@ -1,6 +1,6 @@
 # 무무 행성 — 현재 작업 상태
 
-**2026-12-24 · 무무 행성은 하나.** 버전 숫자로 나눠 부르지 않는다(사용자 결정). 새 여행은 우주 범선에서 시작한다(`starship.js`, `lane.js`). `temple.js`와 같은 자리에 걸리고, `coast.landed`가 false일 때만 열린다. 범선은 별에 직접 착륙해 나루 오른쪽 바다에 떠 있다(`moor.js`). 나루의 주황 돛 배는 우편배다. 자세한 값은 [보고서](reports/2026-12-24/TITLE_AND_CROSSING.md).
+**2026-12-24 · 무무 행성은 하나.** 버전 숫자로 나눠 부르지 않는다(사용자 결정). 새 여행은 우주 범선에서 시작한다(`starship.js`, `lane.js`). `temple.js`와 같은 자리에 걸리고, `coast.landed`가 false일 때만 열린다. 범선은 별에 직접 착륙해 나루 오른쪽 바다에 떠 있다(`moor.js`). 나루의 주황 돛 배는 우편배다. 마을에 다녀온 뒤에는 범선에 다시 올라(`play.js`의 `board`·`toStars`·`comeDown`) 별돛나루·별들판·쌍봉 빙하(가 본 뒤)에 내린다. 첫 여행의 까닭은 **소포의 주인 찾기**이고, 엔진의 불 다섯(`engine.js` 규칙, `engineRoom.js` 장치)을 켜야 떠난다. 별바다는 직접 몬다(`starflight.js`). 켠 불은 `coast.deck`, 갑판에 있었는지는 `coast.aboard`. 배가 있는 곳은 `coast.berth`, 세 자리의 값은 `moor.js`의 `BERTHS`에만 있다. 자세한 값은 [보고서](reports/2026-12-24/TITLE_AND_CROSSING.md).
 
 **2026-12-24 · 음악·새 적·별씨·매끄러움.** 음악은 `score.js`, 새 적은 `duel.js`의 `kinds`와 `beasts.js`, 숨은 별씨는 `seeds.js`·`seedsView.js`, 셰이더 재설정을 막는 것은 `tidy.js`. 물 반사와 본 화면은 색 형식과 등불 수가 같아야 한다. [측정과 검증 기록](reports/2026-12-23/LIVING_WORLD.md)
 

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {palette,noise,V,pennant} from './paint.js';
 import {current,splash} from './current.js';
+import {BERTHS} from './moor.js';
 
 const {sin,cos,PI}=Math;
 const wood=0x61362e,oak=0xac633b,brass=0xf2ab39,cream=0xffedce,snow=0xe9f7ff,red=0xb63420;
@@ -132,6 +133,8 @@ export function buildGlacier(parent,art){
    }
    for(let i=0;i<47;i++){
      const x=s*(8+rng()*24),z=8+rng()*68,w=.6+rng()**2*6;
+     // 우주 범선이 내려앉는 물길에는 얼음을 띄우지 않는다. 난수 차례는 그대로다.
+     if(Math.abs(x-BERTHS.ice.x)<7.5+w*.6&&Math.abs(z-BERTHS.ice.z)<15.5+w*.6)continue;
      far.put('rock',0x56b9da,x,-.03,z,w,w*.55,w*.91,0,i);
      far.put('rock',snow,x,.12*w,z,w*.93,w*.4,w*.85,0,i);
    }

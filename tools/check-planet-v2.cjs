@@ -57,7 +57,7 @@ console.log('Checking', base.href, out);
     assert.equal(await p.innerText('#place'),'우주 범선');
     await snap('starship');
     // 범선은 check-voyage.cjs가 끝까지 해 본다. 여기서는 바로 내려간다.
-    await open('?audit');await p.evaluate(()=>{preview.temple.leave()});await p.locator('#skip').click();await p.waitForTimeout(400);
+    await open('?audit');await p.evaluate(()=>{preview.temple.leave()});await p.locator('#skip').click();await p.waitForFunction(()=>document.querySelector('#place').textContent==='별돛나루',null,{timeout:8000}).catch(()=>{});
     assert.equal(await p.innerText('#place'),'별돛나루');
     await snap('harbour');
     // 한 재료를 반사와 본 화면에서 다른 방식으로 그리면 three가 프레임마다 셰이더 설정을 다시 짠다.
