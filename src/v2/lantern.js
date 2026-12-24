@@ -133,7 +133,7 @@ export function lantern(town,snow,avatar,last,camera){
    if(send>=14&&!next)traveller();
    if(next){
      next.body.visible=send>=14;
-     const read=smooth(18,19.2,send);
+     const read=smooth(23.1,24.3,send);
      next.body.rotation.y=Math.PI*(1-read);next.update(t,read);
    }
  }};

@@ -41,6 +41,7 @@ Remove-Item Env:JOURNEY_SOURCE
 - `node tools/check-journey.mjs`로 저장 이관·원본 보존·다중 탭·손상 기록·밀봉·시간의 사당 조건을 검사한다. `node tools/check-wind-song.mjs`는 제비깃과 바람종의 저장을 검사한다.
 - `node tools/check-blade.mjs`는 3단 칼질의 연타·세기·밀림·굳음을, `node tools/check-shrine-solves.cjs <사당> v2`는 2.0 화면의 사당 완주를 확인한다. 왕복 검사는 `check-one-planet.cjs coast`와 `last`로 나눠 돌릴 수 있다.
 - Chrome과 Playwright가 있는 환경에서 `node tools/check-one-planet.cjs`를 실행한다. 임시 로컬 서버와 새 프로필에서 방문 집계를 대체하고 수첩, 길 안내, 사당 왕복, 범선, 별들판, 제비깃 길, 새로고침을 확인한다. 화면은 `tmp/one-planet-*/`에 남는다.
+- `node tools/check-ending.cjs ship`은 결말의 다른 범선과 그 뒤 우리 배로 다시 오르기를, `harbour`는 범선을 못 받았을 때의 결말을 확인한다.
 - 먼 지점은 입구 앞에 캐릭터를 배치한다. 시간의 사당은 다섯 구슬을 얻은 시험 기록을 쓴다. 전체 퍼즐 풀이, 처음부터 끝까지의 도보 완주, 실기기 성능은 별도로 확인한다.
 
 ## 웹 통합 · 2026-12-12
