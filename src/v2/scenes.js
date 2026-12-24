@@ -1,5 +1,5 @@
 import {course,DECK} from './harbour.js';
-import {MOOR,STEP,TOUCH,descent} from './moor.js';
+import {BERTHS,TOUCH,flown} from './moor.js';
 import {smooth} from './ground.js';
 import {V} from './paint.js';
 import {sites} from './stir.js';
@@ -8,10 +8,10 @@ import {perch,path} from './last.js';
 import {seat,area} from './layers.js';
 
 const SOUND_KEY='mumuplanet.audio.muted.v1'; // core/Audio.js와 같은 칸
-export const duration={dawn:14.2,cross:4.8,home:4.8,meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12,burst:7.4,lee:6.6,moth:6,wake:12.4,stir:6.8,hours:8.4,heave:8.6,seat:18.4,bind:8.4,send:27};
+export const duration={dawn:14.2,touch:7,rise:3.8,cross:4.8,home:4.8,meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12,burst:7.4,lee:6.6,moth:6,wake:12.4,stir:6.8,hours:8.4,heave:8.6,seat:18.4,bind:8.4,send:27};
 // 소포가 별바다로 사라지고 다음 여행자의 아침이 시작되는 때, 그리고 끝 카드가 뜨는 때.
 export const MORNING=14,CARD=26;
-export function caption({id,t,heard,site,line},up){
+export function caption({id,t,heard,site,line,at},up){
  switch(id){
    case 'stir':return stirLines[site][t<3.4?0:1];
    case 'heave':return heaveLines[t<2.6?0:t<5.2?1:2];
@@ -23,6 +23,8 @@ export function caption({id,t,heard,site,line},up){
    case 'home':return '두 봉우리와 폭포가 다시 보인다. 배가 나루로 내려앉는다.';
    case 'dawn':return t<2.7?'구름 아래는 온통 바다다. 저기 내리자.':t<TOUCH?'':t<6.9?'닿았다. 드디어 이 별이다.':t<9.1?'그런데 조용하다. 폭포만 빼고.':
      t<11.3?'물레가 멈췄다. 종도, 우편배도.':'누가 이 별을 멈춰 세운 걸까.';
+   case 'rise':return '돛에 별가루가 차자 범선이 물을 떠난다.';
+   case 'touch':return t<2.7?{field:'저 아래가 별들판이다.',ice:'얼음 문과 쌍둥이 폭포가 보인다.'}[at]??'나루가 보인다. 두 봉우리와 폭포도.':t<TOUCH?'':{field:'별들판 바닷가에 내려앉았다.',ice:'빙하 나루 옆에 내려앉았다.'}[at]??'나루 옆에 내려앉았다.';
    case 'burst':return t<2.3?'서리갈기가 비켜서자, 막혀 있던 바람이 쏟아졌다.':t<4.7?'우체통이 벌컥 열리고 흰 종이가 날아올랐다.':
      '저렇게 높은 데까지. 바람이 어디로 불었기에?';
    case 'lee':return t<2?'도장을 찍자 나비 무늬가 반짝였다.':t<4.2?'바람이 뚝 그쳤다. 서리갈기가 돌아와 앉아 있었다.':
@@ -43,14 +45,26 @@ export function caption({id,t,heard,site,line},up){
  }
 }
 const aim=V(),offset=V();
-export function frameShot(camera,{id,t,site,from},p){
+export function frameShot(camera,{id,t,site,from,at},p){
  const narrow=camera.aspect<.83;
  function shot(x,y,z,dx,dy,dz,extra=1.6){
    aim.set(x,y,z);
    offset.set(dx,dy,dz).multiplyScalar(narrow?extra:1);
    camera.position.copy(aim).add(offset);camera.lookAt(aim);
  }
+ // 범선이 놓인 자리를 기준으로 찍는다. along: 뱃고물 쪽, side: 트인 바다 쪽.
+ function hullShot(along,side,y,da,ds,dy,extra){
+   const {x,z,back:[a,b],side:[c,d]}=BERTHS[at??'dock'];
+   shot(x+a*along+c*side,y,z+b*along+d*side,a*da+c*ds,dy,b*da+d*ds,extra);
+ }
+ const landing=()=>{
+   const [off,lift]=flown({id,t});
+   if(t<2.7)hullShot(off-12,3,lift+5.5,45-1.5*t,15-1.2*t,9.5,1.15);
+   else{const y=4.6+lift*.75,a=off*.92-1;hullShot(a,2,y,-6-a,26,3.1-y,1.12)}
+ };
  switch(id){
+   case 'touch':landing();break;
+   case 'rise':{const [off,lift]=flown({id,t}),y=5+lift*.8;hullShot(off*.8-2,2,y,9,30,3.4-y*.75,1.12);break}
    case 'stir':{
      const {x,y,z,view:[a,b,c]}=sites[site],k=1-.035*t;
      // 그림자의 자리는 고개와 호수 두 곳이다.
@@ -92,11 +106,10 @@ export function frameShot(camera,{id,t,site,from},p){
    case 'home':shot(-9,9.5+.55*course.home(t)[2],DECK.z+course.home(t)[0]-40,13,-2,64,1.12);break;
    case 'dawn':
      // 범선 뒤에서 함께 내려가고, 트인 바다에서 내려앉는 것을 보고, 멈춘 마을을 본다.
-     if(t<2.7){const [off,lift]=descent(t);shot(MOOR.x-3,lift+5.5,MOOR.z+off-12,-15+1.2*t,9.5,45-1.5*t,1.15)}
-     else if(t<6.9){const [off,lift]=descent(t),y=4.6+lift*.75,z=MOOR.z-1+off*.92;shot(MOOR.x-2,y,z,-26,3.1-y,104-z,1.12)}
+     if(t<6.9)landing();
      else if(t<9.1)shot(3,8,-8,-18+1.2*(t-6.9),6.5,30-(t-6.9),1.3);
      else if(t<11.3)shot(9.6,6.6,-2,-5+.35*(t-9.1),1.1,10.5-.45*(t-9.1),1.3);
-     else shot(STEP.x+1.3,3.5,STEP.z+1.5,-4.6+.12*(t-11.3),.5,-6.2,1.25);
+     else shot(2.7,3.5,99,-4.6+.12*(t-11.3),.5,-6.2,1.25);
      break;
    case 'burst':
      if(t<2.3)shot(3,4.4,-14,.6*t-1,-1.2,15.5-1.1*t,1.15);
@@ -198,7 +211,8 @@ export function chimes(){
    },
    start(id){
      prepare();
-     if(id==='meet'||id==='ride'||id==='sail'||id==='burst'||id==='moth'||id==='heave')tone(133,.54,.107,'triangle',86);
+     if(id==='rise'){tone(98,2.6,.12,'triangle',220);tone(884,1.6,.04);rasp(300,1500,.14,3,.6)}
+     else if(id==='meet'||id==='ride'||id==='sail'||id==='burst'||id==='moth'||id==='heave')tone(133,.54,.107,'triangle',86);
      else if(id==='stir'||id==='hours'||id==='seat'||id==='bind'||id==='send'){tone(98,2.6,.13,'triangle',147);tone(392,2.2,.05);tone(587,2.8,.036)}
      else if(id==='set')tone(520,.17,.05,'triangle',392);
      else if(id==='nope')tone(196,.22,.05,'triangle',147);
@@ -270,7 +284,7 @@ export function chimes(){
    },
    update(id,before,t){
      // 물에 내려앉는 소리
-     if(id==='dawn'&&before<TOUCH&&t>=TOUCH){tone(74,.9,.2,'sine',36);rasp(2400,300,.3,1.7,.6)}
+     if((id==='dawn'||id==='touch')&&before<TOUCH&&t>=TOUCH){tone(74,.9,.2,'sine',36);rasp(2400,300,.3,1.7,.6)}
      if(id==='sail'&&before<8&&t>=8){
        tone(523.25,3.55,.119);tone(1052,2.79,.059);tone(1391,2.16,.046);tone(2181,1.64,.023);
      }

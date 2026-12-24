@@ -6,7 +6,8 @@ import {turf,tiles} from './valley.js';
 import {meadow} from './meadow.js';
 import {dapple} from './sunbreak.js';
 import {land,trail,feathers,PORT,BERTH,TREE,FIRE,BELL} from './field.js';
-import {clearing} from './seeds.js';
+import {clearing as grove} from './seeds.js';
+import {BERTHS} from './moor.js';
 import {signboard,starCoast} from './afar.js';
 import {mailBoat} from './harbour.js';
 import {loadFieldSpecimens} from '../world/FieldSpecimens.js';
@@ -39,6 +40,8 @@ export function buildField(parent,f,art,models){
  const root=new T.Group();root.name='별들판';parent.add(root);
  const random=noise(7741),{put,beam,finish}=palette(root),{specimens,kitchen,eaves,swallow,plants}=models;
  const blocks=f.blocks,near=(x,z,r)=>f.sites.some(s=>hypot(s.x-x,s.z-z)<(s.trap?r+2.4:r));
+ // 별씨가 숨은 빈터와, 우주 범선에서 내려서는 자리는 비운다.
+ const {foot,step}=BERTHS.field,clearing=(x,z,r=0)=>grove(x,z,r)||hypot(x-foot.x,z-foot.z)<r+5||hypot(x-step.x,z-step.z)<r+7.5;
  const open=(x,z,r)=>trail(x,z)>r&&!near(x,z,r+3)&&hypot(x-PORT.x,z-PORT.z)>r+4&&hypot(x-TREE.x,z-TREE.z)>r+6&&hypot(x-FIRE.x,z-FIRE.z)>r*2.4+4&&hypot(x-BELL.x,z-BELL.z)>r*2.4+2;
 
  // 땅 ------------------------------------------------------------------
