@@ -10,7 +10,13 @@ function sign(text){
 export function starflight(scene){
  const root=new T.Group();root.name='별고리';scene.add(root);root.visible=false;
  const hoop=new T.TorusGeometry(6.4,.24,10,56),rings=Array.from({length:8},()=>{const m=new T.Mesh(hoop,new T.MeshBasicMaterial({color:0xffd06a,transparent:true}));root.add(m);return m});
- const rock=new T.DodecahedronGeometry(1.7),stone=new T.MeshLambertMaterial({color:0x8b86b8,flatShading:true}),rocks=Array.from({length:7},()=>{const m=new T.Mesh(rock,stone);root.add(m);return m});
+ // 울퉁불퉁한 돌. 같은 자리의 꼭짓점은 같은 만큼 밀려 틈이 안 생긴다.
+ const rock=new T.IcosahedronGeometry(1.55,2),ink=new T.Color();{
+   const p=rock.attributes.position,v=new T.Vector3(),tint=[];
+   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=Math.sin(v.x*2.3+1)*Math.sin(v.y*2.9)+Math.sin(v.z*2.6+v.x)*.7,pit=Math.max(0,Math.sin(v.x*3.7+v.y*2)*Math.sin(v.z*3.9-v.y)-.35);v.multiplyScalar(1+n*.13-pit*.34);p.setXYZ(i,v.x,v.y,v.z);tint.push(...ink.setHex(pit>.12?0x4f4a86:n>.75?0xd8b8e8:0x8d86c4).toArray())}
+   rock.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+ }
+ const stone=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,emissive:0x1c1840}),rocks=Array.from({length:7},()=>{const m=new T.Mesh(rock,stone);root.add(m);return m});
  const gates=Object.fromEntries(Object.keys(names).map(id=>{
    const g=new T.Group(),ring=new T.Mesh(new T.TorusGeometry(5.6,.34,10,56),new T.MeshBasicMaterial({color:hues[id],transparent:true})),s=sign(names[id]);
    s.scale.set(9,2.25,1);s.position.y=8;g.add(ring,s);g.userData.ring=ring;root.add(g);return [id,g];

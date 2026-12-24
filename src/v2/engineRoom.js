@@ -1,11 +1,13 @@
 import * as T from 'three';
-import {palette,plain} from './paint.js';
-import {SLOTS,FURNACE,panel,fittings} from './moor.js';
+import {exhaust} from './shipPaint.js';
 import {jars,ROOM,FILLED,poured,BIG,cogs,corners,BEND,pour,fit,bend,pull,spin,mirror,press} from './engine.js';
 
 // 갑판 위의 엔진과 불 넷(별가루 통, 톱니, 돛줄, 도장). 다섯째 불인 항로는 항해대에 있다.
 // 네 장치는 모두 같은 틀이다. 앞에 서는 자리로 무엇을 만질지 고른다.
 const ink='#123f4d',paper='#fff0cf',amber='#e8912c',red='#cf4b2e';
+// 갑판 위 네 장치의 자리와 판의 크기. 틀은 배 모델에 함께 들어 있다(tools/blender/build_starsail_v04.py).
+const SLOTS={fuel:{x:-2.75,z:7.4},gear:{x:2.75,z:7.4},rope:{x:-2.8,z:-1.4},seal:{x:4.25,z:-8.5}},FURNACE={x:0,z:-9.6};
+const panel=id=>id==='gear'?{h:1.75,y:2.06}:{h:1.44,y:2.1};
 const GOALS={fuel:'별가루 통 딱 가득 채우기',gear:'작은 톱니 세 바퀴 돌리기',rope:'세모의 남은 각 맞추기',seal:'쪽지 무늬대로 찍기'};
 // 밀려나는 거리는 .5+.32, 손은 2까지 닿는다.
 export const solids=Object.values(SLOTS).map(({x,z})=>({x:x-.95,z,x2:x+.95,z2:z,r:.5}));
@@ -40,7 +42,7 @@ function wheel(teeth,size,color,material){
 export function engineRoom(hull,thin,tell){
  const lambert=color=>{const m=new T.MeshLambertMaterial({color});m.onBeforeCompile=thin;m.customProgramCacheKey=()=>'starship';return m};
  const root=new T.Group();root.name='엔진과 장치';hull.add(root);
- const wood=palette(root),{put}=wood,stations={};
+ const stations={};
  const draws={
   fuel(g,s,c){
     const level=poured(s),w=62,x0=72;
@@ -82,19 +84,12 @@ export function engineRoom(hull,thin,tell){
  const small=cogs.map(n=>{const c=wheel(n,size,0x5fa7b8,lambert);root.add(c);return c});
  // 돛대 뒤의 엔진. 창 다섯에 불이 하나씩 들어온다.
  const {x:fx,z:fz}=FURNACE;
- fittings(put);
  const windows=[-2,-1,0,1,2].map(k=>{
    const a=k*.44,m=new T.Mesh(new T.SphereGeometry(.24,16,12),new T.MeshLambertMaterial({color:0x20303c}));m.scale.z=.45;m.rotation.y=a;m.position.set(fx+Math.sin(a)*1.4,2.1-Math.abs(k)*.05,fz+Math.cos(a)*1.4);root.add(m);
-   put('pole',0xe2a93f,fx+Math.sin(a)*1.33,m.position.y,fz+Math.cos(a)*1.33,.66,.12,.66,new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,a,0,'YXZ')));return m;
+   return m;
  });
  // 배꼬리의 분사구. 갑판에서는 안 보이고 별바다를 날 때 불을 뿜는다.
- const flames=[-2.3,2.3].map(x=>{
-   const f=new T.Group();f.position.set(x,-1.1,-15.5);
-   for(const [r,l,c,o] of [[.62,5.6,0xff8a2c,.5],[.34,3.6,0xfff0b8,.9]]){const m=new T.Mesh(new T.ConeGeometry(r,l,14,1,true).translate(0,l/2,0).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));f.add(m)}
-   root.add(f);return f;
- });
- wood.finish(true,true);
- root.traverse(o=>{if(o.material&&plain.has(o.material)){o.material=o.material.clone();o.material.onBeforeCompile=thin;o.material.customProgramCacheKey=()=>'starship'}});
+ const burn=exhaust(root);
 
  const at=(id,p)=>p.x-SLOTS[id].x,pick=(xs,x)=>xs.reduce((b,v,i)=>Math.abs(v-x)<Math.abs(xs[b]-x)?i:b,0);
  const third=x=>x<-.45?-1:x>.45?1:0;
@@ -136,7 +131,7 @@ export function engineRoom(hull,thin,tell){
     });
     windows.forEach((w,i)=>{const on=i<show;w.material.color.setHex(on?0xffe2a0:0x20303c);w.material.emissive.setHex(on?0xff9a2c:0).multiplyScalar(on?.9+.12*Math.sin(clock*9+i*2):0)});
     power+=(throttle-power)*(1-Math.exp(-dt*4));
-    flames.forEach((f,i)=>{f.visible=power>.02;const k=power*(1+.12*Math.sin(clock*31+i*2)+.08*Math.sin(clock*53));f.scale.set(.6+.4*power,.6+.4*power,Math.max(.01,k))});
+burn(power*(1+.05*Math.sin(clock*31)));
   }
  };
 }
