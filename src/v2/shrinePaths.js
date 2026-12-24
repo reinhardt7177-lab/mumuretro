@@ -2,6 +2,7 @@ import * as T from 'three';
 import {palette,V} from './paint.js';
 import {ground} from './ground.js';
 import {routes,dock,ridge,canVisit} from '../core/Journey.js';
+import {signboard,starIsle} from './afar.js';
 
 const PIER=1.5,FLOOR=.13,SPRING=2.86;
 // 물돌마을 문은 나무 바닥 끝에 서 있어 둥근 단을 좁힌다.
@@ -97,6 +98,7 @@ function veil(ink){
 export function shrinePaths(port,snow,blocks,iceBlocks,book){
   const gold=0xffc45b, stone=0x345452, ivory=0xffe7ae;
   const markers=[];
+  const across=new T.Group();across.name='바다 건너 별들판';port.add(across);starIsle(across);
   for(const g of routes){
     const pier=g===dock||g===ridge, group=new T.Group(), kit=palette(group);
     const {put,beam}=kit, ink=g.color||0x1b8589;
@@ -108,6 +110,7 @@ export function shrinePaths(port,snow,blocks,iceBlocks,book){
       put('pole',stone,0,.52,0,.62,1.04,.62);
       put('taper',gold,0,1.05,0,.88,.17,.88);
       put('pole',ink,0,1.16,0,.62,.15,.62);
+      signboard(group,g.name,0,2.9,0);
       if(g===ridge){
         for(const side of [-1,1])for(let i=0;i<4;i++){
           const x=side*(.45+i*.15),y=1.93+i*.08;

@@ -69,7 +69,7 @@ export function read(line,drum=false){
 }
 const FIGHTS=['fight','mane','moth'];
 export function moodOf(s){
- if(s.temple)return null;
+ if(s.temple)return s.temple.mood??null;
  if(s.trial)return 'moth';
  if(s.foe)return s.foe.boss?'mane':'fight';
  if(s.soaring)return 'soar';

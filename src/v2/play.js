@@ -8,7 +8,7 @@ import {residentDetail} from './model.js';
 import {windrose} from './windrose.js';
 import {landmarks} from './landmarks.js';
 import {ground,clamp,smooth} from './ground.js';
-import {fieldwork,inherit,area as plain,land as meadowY,PORT,TREE,FIRE,BELL} from './field.js';
+import {fieldwork,inherit,area as plain,land as meadowY,PORT,BERTH,TREE,FIRE,BELL} from './field.js';
 import {RULES} from '../data/forage.js';
 import {INGREDIENTS,RECIPES} from '../data/recipes.js';
 import {explorer,advance,blocked} from './travel.js';
@@ -22,7 +22,8 @@ import {pacer,thin} from './pace.js';
 import {seedsView} from './seedsView.js';
 import {costume,rack} from './costume.js';
 import {finisher} from './finisher.js';
-import {buildHarbour,voyage,DECK} from './harbour.js';
+import {moor,onDeck,MOOR,STEP} from './moor.js';
+import {buildHarbour,course,aboard,helm,canvasAt,DECK} from './harbour.js';
 import {buildVillage} from './village.js';
 import {controller} from './input.js';
 import {V,palette} from './paint.js';
@@ -78,6 +79,10 @@ if(classic){
  const style=document.createElement('link');
  style.rel='stylesheet';style.href='assets/v2/navigator.css';document.head.append(style);
 }
+// 기록이 하나도 없는 새 여행만 우주 범선에서 시작한다. 도중에 닫았으면 범선에서 다시 연다.
+const fresh=!practice&&!preview&&!book.inside&&!book.progress&&(!Object.keys(data).length||data.landed===false);
+let landed=!fresh;
+if(fresh)import('./starship.js').then(m=>m.prefetch()).catch(()=>{});
 if(practice)data={kit:true,arrived:true,met:true,fixed:true,open:true,sent:true,glacier:true,cleared:[false,false,true],stamped:true};
 if(preview)data={kit:true,arrived:true,met:true,fixed:true,open:true,sent:true,glacier:true,bread:1};
 if(preview>=3)Object.assign(data,{bread:2,cleared:[false,false,true],sheets:[true,true,true],stamped:true,replied:true});
@@ -198,14 +203,15 @@ const loadTemple=()=>temples??=import('./temple.js').then(async m=>{await m.pref
    if(Math.hypot(p.x-gate.x,p.z-gate.z)<.4)p.x+=side;
    save();rouse();
  },
- openChat(who,line,label,next){
-   if(who===null){shutChat();return}
-   controls.clear();text('who',who);text('words',line);
-   const b=document.createElement('button');b.textContent=label;b.onclick=next;$('answers').replaceChildren(b);
-   if(!chat.open)chat.showModal();
-   b.focus({preventScroll:true});
- }})}).catch(error=>{temples=null;throw error});
+ openChat})}).catch(error=>{temples=null;throw error});
 let temples=null;
+function openChat(who,line,label,next){
+ if(who===null){shutChat();return}
+ controls.clear();text('who',who);text('words',line);
+ const b=document.createElement('button');b.textContent=label;b.onclick=next;$('answers').replaceChildren(b);
+ if(!chat.open)chat.showModal();
+ b.focus({preventScroll:true});
+}
 async function visit(id){
  if(flight||film||temple)return;
  stopMoving();Object.assign(combat,{swing:0,cast:0,dash:0,hurt:0});flight={mist:0,landed:false};fx.start('ride');
@@ -241,11 +247,51 @@ function templeHud(){
  const more=offer?rest.join(' · '):words||'';
  const line=clock<until?notice:more;
  $('hint').classList.toggle('over',!!line&&offer);text('hint',chat.open?'':line);
+ if(!temple.ship)return;
+ // 범선의 짧은 장면은 해안의 장면과 같은 자막 창을 쓴다. 수첩은 소포를 연 뒤에야 생긴다.
+ document.body.classList.toggle('filming',!!temple.film);$('film').hidden=!temple.film;
+ document.body.classList.toggle('logged',temple.state.book);
+ $('speech').hidden=!temple.line;text('speaker','');text('line',temple.line);
+}
+const chime={crank:()=>fx.start('set'),land:()=>fx.start('snap'),open:()=>fx.start('freeze'),click:()=>fx.start('set'),route:()=>fx.start('stir'),sail:()=>fx.start('ride')};
+// 범선을 못 불러와도 여행은 시작된다. 그때는 나루에 선 채로 연다.
+async function voyageOut(){
+ try{
+   const {starship}=await import('./starship.js');
+   return await starship({renderer,camera,avatar,openChat,ring:id=>chime[id]?.(),
+     onWake:()=>say(touching()?'왼쪽 스틱으로 걷고, 화면을 밀어 하늘을 둘러보세요':'WASD로 걷고, 화면을 끌어 하늘을 둘러보세요',8),
+     onLeave(){
+       temple=null;document.body.classList.remove('inside','starship','logged','filming');text('start','나루로');
+       flight={mist:1,landed:true};previous=0;until=0;resize();stopMoving();landed=true;save();arrive();
+     }});
+ }catch(error){console.error('우주 범선',error);return null}
+}
+let craft=null;
+function take(ship){craft=ship;port.add(ship.root);blocks.push(...ship.blocks)}
+// 하던 여행에도 범선은 나루 옆에 떠 있다. 나중에 받아 와서, 눈앞에서 불쑥 나타나지 않게 안 볼 때 놓는다.
+async function moorLater(){
+ const ship=await moor();await renderer.compileAsync(ship.root,camera,scene);
+ const at=new T.Vector3(MOOR.x,6,MOOR.z);
+ const timer=setInterval(()=>{
+   const to=at.clone().sub(camera.position),far=to.length(),ahead=to.normalize().dot(camera.getWorldDirection(new T.Vector3()));
+   if(!wild&&!ice&&!temple&&(far<30||far<110&&ahead>.2))return;
+   clearInterval(timer);take(ship);
+ },400);
+}
+function ashore(){Object.assign(p,{...STEP,face:Math.PI});yaw=0;pitch=.25;say('나루를 지나 금빛 깃발을 따라가세요',6)}
+// 범선이 별에 내려앉는 장면. 범선을 못 받았으면 나루에서 바로 시작한다.
+function arrive(){if(!craft){ashore();return}film={id:'dawn',t:0};document.body.classList.add('filming');$('film').hidden=false;speak()}
+function openLog(){
+ if(!temple.state.book||temple.film||chat.open)return;
+ controls.pause();const log=temple.log();
+ text('volume','낡은 수첩');text('title',log.title);note.querySelector('.question').textContent=log.ask;
+ $('lane').replaceChildren(...log.pages.map(([tag,line])=>Object.assign(document.createElement(tag),{textContent:line})));
+ note.showModal();note.scrollTop=0;
 }
 function save(){
  if(practice)return;
  const anchor=nearGate()?{x:p.x,z:p.z,yaw}:null;
- book.saveCoast({kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,seeds:sown.save(),field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
+ book.saveCoast({landed,kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,seeds:sown.save(),field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
 }
 function spawn(at){
  const kit=p.kit;
@@ -286,6 +332,7 @@ function neighbour(){
  if(wild){
    if(ship.aboard||!p.grounded||flight)return;
    if(Math.hypot(p.x-PORT.x,p.z-PORT.z)<2.2)return {id:'homeward',label:'별돛나루로 돌아가기'};
+   if(Math.hypot(p.x-BERTH.x,p.z-BERTH.z)<2.4)return {id:'homeward',label:'배 타고 별돛나루로'};
    return combat.foe?undefined:field.near(p)??petting();
  }
  const leaf=!ship.aboard&&!up&&!combat.foe&&last.near(p,ice);
@@ -308,6 +355,7 @@ function neighbour(){
    const pet=petting();
    if(pet)return pet;
    if(!arrived)return;
+   if(helm(p))return {id:'helm',label:'배 띄우기 · 별들판으로'};
  }
  const near=(ice?locals.ice:locals.town).find(b=>Math.hypot(p.x-b.x,p.z-b.z)<2.61);
  if(near)return near;
@@ -321,6 +369,14 @@ function neighbour(){
 }
 let speaker=null;
 // 나루의 나침반은 여행자를 별들판으로 데려간다. 안개가 화면을 덮은 동안 섬을 짓는다.
+// 처음 오갈 때는 배를 타고 간다. 다음부터는 바로 건넌다.
+const sailed=new Set();
+// fly: 갑판에서 직접 띄우면 언제나 난다.
+function embark(fly=false){
+ if(flight||film)return;
+ if(!fly&&sailed.has('cross')){crossOver(true,'field');return}
+ sailed.add('cross');packed??=packField();play('cross');
+}
 async function crossOver(out,at){
  if(flight||film)return;
  stopMoving();Object.assign(combat,{swing:0,cast:0,dash:0,hurt:0});flight={mist:0,landed:false};fx.start('ride');
@@ -336,12 +392,14 @@ async function crossOver(out,at){
    }else while(clock-begun<.42)await new Promise(requestAnimationFrame);
    wild=out;spawn(at);save();
    if(out)announceField();
+   else if(at==='dock'&&!sailed.has('home')){sailed.add('home');play('home')}
  }catch(error){
    console.error('별들판',error);say('별들판으로 가는 길이 열리지 않았어요. 연결을 확인하고 다시 해 보세요.',6);
  }
  previous=0;flight.landed=true;
 }
 let greeted=false,packed=null,building=null;
+const packField=()=>import('./fieldscape.js').then(m=>m.fieldModels()).catch(()=>{packed=null});
 function announceField(){
  if(!greeted){
    $('chapter').firstElementChild.textContent='별돛나루 건너';$('chapter').lastElementChild.textContent='별들판';
@@ -834,6 +892,7 @@ function showStory(){
 function toggle(){
  if(film)return;
  if(note.open){note.close();return}
+ if(temple?.ship){openLog();return}
  controls.pause();
  text('errand','생명 '+combat.hp+' / '+combat.max+'  ·  '+(lettersState.stamped?'눈꽃 도장':lettersState.bread===1?'따뜻한 밤빵':lettersState.bread===2?'밤빵 배달 완료':'물돌마을 빵집에서 소담을 만나 보세요'));
  $('retreat').hidden=!combat.trial||practice;
@@ -860,7 +919,7 @@ function endFilm(){
  else if(id==='wake'){combat.queen.calm=null;yaw=0;pitch=.15;say('벌판 가득 꽃이 피었다. 흰솔에게 보여 주고 싶다.',6)}
  else if(id==='lee'){yaw=0;pitch=.15;say('흰솔의 답장을 들고 소담에게 가자.',6)}
  else if(id==='meet'){yaw=0;pitch=.22;say(touching()?'얼리기 단추로 바라보는 물을 얼리고 녹일 수 있어요':'Q · 바라보는 물을 얼리거나 녹일 수 있어요',9)}
- else if(id==='dawn'){Object.assign(p,{...DECK,face:Math.PI});yaw=.95;pitch=.17;say('널판을 건너 나루로 내려가세요',6)}
+ else if(id==='dawn')ashore();
  else if(id==='flow'||id==='freeze'){yaw=Math.PI;pitch=.41}
  else if(id==='fit'){yaw=0;pitch=.41}
  film=null;stopMoving();save();back=5;
@@ -871,6 +930,9 @@ function endFilm(){
  else if(id==='heave'){swing=null;yaw=Math.atan2(area.x-p.x,p.z-area.z);pitch=.2;say('층마다 색이 다르다. 저마다 다른 날의 눈일까.',5)}
  else if(id==='seat'){swing=null;yaw=0;pitch=.2;say('다음 사람에게는 무엇을 남길까. 새 수첩의 빈 장부터 채워 보자.',7)}
  else if(id==='bind'){last.bind();save();swing=null;yaw=Math.PI;pitch=.12;Object.assign(p,{x:0,z:51,y:ground(0,51),face:0})}
+ // 바다 위에서 안개로 이어진다. 못 건너가도 나루에 서 있는다.
+ else if(id==='cross'){spawn('dock');crossOver(true,'field');flight.mist=1}
+ else if(id==='home'){spawn('dock')}
  else if(id==='send'){hush=0;ice=up=false;spawn('harbour');save();say(lastLines.after,7)}
 }
 function action(){
@@ -893,7 +955,7 @@ function action(){
    if(preview>=4&&gates.includes(gate)){
      if(canVisit(gate.id,staged)&&order.includes(gate.id)&&!staged.includes(gate.id)){staged.push(gate.id);rouse()}
      else say('미리보기에서는 사당 안에 들어가지 않아요.');
-   }else if(gate===dock||gate===featherTrail)crossOver(true,gate===dock?'field':'peak');
+   }else if(gate===dock||gate===featherTrail)gate===dock?embark():crossOver(true,'peak');
    else if(canVisit(gate.id,book.cleared))visit(gate.id);
    else toggle();
    return;
@@ -901,6 +963,7 @@ function action(){
  const person=neighbour();
  if(person){
    if(person.id==='homeward')crossOver(false,'dock');
+   else if(person.id==='helm')embark(true);
    else if(person.id==='pony')pet(person.how);
    else if(person.id==='coat')dress(person.coat);
    else if(wild)gather(person);
@@ -1008,11 +1071,13 @@ function follow(dt){
  const shoulder=view?.[2]??0;
  aim.set(p.x+cz*shoulder,p.y+rise+wide*(portrait?.41:1.12),p.z+sx*shoulder);
  const full=far+(portrait?.8:0);
+ // 묶인 배 곁에서는 돛이 카메라를 가린다.
+ const aft=wild?Math.hypot(p.x-BERTH.x,p.z-BERTH.z)<2.6:!ice&&arrived&&helm(p);
  function clear(a,turn=yaw){
    const rayX=-Math.sin(turn)*Math.cos(a),rayZ=Math.cos(turn)*Math.cos(a),rayY=Math.sin(a);
    for(let r=.36;r<full;r+=.19){
      const x=aim.x+rayX*r,z=aim.z+rayZ*r,y=aim.y+rayY*r;
-     if(blocked(x,z,y,walls(),.18)||!ice&&floorAt(x,z)>y-.18)return Math.max(.32,r-.22);
+     if(blocked(x,z,y,walls(),.18)||aft&&(wild?z>BERTH.z+1.4:canvasAt(x,z,y))||!ice&&floorAt(x,z)>y-.18)return Math.max(.32,r-.22);
    }
    return full;
  }
@@ -1023,7 +1088,7 @@ function follow(dt){
  const a0=pitch+(view?.[3]??(flying*.115-.083*ridge-(wild?0:.13*smooth(73,91,p.z))))+battleZoom*Math.max(0,(combat.trial?.36:.53)-pitch),a=a0+loom*Math.max(0,1.18-a0);
  // 바람은 집 북쪽 벽 앞에서 솟는데 카메라는 남쪽에 있다. 주인공이 가려지면 트인 옆으로 돌아간다.
  // 굴 안에서도 같다. 벽이 코앞이면 트인 어귀 쪽으로 돈다.
- if((ice||places.inside(p))&&!film&&!combat.foe&&swing===null&&clear(a)<1.6)
+ if((ice||aft||places.inside(p))&&!film&&!combat.foe&&swing===null&&clear(a)<(aft?2.6:1.6))
    for(let o=.2;o<3.2&&swing===null;o+=.2)for(const turn of [yaw+o,yaw-o])if(clear(a,turn)>4.5){swing=turn;break}
  if(swing!==null){
    yaw+=(swing-yaw)*(1-Math.exp(-5*dt));sx=Math.sin(yaw);cz=Math.cos(yaw);
@@ -1104,7 +1169,7 @@ function hud(){
  // 방 하나를 짓는 데 0.3~1.3초가 멎는다. 달려 지나칠 때 짓지 않고, 발을 멈췄을 때만 미리 짓는다.
  const ahead=!wild&&!combat.foe&&Math.hypot(p.vx,p.vz)<1&&gates.find(g=>!!g.ice===ice&&canVisit(g.id,book.cleared)&&Math.hypot(p.x-g.x,p.z-g.z)<13);
  if(ahead&&ahead!==building){building=ahead;loadTemple().then(t=>t.prepare(ahead.id)).catch(()=>building=null)}
- if(gate&&!gate.ice&&!fieldView&&(gate===dock||gate===featherTrail))packed??=import('./fieldscape.js').then(m=>m.fieldModels()).catch(()=>packed=null);
+ if(gate&&!gate.ice&&!fieldView&&(gate===dock||gate===featherTrail))packed??=packField();
  if(!wild&&marker&&marker.ice===ice)text('goal',marker.name);
  if(!wild&&marker&&ice&&!marker.ice)text('goal','귀환선 타기');
  if(gate){
@@ -1226,7 +1291,7 @@ function tick(ms){
  if(flight)flight.mist+=((flight.landed?0:1)-flight.mist)*(1-Math.exp(-dt*(flight.landed?3.2:9)));
  if(flight?.landed&&flight.mist<.35)flight=null;
  if(temple){
-   $('mist').style.opacity=flight?.mist??0;
+   $('mist').style.opacity=flight?.mist??temple.mist??0;
    if(!flight||flight.landed)stepTemple(dt);
  }
  if(temple){
@@ -1252,7 +1317,8 @@ function tick(ms){
      const u=smooth(.23,2.43,film.t);
      p.y=1.5+(walkY-1.5)*(up?1-u:u);
    }
-   if(film.id==='dawn')Object.assign(p,{x:DECK.x,y:DECK.y,z:DECK.z+voyage(film.t),face:Math.PI});
+   if(film.id==='dawn')Object.assign(p,film.t<11.3?onDeck(film.t):{...STEP,face:Math.PI});
+   if(course[film.id])Object.assign(p,aboard(film.id,film.t));
    avatar.visible=film.id!=='meet'&&!(film.id==='sail'&&film.t<1.94)&&!(film.id==='send'&&film.t>=MORNING);
    avatar.position.set(p.x,p.y,p.z);avatar.rotation.y=p.face;
    animateLimbs(avatar,dt,false,false,film.id==='send'?{airborne:true,gliding:true,vy:-1.5}:{});
@@ -1337,7 +1403,7 @@ function tick(ms){
  adjustResidents(camera);
  waves(clock,!snowy&&(wild||p.z>69)&&!film&&!route,p,pace.light);
  if(wild)fieldView?.update(clock,dt,p);
- else if(!snowy){sky.userData.windField(clock,p);land(clock);harbour.update(clock,film?.id==='dawn'?film.t:null);drawFloes(clock,dt);drawStir(clock,dt,p,yaw,film)}
+ else if(!snowy){sky.userData.windField(clock,p);land(clock);harbour.update(clock,course[film?.id]?.(film.t));craft?.update(clock,film?.id==='dawn'?film.t:null);drawFloes(clock,dt);drawStir(clock,dt,p,yaw,film)}
  paths?.update(clock,snowy);
  specks.look(camera,pace.light?.012:.003);
  renderer.render(scene,camera);
@@ -1350,14 +1416,15 @@ if(practice){
 }
 if(!classic)$('practice').href=practice?'?pilot':'?pilot&boss';
 // 활공막을 얻기 전에 별들판이나 사당부터 다녀온 아이에게 첫 장면을 다시 틀지 않는다.
-if(!practice&&!book.inside&&!data.kit&&!arrived&&!data.field?.here&&!book.cleared.length){
- film={id:'dawn',t:0};document.body.classList.add('filming');$('film').hidden=false;speak();
-}
+const boarding=fresh?voyageOut():null;
+const early=!fresh&&!practice&&!book.inside&&!data.kit&&!arrived&&!data.field?.here&&!book.cleared.length;
+// 첫 장면에 나오는 범선은 화면을 열기 전에 마련한다.
+const berth=(fresh||early)?moor().then(take,error=>console.error('우주 범선',error)):null;
 // 1.0의 들판이나 연구실에서 멈춘 기록은 새 별들판에서 잇는다.
 const wander=['field','ridge','lab'].includes(book.door)&&book.inside;
 // 구슬을 얻은 뒤 지킴이의 말을 듣다 닫은 기록도 해안에서 잇는다.
 if(wander||book.inside&&book.cleared.includes(book.door))book.returnHome();
-if(!book.inside&&!film)rouse();
+if(!book.inside&&!early)rouse();
 // 칼빛·타격·필살기는 처음 보일 때 셰이더를 만드느라 화면이 1초 가까이 멎었다.
 // 로딩 화면 뒤에서 한 번 다 그려 둔다. 풍경은 어차피 첫 화면에서 그리므로 뺀다.
 function rehearse(){
@@ -1375,7 +1442,14 @@ function rehearse(){
  renderer.render(scene,camera);
  for(const [o,visible,culled,count] of kept){o.visible=visible;o.frustumCulled=culled;if(count===0)o.geometry.drawRange.count=0}
 }
-tidy(scene);dimReflection(port);dimReflection(snow);soundLabels();tick(0);rehearse();specks.add(town);specks.add(snow);fx.open();$('load').hidden=true;
+tidy(scene);dimReflection(port);dimReflection(snow);soundLabels();
+// 셰이더를 하나씩 기다리면 첫 화면이 몇 초 굳는다. 한꺼번에 맡겨 두고 다 되면 그린다.
+const [deckhouse]=await Promise.all([boarding,Promise.resolve(berth).then(()=>renderer.compileAsync(scene,camera))]);
+if(early||fresh&&!deckhouse)arrive();
+tick(0);rehearse();specks.add(town);specks.add(snow);fx.open();
+if(deckhouse){deckhouse.enter();temple=deckhouse;document.body.classList.add('inside','starship');text('start','건너뛰고 별로 내려가기');templeHud()}
+$('load').hidden=true;
+if(!berth&&!practice)moorLater().catch(error=>console.error('우주 범선',error));
 if(book.inside){
  // 사당에서 창을 닫았다 열면, 나왔을 때 들어갔던 문 앞에 서 있어야 한다.
  const g=gates.find(g=>g.id===book.door);

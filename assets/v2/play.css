@@ -33,11 +33,25 @@ p{font-size:16px;line-height:1.55;margin:10px 0}
 .tools button{border:1px solid #ccab74;border-radius:6px;flex:1;padding:5px}
 button:disabled{opacity:.42;cursor:default}
 #resume{background:var(--blue);color:var(--paper);width:100%;border-radius:7px;margin-top:10px}
-#load{background:#12393e;display:grid;place-content:center;text-align:center;font:bold 32px Batang,serif;color:var(--paper);z-index:2}
-#load i{color:var(--gold)}#load small{font:16px sans-serif;margin-top:20px}
-#recovery a{display:block;text-align:center;padding:12px 4px;min-height:44px;color:inherit;font:15px/1.4 sans-serif}
-#recovery{font:16px sans-serif;margin-top:16px}
-#recovery button{background:var(--paper);border-radius:12px;padding:8px 18px}
+/* 첫 화면. 불러오는 동안 게임이 바빠도 굳지 않게 transform과 opacity만 움직인다. */
+#load{background:linear-gradient(#4a78dc,#a9dcf5 46%,#5d9a78 70%,#c99a5c);overflow:hidden;color:#fff9e6;text-align:center;z-index:30;transition:opacity .8s,visibility .8s}
+#load[hidden]{display:block!important;opacity:0;visibility:hidden;pointer-events:none}
+#load img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:47% 100%;transform-origin:47% 70%;animation:draw 14s ease-out both}
+#load::after{content:"";position:absolute;inset:auto 0 0;height:34%;background:linear-gradient(transparent,#0b2c36c7)}
+#load .logo,#load>b,#load p,#recovery{position:absolute;left:50%;translate:-50% 0;z-index:1}
+#load .logo{top:7%;width:min(74vw,62vh,600px);overflow:visible;animation:rise .9s ease-out both}
+#load .edge{filter:drop-shadow(0 5px 0 #0b2536a0)}
+#load>b{top:calc(7% + min(74vw,62vh,600px)*.29);white-space:nowrap;font:bold clamp(14px,min(3.4vw,3.2vh),21px)/1 system-ui,"Malgun Gothic",sans-serif;letter-spacing:.2em;text-indent:.2em;padding:.5em 1.5em .56em;background:#c9481b;clip-path:polygon(0 0,100% 0,calc(100% - .7em) 50%,100% 100%,0 100%,.7em 50%);animation:rise .9s .15s ease-out both}
+#load p{bottom:max(5.5%,env(safe-area-inset-bottom));margin:0;width:92%;display:flex;gap:12px;align-items:center;justify-content:center}
+#load p i{flex:none;width:36px;height:36px;border-radius:50%;background:url(../ui/windrose-icon-180.png) center/128%;animation:steer 5s ease-in-out infinite}
+#load small{word-break:keep-all;font:600 17px/1.45 system-ui,"Malgun Gothic",sans-serif;text-shadow:0 1px 3px #0b2c36}
+@media(min-aspect-ratio:1/1){#load p{left:auto;right:max(2.6%,env(safe-area-inset-right));translate:none;width:auto}}
+@keyframes draw{from{transform:scale(1.09)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes steer{0%,100%{transform:rotate(-24deg)}30%{transform:rotate(200deg)}55%{transform:rotate(150deg)}80%{transform:rotate(385deg)}}
+@media(prefers-reduced-motion:reduce){#load *{animation:none!important}}
+#recovery{font:16px sans-serif;bottom:calc(max(5.5%,env(safe-area-inset-bottom)) + 78px);background:#0b2c36e0;border-radius:16px;padding:14px 22px 4px;white-space:nowrap}
+#recovery button{color:#12393e;background:var(--paper);border-radius:12px;padding:8px 18px}
 @media(pointer:coarse),(max-width:760px){
  #controls,.keys,kbd{display:none}
  .touch{display:block}
@@ -248,8 +262,8 @@ body.rehearsal:not(.battling) #use{bottom:max(10%,var(--bottom));min-width:min(2
 }
 #record{white-space:pre-line}
 /* 종장. 끝 카드와 제 말로 적는 줄. */
-#line{flex:1 1 100%;font:inherit;font-size:16px;padding:9px 12px;border:1px solid #b68b4f;border-radius:8px;background:#fffaf0;color:#3c2d20;min-width:0}
-#line:focus-visible{outline:3px solid #155956;outline-offset:1px}
+input#line{flex:1 1 100%;font:inherit;font-size:16px;padding:9px 12px;border:1px solid #b68b4f;border-radius:8px;background:#fffaf0;color:#3c2d20;min-width:0}
+input#line:focus-visible{outline:3px solid #155956;outline-offset:1px}
 #card{pointer-events:auto;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6dvh,14px);padding:var(--top) 20px var(--bottom);text-align:center;color:#fff9e6;font-family:Batang,serif;background:linear-gradient(#0c2733a8,#0c2733c9);overflow:auto}
 #card[hidden]{display:none}
 #card small{font-size:clamp(14px,1.5vw,19px);letter-spacing:.2em;color:#ffe9b0;font-weight:bold}
@@ -272,3 +286,13 @@ body:is(.filming,.sailing,.battling,.inside) #call{display:none}
 #hud #hush{position:fixed;right:max(var(--pad),env(safe-area-inset-right));top:calc(max(var(--pad),env(safe-area-inset-top)) + 74px);width:44px;height:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:22px;background:#0d3036b8}
 #hush .cut,#hush.off .wave{display:none}
 #hush.off .cut{display:inline}
+
+/* 우주 범선. 수첩은 소포에서 꺼낸 뒤에야 생기고, 펴면 낡은 수첩만 보인다. */
+#lane,body.starship:not(.logged) #journal{display:none}
+.starship #lane{display:grid;gap:4px;margin:2px 0 8px}
+.starship #lane q{color:#2b5f86;quotes:none;padding-left:14px;border-left:3px solid #d9b26a}
+.starship #lane h2{margin:8px 0 0}
+.starship #lane b{color:#2b5f86;font-size:17px;font-weight:600;line-height:1.5}
+.starship #lane p{margin:4px 0 0}
+.starship #note>:not(.head,h1,.question,#lane,.tools,#resume){display:none}
+.starship #resume{font-size:0;min-height:44px}.starship #resume:after{content:"수첩 덮기";font-size:16px}

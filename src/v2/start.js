@@ -1,4 +1,4 @@
-// Keep a way back to the previous game even if a 3D module cannot start.
+// Say what went wrong and offer a retry even if a 3D module cannot start.
 const overlay = document.getElementById('load');
 const recovery = document.getElementById('recovery');
 const message = overlay.querySelector('small');
@@ -18,7 +18,7 @@ document.getElementById('view').addEventListener('webglcontextlost', () => {
 try {
   await import('./play.js');
 } catch (error) {
-  console.error('[무무 행성 2.0]', error);
+  console.error('[무무 행성]', error);
   explain('게임을 시작할 수 없어요. 인터넷 연결과 브라우저의 그래픽 가속을 확인해 주세요.');
 } finally {
   clearTimeout(slow);
