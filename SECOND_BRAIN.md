@@ -1,5 +1,7 @@
 # 무무 행성 — 현재 작업 상태
 
+**2026-12-24 · 무무 행성은 하나.** 버전 숫자로 나눠 부르지 않는다(사용자 결정). 새 여행은 우주 범선에서 시작한다(`starship.js`, `lane.js`). `temple.js`와 같은 자리에 걸리고, `coast.landed`가 false일 때만 열린다. 범선은 별에 직접 착륙해 나루 오른쪽 바다에 떠 있다(`moor.js`). 나루의 주황 돛 배는 우편배다. 자세한 값은 [보고서](reports/2026-12-24/TITLE_AND_CROSSING.md).
+
 **2026-12-24 · 음악·새 적·별씨·매끄러움.** 음악은 `score.js`, 새 적은 `duel.js`의 `kinds`와 `beasts.js`, 숨은 별씨는 `seeds.js`·`seedsView.js`, 셰이더 재설정을 막는 것은 `tidy.js`. 물 반사와 본 화면은 색 형식과 등불 수가 같아야 한다. [측정과 검증 기록](reports/2026-12-23/LIVING_WORLD.md)
 
 **2026-12-23 · 옷·필살기·탈것.** 옷 한 벌이 모습·칼빛·필살기를 함께 바꾼다(`wardrobe.js` 규칙, `costume.js` 모습, `finisher.js` 연출, 세기는 `duel.js`의 `SWING[4..7]`). 어린 서리갈기는 `steed.js`·`steedView.js`. 저장에는 `outfit`·`steed`·`hung`만 더했다. 첫 칼질 멈칫은 소리 장치 때문이었고 로딩 중에 연다. [변경과 한계](reports/2026-12-23/OUTFITS.md)

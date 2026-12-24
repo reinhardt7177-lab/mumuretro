@@ -5,8 +5,10 @@ import {smooth} from './ground.js';
 import {turf,tiles} from './valley.js';
 import {meadow} from './meadow.js';
 import {dapple} from './sunbreak.js';
-import {land,trail,feathers,PORT,TREE,FIRE,BELL} from './field.js';
+import {land,trail,feathers,PORT,BERTH,TREE,FIRE,BELL} from './field.js';
 import {clearing} from './seeds.js';
+import {signboard,starCoast} from './afar.js';
+import {mailBoat} from './harbour.js';
 import {loadFieldSpecimens} from '../world/FieldSpecimens.js';
 import {loadFieldWildlife,createFieldTracks,createFieldBeast,poseFieldBeast} from '../world/FieldWildlife.js';
 import {loadKitchenCraft} from '../world/KitchenCraft.js';
@@ -119,6 +121,13 @@ export function buildField(parent,f,art,models){
  const flags=[-1,1].map(s=>pennant(root,PORT.x+s*3,land(PORT.x+s*3,PORT.z-2.4)+3.9,PORT.z-2.4,1.9,s<0?0xff8a2b:0x2ba6a0));
  const gem=new T.Mesh(new T.OctahedronGeometry(.34),new T.MeshLambertMaterial({color:0x59f0dc,emissive:0x18776d}));
  gem.position.set(PORT.x,land(PORT.x,PORT.z)+1.62,PORT.z);root.add(gem);
+ // 도착하는 장면을 가리지 않게 돌마당 밖에 세운다.
+ const px=PORT.x+4.6,pz=PORT.z-2.6,py=land(px,pz);
+ signboard(root,'별돛나루',px,py+2.75,pz);blocks.push({x:px,z:pz,w:1.1,d:.16,h:py+3});
+ const across=new T.Group();across.name='바다 건너 별돛나루';root.add(across);starCoast(across);
+ // 타고 온 배가 바닷가에서 기다린다.
+ const berth=new T.Group();berth.position.set(BERTH.x+3.9,0,BERTH.z+4);berth.rotation.y=PI/2;root.add(berth);
+ const moored=mailBoat(berth,{x:0,z:0});blocks.push({x:BERTH.x+3.9,z:BERTH.z+4,w:10.4,d:3.7,h:3});
  // 갈림길의 깃대
  for(const [x,z,turn] of [[6,23,-.6],[-6.2,-3,.4],[4.6,33,0]]){
    const y=land(x,z);put('taper',wood,x,y+.95,z,.17,1.95,.17);put('box',oak,x+.42*cos(turn),y+1.62,z-.42*sin(turn),1.05,.28,.07,0,turn);put('bud',brass,x,y+1.98,z,.22,.22,.22);
@@ -254,7 +263,7 @@ export function buildField(parent,f,art,models){
  let served=null;
  return {root,get views(){return views},
    update(t,dt,p){
-     sway(t,p);flags.forEach(q=>q(t));gem.rotation.y=t*.8;gem.position.y=land(PORT.x,PORT.z)+1.62+.08*sin(t*1.7);
+     moored(t);sway(t,p);flags.forEach(q=>q(t));gem.rotation.y=t*.8;gem.position.y=land(PORT.x,PORT.z)+1.62+.08*sin(t*1.7);
      if(craft){craft.flame.scale.set(1+.08*sin(t*11),1+.16*sin(t*8.3),1+.08*cos(t*9));craft.heart.scale.y=1+.2*sin(t*13)}
      dishes.forEach((q,i)=>{q.key=f.plates[i].key;if(!craft)q.item.visible=!!q.key});
      craft?.sync(served);

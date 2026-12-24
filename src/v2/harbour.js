@@ -46,9 +46,18 @@ function workshop(parent){
  return {face,line,beam:p.beam,put:p.put,finish(){finish();p.finish()}};
 }
 
-// 배가 별에 닿는 첫 장면. 바다에서 들어와 나루 곁에 멎는다.
 export const DECK={x:-7.05,y:1.84,z:93.75};
-export const voyage=t=>62*Math.max(0,1-t/11.6)**2;
+// 별들판을 오가는 배. 돛에 별가루가 차면 물을 떠나 난다. [나루에서 떨어진 거리, 뱃머리 방향, 떠오른 높이]
+const rise=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
+export const course={cross:t=>[24+7*t,Math.PI,8*rise((t-.3)/3.4)],home:t=>[52-7*t,0,8*rise((4.6-t)/3.4)]};
+// 카메라가 들어가면 화면을 덮는 돛의 자리
+export const canvasAt=(x,z,y)=>Math.abs(x-BOAT.x)<2.7&&z>BOAT.z-2.2&&z<BOAT.z+1.6&&y>2.3&&y<10;
+// 갑판 앞쪽. 여기 서면 배를 띄울 수 있다.
+export const helm=p=>Math.abs(p.x-BOAT.x)<1.7&&p.z>BOAT.z-5&&p.z<BOAT.z-.6&&p.y>1.5;
+export function aboard(id,t){
+ const [off,turn,lift]=course[id](t),s=Math.cos(turn);
+ return {x:BOAT.x+s*(DECK.x-BOAT.x),y:DECK.y+lift,z:BOAT.z+off+s*(DECK.z-BOAT.z),face:Math.PI-turn};
+}
 
 export function buildHarbour(scene){
  const pier=new T.Group();
@@ -171,11 +180,11 @@ export function buildHarbour(scene){
 }
 
 const BOAT={x:-7.43,z:96.45};
-function mailBoat(scene){
+export function mailBoat(scene,at=BOAT){
  const boat=new T.Group();
  boat.name='별돛 우편배';
  scene.add(boat);
- boat.position.set(BOAT.x,0,BOAT.z);
+ boat.position.set(at.x,0,at.z);
  const {face,put,beam,line,finish}=workshop(boat),waves=[];
  // Keel to gunwale. Width and sheer are interpolated independently at each station.
  const stations=[[-5.72,.02,.77],[-4.73,1.06,.35],[-3.47,1.72,.14],[-2,1.97,.03],
@@ -256,11 +265,23 @@ function mailBoat(scene){
    for(const s of [-1,1]){p.put('box',wood,-.34,-.07,s*.34,2.4,.1,.09);p.put('box',brass,-.34,.03,s*.44,2.4,.06,.05)}
    p.finishLandmark();
  }
- return (t,film=null)=>{
-   const off=film===null?0:voyage(film),lower=film===null?1:Math.max(0,Math.min(1,(film-11.5)/.9));
-   boat.position.z=BOAT.z+off;
-   plank.position.set(BOAT.x+2.42,1.78,BOAT.z-3.9);plank.rotation.z=(1-lower)*(1-lower)*1.25;plank.visible=lower>0;
-   boat.position.y=(off>1?.11:.035)*Math.sin(t*1.45);
+ // 나는 동안 고물 뒤로 흐르는 별가루
+ const dust=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.92,depthWrite:false}),90),speck=new T.Matrix4();
+ const rand=noise(77),grains=Array.from({length:90},()=>[rand(),rand(),rand()]);
+ dust.name='별가루';dust.frustumCulled=false;dust.visible=false;boat.add(dust);
+ const fly=t=>{
+   for(let i=0;i<90;i++){
+     const [a,b,c]=grains[i],age=(t*.42+a)%1,r=(.3+1.5*b)*(.6+age*1.7),s=.16*(1-age)*(.5+c);
+     speck.makeScale(s,s*1.5,s).setPosition(r*Math.cos(c*50),.2+.75*r*Math.sin(c*50)-age*2.6,4.4+age*17);dust.setMatrixAt(i,speck);
+   }
+   dust.instanceMatrix.needsUpdate=true;
+ };
+ return (t,sail=null)=>{
+   const off=sail?.[0]??0;
+   const lift=sail?.[2]??0;dust.visible=lift>.4;if(dust.visible)fly(t);
+   boat.position.z=at.z+off;boat.rotation.y=sail?.[1]??0;
+   plank.position.set(at.x+2.42,1.78,at.z-3.9);plank.visible=!sail;
+   boat.position.y=lift+(off>1?.11:.035)*Math.sin(t*1.45);
    boat.rotation.z=.016*Math.sin(t*1.19+.53);
    boat.rotation.x=.009*Math.sin(t*1.41);
    for(const wave of waves)wave(t);

@@ -32,6 +32,7 @@ jobs:
           node tools/check-foes.mjs
           node tools/check-seeds.mjs
           node tools/check-pace.mjs
+          node tools/check-lane.mjs
           node tools/check-field.mjs
           node tools/check-lumira.mjs
           node tools/check-stir.mjs

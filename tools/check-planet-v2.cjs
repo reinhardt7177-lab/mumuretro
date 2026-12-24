@@ -53,7 +53,11 @@ console.log('Checking', base.href, out);
       assert.equal(await p.locator('#view').evaluate(c=>c.width>0 && c.height>0),true);
     };
     await open('');
-    assert.match(await p.title(), /무무 행성 2\.0/);
+    assert.match(await p.title(), /무무 행성$/);
+    assert.equal(await p.innerText('#place'),'우주 범선');
+    await snap('starship');
+    // 범선은 check-voyage.cjs가 끝까지 해 본다. 여기서는 바로 내려간다.
+    await open('?audit');await p.evaluate(()=>{preview.temple.leave()});await p.locator('#skip').click();await p.waitForTimeout(400);
     assert.equal(await p.innerText('#place'),'별돛나루');
     await snap('harbour');
     // 한 재료를 반사와 본 화면에서 다른 방식으로 그리면 three가 프레임마다 셰이더 설정을 다시 짠다.
@@ -129,7 +133,8 @@ console.log('Checking', base.href, out);
       console.log('PASS classic game entered lab');
     }
     assert.deepEqual(errors,[]);
-    assert.equal(visits,process.argv.includes('--classic') ? 3 : 2);
+    // 새 여행, 검사용 주소, 연습전에서 한 번씩 센다.
+    assert.equal(visits,process.argv.includes('--classic') ? 4 : 3);
     console.log('PASS one mocked counter per page and no runtime errors');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

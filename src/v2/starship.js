@@ -1,0 +1,293 @@
+import * as T from 'three';
+import {RoomActor} from '../shrine/RoomActor.js';
+import {loadSpacePaint,buildSpaceVista} from '../world/SpaceVista.js';
+import {STARSAIL as D} from '../data/starsail.js';
+import {palette,V} from './paint.js';
+import {hull as model,paints,glowing} from './moor.js';
+import {deck,turn,opened,clue,sail,ladle,CRANKS} from './lane.js';
+import {NOTES} from '../shrine/dialogue.js';
+
+// 새 여행의 첫 장면. 별바다 위 우주 범선에서 소포를 건지고, 항로를 맞춰 무무 행성으로 내려간다.
+// 사당과 같은 자리(play.js의 temple)에 걸려서 조작·단추·대화창을 그대로 쓴다.
+const HELM=V(0,0,-5.8),RING_X=[-1.45,0,1.45],TABLE=V(.4,.92,0),LEVER=V(3.35,0,-5.5),PLANET=V(-27,3,-65);
+const wake=9.6,dive=5.8;
+// 카메라와 주인공 사이에 낀 돛대와 짐은 성글게 비운다. 갑판은 남긴다.
+const between={value:new T.Vector2(-9,0)};
+const thin=shader=>{
+ shader.uniforms.between=between;
+ shader.fragmentShader='uniform vec2 between;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`{float rise=between.y-dot(vViewPosition,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);
+  float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  if(rise>.2&&vViewPosition.z<between.x-1.2*grain&&length(vViewPosition.xy/vViewPosition.z)<.34+.1*grain)discard;}
+  #include <opaque_fragment>`);
+};
+const smooth=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)};
+
+function figures(){
+ const c=document.createElement('canvas');c.width=1280;c.height=128;
+ const g=c.getContext('2d');g.fillStyle='#fff0cf';g.fillRect(0,0,1280,128);
+ g.font='bold 104px sans-serif';g.textAlign='center';g.textBaseline='middle';
+ for(let i=0;i<10;i++){
+   g.fillStyle='#123f4d';
+   // 원통을 옆으로 눕히므로 글자도 눕혀 적는다.
+   g.save();g.translate(i*128+64,64);g.rotate(Math.PI/2);g.fillText(i,0,4);g.restore();
+   g.fillStyle='#d6923b';g.fillRect(i*128-3,0,6,128);
+ }
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map;
+}
+function shine(){
+ const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
+ r.addColorStop(0,'#ffffffcc');r.addColorStop(.3,'#ffffff44');r.addColorStop(1,'#ffffff00');g.fillStyle=r;g.fillRect(0,0,64,64);
+ return new T.CanvasTexture(c);
+}
+// 별자리. 수첩의 단서는 모양과 빛깔로 부르고, 별은 직접 세어야 한다.
+function constellation(parent,color,at,points,links){
+ const root=new T.Group(),glow=new T.MeshBasicMaterial({color}),halo=new T.SpriteMaterial({map:shine(),color,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+ root.position.copy(at);root.lookAt(0,at.y*.3,0);parent.add(root);
+ for(const [x,y,s=1] of points){
+   const star=new T.Mesh(new T.OctahedronGeometry(1.5*s),glow);star.scale.y=1.5;star.position.set(x,y,0);root.add(star);
+   const h=new T.Sprite(halo);h.scale.setScalar(11*s);h.position.set(x,y,0);root.add(h);
+ }
+ const line=new T.BufferGeometry().setFromPoints(links.flatMap(([a,b])=>[V(points[a][0],points[a][1],0),V(points[b][0],points[b][1],0)]));
+ root.add(new T.LineSegments(line,new T.LineBasicMaterial({color,transparent:true,opacity:.7})));
+ return root;
+}
+function dust(){
+ const g=new T.BufferGeometry(),at=[];let seed=71;const r=()=>(seed=seed*16807%2147483647)/2147483647;
+ for(let i=0;i<260;i++)at.push((r()-.5)*90,(r()-.4)*44,(r()-.5)*120);
+ g.setAttribute('position',new T.Float32BufferAttribute(at,3));
+ const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{drift:{value:0},scale:{value:300}},
+  vertexShader:`uniform float drift,scale;varying float a;void main(){vec3 p=position;p.z=mod(p.z+drift+60.,120.)-60.;
+   a=(1.-abs(p.z)/60.);vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=clamp(scale*.11/-v.z,1.,9.);}`,
+  fragmentShader:`varying float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(1.,.86,.55,a*.8*smoothstep(.5,.08,d));}`});
+ const p=new T.Points(g,m);p.frustumCulled=false;return p;
+}
+function heavens(nebula){
+ const dome=new T.Mesh(new T.SphereGeometry(150,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{nebula:{value:nebula}},
+  vertexShader:'varying vec3 d;varying vec2 u;void main(){d=normalize(position);u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform sampler2D nebula;varying vec3 d;varying vec2 u;void main(){
+   float h=d.y*.5+.5;vec3 low=vec3(.115,.10,.30),mid=vec3(.045,.075,.27),top=vec3(.012,.025,.12);
+   vec3 c=mix(mix(low,mid,smoothstep(.2,.55,h)),top,smoothstep(.55,.95,h));
+   c+=texture2D(nebula,u).rgb*vec3(1.9,1.5,1.7);gl_FragColor=vec4(c,1.);
+   #include <colorspace_fragment>
+  }`}));
+ dome.renderOrder=-10;dome.frustumCulled=false;return dome;
+}
+const halfWidth=z=>{
+ for(let i=1;i<D.profile.length;i++){const [a,wa]=D.profile[i-1],[b,wb]=D.profile[i];if(z<=b)return wa+(wb-wa)*(z-a)/(b-a)}
+ return D.profile.at(-1)[1];
+};
+
+let packed;
+// 해안을 짓는 동안 함께 받아 둔다.
+export const prefetch=()=>packed??=Promise.all([model(),loadSpacePaint()]);
+export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,ring}){
+ const [asset,paint]=await prefetch();
+ const scene=new T.Scene(),hull=new T.Group(),state=deck();scene.add(hull);hull.add(asset.scene);
+ const done=new Map();
+ asset.scene.traverse(o=>{
+   if(!o.isMesh)return;
+   const m=o.material;
+   if(!done.has(m)){
+     const twin=new T.MeshLambertMaterial({map:m.map,vertexColors:m.vertexColors,side:m.side,color:m.map?0xffffff:paints[m.name]??0xffffff});
+     if(/sail/i.test(m.name)){twin.color.set(paints[m.name]);twin.side=T.DoubleSide;twin.emissive.set(0x6a4a2a)}
+     if(glowing.test(m.name))twin.emissive.set(paints[m.name]).multiplyScalar(.75);
+     if(m.vertexColors)twin.color.setRGB(1.9,1.75,1.6);
+     twin.name=m.name;twin.onBeforeCompile=thin;twin.customProgramCacheKey=()=>'starship';done.set(m,twin);
+   }
+   o.material=done.get(m);o.castShadow=!glowing.test(m.name);o.receiveShadow=true;
+ });
+ const get=name=>asset.scene.getObjectByName(name),drum=get('RecoveryDrum'),box=get('MailCase'),lid=get('MailLid');
+ const parcel=new T.Group(),tilt=lid.position.clone().sub(box.position);parcel.name='소포';
+ box.position.set(0,0,0);lid.position.copy(tilt).add(V(0,0,-.4));parcel.add(box);
+ const hinge=new T.Group();hinge.position.copy(lid.position);lid.position.set(0,0,.4);hinge.add(lid);parcel.add(hinge);hull.add(parcel);
+
+ // 항해대, 숫자 고리 셋, 출항 손잡이, 소포 속 수첩.
+ const desk=new T.Group();desk.position.copy(HELM);hull.add(desk);
+ const {put,finish}=palette(desk);
+ put('box',0xa9622f,0,.42,0,4.6,.84,.95);put('box',0xe2aa69,0,.88,0,4.86,.12,1.16);put('box',0x2a6f8f,0,.42,.49,4.1,.5,.05);
+ for(const x of [-2.18,-.725,.725,2.18]){put('box',0xd6923b,x,1.2,0,.13,.62,.62);put('bud',0xffc25a,x,1.58,0,.17,.17,.17)}
+ finish();
+ // 모델에는 쇠붙이만 있고 나무 상판과 유리병이 빠져 있다.
+ {const f=palette(hull);f.put('box',0xc98a48,.4,.85,0,2.14,.09,1.34);
+  for(const x of [-.55,1.35])for(const z of [-.55,.55])f.put('box',0xa9622f,x,.45,z,.13,.82,.13);
+  for(const y of [1.3,2.2])f.put('box',0xc98a48,5.24,y,-.2,.52,.07,2.62);f.finish();
+  const jar=new T.InstancedMesh(new T.CylinderGeometry(.15,.15,.4,12),new T.MeshLambertMaterial({color:0xcfeff2,emissive:0x2b5560,transparent:true,opacity:.5,depthWrite:false}),10),at=new T.Matrix4();
+  [1.54,2.44].forEach((y,k)=>[-1.32,-.77,-.21,.34,.93].forEach((z,i)=>jar.setMatrixAt(k*5+i,at.makeTranslation(5.22,y,z))));hull.add(jar)}
+ const print=figures(),brass=new T.MeshLambertMaterial({color:0xe2a93f});
+ const rings=RING_X.map(x=>{
+   const drum=new T.Mesh(new T.CylinderGeometry(.5,.5,1.12,40,1,false),[new T.MeshLambertMaterial({map:print,emissive:0xffb94a,emissiveIntensity:0}),brass,brass]);
+   drum.rotation.z=Math.PI/2;drum.castShadow=true;
+   const axle=new T.Group();axle.position.set(x,1.34,0);axle.add(drum);desk.add(axle);return {axle,drum,at:0};
+ });
+ const pointer=new T.Mesh(new T.ConeGeometry(.12,.24,4),new T.MeshLambertMaterial({color:0xff7a3c,emissive:0x8a2c08}));desk.add(pointer);
+ const lever=new T.Group(),arm=new T.Group();lever.position.copy(LEVER);hull.add(lever);
+ {const p=palette(lever);p.put('box',0xa9622f,0,.4,0,.66,.8,.66);p.put('box',0xe2a93f,0,.84,0,.76,.1,.76);p.finish();
+  const a=palette(arm);a.put('pole',0x4b5a6b,0,.42,0,.09,.84,.09);a.put('bud',0xff7a3c,0,.9,0,.32,.32,.32);a.finish();arm.position.y=.88;lever.add(arm)}
+ const lamp=new T.MeshLambertMaterial({color:0x7d6a55});
+ const bulb=new T.Mesh(new T.SphereGeometry(.14,12,8),lamp);bulb.position.set(0,.66,.36);lever.add(bulb);
+ const book=new T.Group();{const b=palette(book);b.put('box',0x2f8f7a,0,0,0,.42,.09,.56);b.put('box',0xfff0cf,.02,0,0,.4,.06,.52);b.put('box',0xe2a93f,.12,.03,0,.05,.05,.57);b.finish()}
+ hull.add(book);book.visible=false;
+ const rope=new T.Line(new T.BufferGeometry().setFromPoints([V(0,0,0),V(0,0,0)]),new T.LineBasicMaterial({color:0xe9cf98}));
+ rope.frustumCulled=false;hull.add(rope);
+
+ // 하늘.
+ const vista=buildSpaceVista(scene,paint),motes=dust();scene.background=null;scene.add(heavens(paint.sky),motes);
+ const air=vista.planet.parent.children.find(o=>o!==vista.planet&&o.position.equals(vista.planet.position));
+ const world=(at,size)=>{for(const o of [vista.planet,air]){o.position.copy(at);o.scale.setScalar(size)}};world(PLANET,1.35);
+ // 돛 모양은 푸른 별 셋, 국자 모양은 붉은 별 다섯. 흰 물고기는 단서와 상관없다.
+ constellation(scene,0x6fd0ff,V(-84,17,6),sail,[[0,1],[1,2],[2,0]]);
+ constellation(scene,0xff7d62,V(80,18,34),ladle,[[0,1],[1,2],[2,3],[3,4]]);
+ constellation(scene,0xf4f1ff,V(6,19,92),[[-14,0],[-4,6],[-3,-6],[8,1],[15,7],[15,-5],[2,0],[-9,1]],[[0,1],[0,2],[1,3],[2,3],[3,4],[3,5]]);
+ // 항로가 맞으면 뱃머리에서 별까지 금빛 길이 켜진다.
+ const lane=new T.InstancedMesh(new T.OctahedronGeometry(.26),new T.MeshBasicMaterial({color:0xffd06a}),46),dot=new T.Object3D();
+ lane.frustumCulled=false;scene.add(lane);
+
+ scene.add(new T.HemisphereLight(0xc9d6ff,0xa9704a,1.75));
+ const sun=new T.DirectionalLight(0xffe2b4,2.5);sun.position.set(14,20,11);sun.castShadow=true;
+ sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;Object.assign(sun.shadow.camera,{left:-17,right:17,top:20,bottom:-20,near:1,far:60});scene.add(sun);
+
+ // 걷는 갑판. 난간에서 조금 안쪽까지만 간다.
+ const rects=[];
+ for(let z=-13.5;z<11;z+=.5){const w=Math.min(halfWidth(z),halfWidth(z+.5))-.42;rects.push({id:'deck',x0:-w,x1:w,z0:z,z1:z+.5,h:80,open:true})}
+ // 선실만 카메라를 막는다. 돛과 밧줄은 머리 위에 있다.
+ const solid=new T.Mesh(new T.BoxGeometry(4.2,4.8,6),new T.MeshBasicMaterial({visible:false}));solid.position.set(-4.05,2.4,-11.1);hull.add(solid);
+ rects.cameraOccluders=[solid];
+ const carrier=new T.Group(),actor=new RoomActor(carrier,avatar,0,rects);actor.freeCam=true;hull.add(carrier);
+ // 손 닿는 거리(아래 reach)는 밀려나는 거리보다 늘 길다.
+ actor.obstacles=[{x:.4,z:0,r:1.5},{x:-1.9,z:-5.8,x2:1.9,z2:-5.8,r:.95},{x:0,z:-9.4,r:2.8},{x:LEVER.x,z:LEVER.z,r:.72},
+  {x:-3,z:2.8,r:.52},{x:-4.05,z:-11.2,x2:-4.05,z2:-9.2,r:1.85},{x:4.3,z:4,r:.72},{x:-4.5,z:6,r:.68},{x:-4.7,z:-4,r:.68},
+  {x:5.25,z:-2.4,r:.68},{x:4.7,z:-10,r:.6},{x:-4.7,z:-.8,r:.6},{x:5.25,z:-1.3,x2:5.25,z2:1,r:.45}];
+ const look={yaw:0,camPitch:.3,camDist:9,consumeYaw(){const d=this.yaw;this.yaw=0;return d}};
+
+ let home=null,size=1,clock=0,film=null,page=null,near=null,raised=0,gap=0,dawned=0,left=false;
+ const talk={get active(){return !!page},
+  show(){openChat(page.who,page.lines[page.i],page.i===page.lines.length-1?'알겠어':'다음',()=>talk.next())},
+  read(who,lines,then){page={who,lines,i:0,then};talk.show()},
+  next(){if(!page)return;if(++page.i>=page.lines.length)talk.close();else talk.show()},
+  close(){if(!page)return;const {then}=page;page=null;openChat(null);then?.()}};
+ const dist=(a,x,z)=>Math.hypot(a.x-x,a.z-z);
+ function reach(){
+   const at=actor.position;
+   if(state.crank<CRANKS)return dist(at,D.winch.x,D.winch.z)<2.2?'winch':null;
+   if(raised<.98)return null;
+   if(!state.book)return dist(at,TABLE.x,TABLE.z)<2.8?'parcel':null;
+   if(dist(at,LEVER.x,LEVER.z)<1.85&&at.z>LEVER.z-.2)return 'lever';
+   if(at.z<HELM.z||at.z>HELM.z+2)return null;
+   const i=RING_X.reduce((best,x,k)=>Math.abs(at.x-x)<Math.abs(at.x-RING_X[best])?k:best,0);
+   return Math.abs(at.x-RING_X[i])<.85?i:null;
+ }
+ const order=['첫째','둘째','셋째'];
+ const prompt=()=>{
+   if(film||page)return null;
+   if(near==='winch')return state.crank?'E — 손잡이 더 돌리기':'E — 손잡이 돌리기';
+   if(near==='parcel')return 'E — 소포 열기';
+   if(near==='lever')return opened(state)?'E — 무무 행성으로 내려가기':'손잡이가 꿈쩍도 안 한다. 아직 갈 길을 모르나 보다.';
+   return Number.isInteger(near)?`E — ${order[near]} 고리 돌리기 · 지금 ${state.rings[near]}`:null;
+ };
+ const goal=()=>state.crank<CRANKS?'배 옆에 뜬 상자 건지기':!state.book?'소포 열어 보기':!state.read?'낡은 수첩 펴 보기':opened(state)?'뱃길이 열렸다. 출항 손잡이로':'별로 가는 길 맞추기';
+ function act(){
+   if(near==='winch'){state.crank++;ring('crank');if(state.crank===CRANKS)ring('land')}
+   else if(near==='parcel'){
+     state.book=true;ring('open');
+     talk.read('소포',['받는 사람 칸에는 ‘다음 여행자에게’. 보낸 사람 칸은 비어 있다.','안에는 낡은 수첩 한 권. 그게 다다.']);
+   }else if(near==='lever'){if(opened(state)){ring('sail');begin('dive')}}
+   else if(Number.isInteger(near)){const before=opened(state);turn(state,near);ring(!before&&opened(state)?'route':'click')}
+ }
+ function begin(id){
+   film={id,t:0};between.value.set(-9,0);
+   if(id==='dive'){actor.setAt(1.2,-3.4,-1);hull.rotation.y=Math.PI;bow.set(0,2.2,-17)}
+ }
+ const eye=V(0,0,0),aim=V(0,0,0);
+ function shoot(){
+   const {id,t}=film,tall=camera.aspect<1?1.45:1;
+   if(id==='wake'){
+     if(t<4.4){eye.set(-25+t*.9,8.5,23-t*.5);aim.set(0,4,-2)}
+     else if(t<7){eye.set(2.6,3.7,8.2-.15*t);aim.set(8.3,2.2,3.6)}
+     else{const u=smooth((t-7)/2.6);eye.set(1.8*(1-u),3.4,12.9-u*.2);aim.set(0,1.25,7-u*4)}
+   }else{
+     const u=smooth(t/dive);eye.set(9-3*u,7-1.4*u,25-3*u);aim.set(-1,3.4-3*u,-14);
+   }
+   eye.sub(aim).multiplyScalar(id==='wake'&&t>4.4?1:tall).add(aim);
+   camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(aim);
+ }
+ const line=()=>{
+   if(!film)return '';
+   const {id,t}=film;
+   if(id==='dive')return t<2.8?'금빛 길을 따라 뱃머리를 내린다.':'누가 이 별로 나를 부른 걸까.';
+   return t<4.4?'별바다를 건넌 지 한참. 저 초록 별이 자꾸 눈에 밟힌다.':t<7?'…저건 상자잖아. 배 옆에 떠 있다.':'오른쪽 난간에 감아올리는 손잡이가 있다. 건져 보자.';
+ };
+ function animate(dt){
+   clock+=dt;vista.update(dt);motes.material.uniforms.drift.value+=dt*(film?.id==='dive'?4+film.t*7:1.5);
+   raised+=Math.sign(state.crank/CRANKS-raised)*Math.min(Math.abs(state.crank/CRANKS-raised),dt*.42);
+   const s=smooth(raised),free=1-s,p=parcel.position;
+   p.set(D.parcel.x+(TABLE.x-D.parcel.x)*s,D.parcel.y+(TABLE.y-D.parcel.y)*s+Math.sin(Math.PI*s)*1.9+Math.sin(clock*.9)*.12*free,D.parcel.z+(TABLE.z-D.parcel.z)*s);
+   parcel.rotation.set(.09*Math.cos(clock*.7)*free,clock*.12*free,.08*Math.sin(clock*.8)*free);
+   if(drum)drum.rotation.x=-raised*Math.PI*6;
+   rope.visible=raised>0&&raised<.99;
+   if(rope.visible){const a=rope.geometry.attributes.position;a.setXYZ(0,5.5,3,4);a.setXYZ(1,p.x,p.y+.4,p.z);a.needsUpdate=true}
+   gap+=((state.book&&!state.read?1:0)-gap)*(1-Math.exp(-dt*5));hinge.rotation.x=-1.9*gap;
+   book.visible=gap>.3&&!state.read;book.position.set(p.x,p.y+.35+.75*gap+Math.sin(clock*2)*.04,p.z);book.rotation.set(.5,clock*.6,0);
+   rings.forEach((r,i)=>{
+     // 9에서 0으로도 앞으로만 돈다.
+     r.at+=(state.spun[i]-r.at)*(1-Math.exp(-dt*11));r.axle.rotation.x=r.at*Math.PI/5;
+     r.drum.material[0].emissiveIntensity=.38*dawned;
+   });
+   dawned+=((opened(state)?1:0)-dawned)*(1-Math.exp(-dt*2.2));
+   pointer.visible=Number.isInteger(near);if(pointer.visible)pointer.position.set(RING_X[near],2.12+Math.sin(clock*5)*.05,.1),pointer.rotation.x=Math.PI;
+   lamp.color.set(0x7d6a55).lerp(gold,dawned);lamp.emissive.setRGB(dawned,dawned*.62,dawned*.15);
+   arm.rotation.z=film?.id==='dive'?.7:-.45;
+   lane.visible=dawned>.02;
+   if(lane.visible)for(let i=0;i<46;i++){
+     const u=(i+clock*1.6%1)/46,k=smooth(dawned*2.2-u*1.2)*(1-.55*u);
+     dot.position.set(bow.x,bow.y,bow.z).lerp(vista.planet.position,u);dot.position.y+=5*Math.sin(Math.PI*u);dot.scale.setScalar(Math.max(.001,k));dot.rotation.set(clock,clock+i,0);dot.updateMatrix();lane.setMatrixAt(i,dot.matrix);
+   }
+   lane.instanceMatrix.needsUpdate=true;
+   if(film?.id==='dive'){
+     const u=smooth(film.t/dive);world(V(-16+12*u,-2-13*u,-65+22*u),1.35+1.5*u);
+     hull.position.y=-1.2*u;hull.rotation.x=.16*u;
+   }
+ }
+ const gold=new T.Color(0xffd06a),bow=V(-1,4.5,-13.5);
+ function step(dt,intent){
+   if(film){
+     if(intent.action){skip();return}
+     film.t+=dt;animate(dt);avatar.userData.carrying=false;actor.update(dt,{x:0,y:0},camera);
+     if(film.t>=(film.id==='wake'?wake:dive)){skip();return}
+     shoot();return;
+   }
+   near=page?null:reach();animate(dt);
+   if(!page){if(intent.action)act();if(film){shoot();return}actor.update(dt,intent,camera)}
+   actor.updateCamera(camera,look,dt);
+   between.value.set(camera.position.distanceTo(actor.position)-1.1,camera.position.y-actor.position.y);
+ }
+ function skip(){
+   if(!film)return;
+   const {id}=film;film=null;
+   if(id==='dive'){leave();return}
+   actor.setAt(D.entry.x,D.entry.z,-1);look.yaw=0;look.camPitch=.3;actor.updateCamera(camera,look,0);onWake();
+ }
+ function leave(){
+   if(left)return;
+   left=true;film=null;if(page){page=null;openChat(null)}
+   hull.remove(carrier);home.add(avatar);avatar.scale.setScalar(size);
+   onLeave();
+   // 다시 올 일이 없는 장면이다. 그래픽 메모리를 돌려준다.
+   scene.traverse(o=>{o.geometry?.dispose?.();for(const m of [o.material].flat())if(m){m.map?.dispose();m.dispose()}});
+   for(const map of Object.values(paint))map.dispose();sun.shadow.map?.dispose();
+ }
+ function enter(){
+   home=avatar.parent;size=avatar.scale.x;avatar.position.set(0,0,0);avatar.rotation.set(0,0,0);avatar.scale.setScalar(1);carrier.add(avatar);
+   actor.setAt(D.entry.x,D.entry.z,-1);begin('wake');animate(0);shoot();renderer.render(scene,camera);
+ }
+ animate(0);
+ // 주인공은 아직 해안에 서 있다. 범선의 빛으로 한 벌 더 준비해 두지 않으면 첫 화면이 2초쯤 굳는다.
+ await Promise.all([renderer.compileAsync(scene,camera),renderer.compileAsync(avatar,camera,scene)]);
+ // 큰 그림은 한 장씩 올린다. 한꺼번에 올리면 그만큼 멎는다.
+ for(const map of [...Object.values(paint),print,...[...done.values()].map(m=>m.map).filter(Boolean)]){renderer.initTexture(map);await new Promise(r=>setTimeout(r))}
+ return {enter,leave,step,skip,look,actor,talk,state,scene,mood:'sail',ship:true,
+   get inside(){return 'ship'},get prompt(){return prompt()},get goal(){return goal()},get name(){return '우주 범선'},
+   get power(){return false},get film(){return film},get mist(){return film?.id==='dive'?smooth((film.t-dive+1.3)/1.2):0},get line(){return line()},get lifted(){return raised},
+   // 앞에는 물음 여섯, 뒷장에는 이 별로 오는 길. 답은 어디에도 없다.
+   log(){state.read=true;return {title:'물음 여섯',ask:'답은 한 줄도 없다.',pages:[...Object.values(NOTES).map(n=>['q',n.q]),['h2','뒷장 · '+clue.title],...clue.lines.map(l=>['b',l]),['p',clue.mine]]}},
+   dusk:()=>0,hint:()=>'',sound(){},save(){}};
+}

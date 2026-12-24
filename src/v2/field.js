@@ -6,7 +6,8 @@ import {josa} from '../util/josa.js';
 // 별들판 — 나루의 나침반을 따라 닿는 풀밭 섬. 땅의 모양과 채집·요리의 규칙만 있다.
 // 그리는 일은 fieldscape.js가 한다. 좌표의 가운데는 섬 한복판, 북쪽은 -Z다.
 const {sin,cos,abs,hypot}=Math;
-export const PORT={x:0,z:57},TREE={x:3,z:12},FIRE={x:9.5,z:17.5},BELL={x:-4.2,z:16.4};
+// BERTH: 바닷가에 묶인 배의 널판 앞.
+export const BERTH={x:-.9,z:63.6},PORT={x:0,z:57},TREE={x:3,z:12},FIRE={x:9.5,z:17.5},BELL={x:-4.2,z:16.4};
 const PEAK={x:-33,z:-31},HOLLOW={x:37,z:-3},CRATER={x:13,z:-59};
 // 길은 나루에서 별나무로, 거기서 봉우리·골·북쪽 끝으로 갈라진다.
 const roads=[[0,60,1,38],[1,38,4,19],[4,19,-10,-2],[-10,-2,-33,-31],[4,19,20,8],[20,8,36,-2],[-10,-2,4,-30],[4,-30,13,-55]];

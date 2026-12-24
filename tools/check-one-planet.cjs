@@ -61,12 +61,14 @@ async function run(){
       if(id==='field'){await p.reload();await p.waitForFunction(()=>window.preview?.wild&&!preview.flight&&document.querySelector('#load').hidden);assert(!await p.evaluate(()=>preview.film))}
       await p.evaluate(async()=>{const {PORT}=await import('./src/v2/field.js');Object.assign(preview.p,{x:PORT.x,z:PORT.z-1.2})});
       await p.waitForFunction(()=>document.querySelector('#use').textContent.includes('별돛나루'));
-      await p.keyboard.press('e');await p.waitForFunction(()=>!preview.wild&&!preview.flight);
+      await p.keyboard.press('e');await p.waitForFunction(()=>!preview.wild&&!preview.flight&&!preview.film);
       console.log('PASS',id,'round trip');
     }
     await p.goto('http://127.0.0.1:'+server.address().port+'/?audit');
+    // A new traveller starts aboard the space ship (check-voyage.cjs plays it through). Here we go straight down.
+    await p.waitForFunction(()=>window.preview&&document.querySelector('#load').hidden);
+    assert.equal(await p.evaluate(()=>preview.temple?.ship),true);await p.evaluate(()=>{preview.temple.leave()});
     await ready();console.log(out);
-    // A new traveller first sees the arrival scene. Leave it with the visible button.
     assert.equal(await p.evaluate(()=>preview.film?.id),'dawn');
     await p.click('#skip');
     await p.waitForFunction(()=>!preview.film);
