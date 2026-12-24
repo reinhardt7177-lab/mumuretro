@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {loadNavigator,buildNavigator} from '../sphere/Navigator.js';
 import {actionContract} from '../sphere/ActionPoses.js';
 import {V} from './paint.js';
@@ -40,11 +41,49 @@ function gloves(actor,nav,motion){
  });
 }
 
+// 허리의 수첩과 망원경은 손톱만 한 조각 열일곱을 재료 여덟으로 따로 그리고 있었다.
+// 같이 움직이는 것끼리 하나로 붙인다. 색은 꼭짓점에, 거칠기와 쇠붙이 정도는 작은 표에 적는다.
+function bundle(nav){
+ const swatches=[],kit=new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1});
+ const cover=nav.book.getObjectByName('Cover'),hinge=cover?.parent,inverse=new T.Matrix4();
+ kit.name='허리 소품';
+ function join(group,skip){
+   const parts=[];
+   group.updateMatrixWorld(true);inverse.copy(group.matrixWorld).invert();
+   const collect=o=>{
+     if(o===skip)return;
+     if(o.isMesh&&o.visible&&!o.material.map&&o.material.isMeshStandardMaterial)parts.push(o);
+     o.children.forEach(collect);
+   };
+   collect(group);
+   if(parts.length<2)return;
+   const pieces=parts.map(o=>{
+     const {color,roughness,metalness}=o.material,from=o.geometry.index?o.geometry.toNonIndexed():o.geometry,geo=new T.BufferGeometry(),n=from.attributes.position.count;
+     let i=swatches.findIndex(([r,m])=>r===roughness&&m===metalness);if(i<0)i=swatches.push([roughness,metalness])-1;
+     geo.setAttribute('position',from.attributes.position.clone());geo.setAttribute('normal',from.attributes.normal.clone());
+     geo.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:n},()=>color.toArray()).flat(),3));
+     geo.setAttribute('uv',new T.Float32BufferAttribute(Array.from({length:n},()=>[(i+.5)/16,.5]).flat(),2));
+     return geo.applyMatrix4(o.matrixWorld).applyMatrix4(inverse);
+   });
+   const mesh=new T.Mesh(mergeGeometries(pieces),kit);
+   mesh.name=group.name+' 묶음';mesh.receiveShadow=parts[0].receiveShadow;mesh.castShadow=parts[0].castShadow;
+   for(const o of parts){o.removeFromParent();for(const child of [...o.children])if(child!==skip&&!parts.includes(child))group.attach(child)}
+   group.add(mesh);
+ }
+ // 표지는 읽을 때 따로 펼쳐지고, 책과 망원경은 손으로 옮겨 간다.
+ const bookSlot=nav.book.parent,scopeSlot=nav.scope.parent;
+ if(hinge)join(hinge);
+ join(nav.book,hinge);join(nav.scope);join(bookSlot,nav.book);join(scopeSlot,nav.scope);
+ const table=new Uint8Array(64);swatches.forEach(([r,m],i)=>table.set([0,r*255,m*255,255],i*4));
+ kit.roughnessMap=kit.metalnessMap=new T.DataTexture(table,16,1);kit.roughnessMap.needsUpdate=true;
+}
+
 // The original navigator has skinned hands. Keep the prop origins in player
 // space, with the palm sockets sampled after locomotion and the action pose.
 export async function navigatorPreview(glider,art){
  if(!await navigatorLoaded||!actionContract())return null;
  const actor=buildNavigator(glider),nav=actor.userData.navigator;
+ bundle(nav);
  const vector=V();
  const right=new T.Group(),left=new T.Group(),band=new T.Group(),badge=new T.Group();
  actor.add(right,left,band,badge);

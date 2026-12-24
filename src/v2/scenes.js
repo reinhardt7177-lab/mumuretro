@@ -8,7 +8,8 @@ import {perch,path} from './last.js';
 import {seat,area} from './layers.js';
 
 const SOUND_KEY='mumuplanet.audio.muted.v1'; // core/Audio.js와 같은 칸
-export const duration={dawn:14.2,touch:7,rise:3.8,cross:4.8,home:4.8,meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12,burst:7.4,lee:6.6,moth:6,wake:12.4,stir:6.8,hours:8.4,heave:8.6,seat:18.4,bind:8.4,send:27};
+const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+export const duration={dawn:14.2,touch:9,rise:3.8,cross:4.8,home:4.8,meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12,burst:7.4,lee:6.6,moth:6,wake:12.4,stir:6.8,hours:8.4,heave:8.6,seat:18.4,bind:8.4,send:27};
 // 소포가 별바다로 사라지고 다음 여행자의 아침이 시작되는 때, 그리고 끝 카드가 뜨는 때.
 export const MORNING=14,CARD=26;
 export function caption({id,t,heard,site,line,at},up){
@@ -60,7 +61,9 @@ export function frameShot(camera,{id,t,site,from,at},p){
  const landing=()=>{
    const [off,lift]=flown({id,t});
    if(t<2.7)hullShot(off-12,3,lift+5.5,45-1.5*t,15-1.2*t,9.5,1.15);
-   else{const y=4.6+lift*.75,a=off*.92-1;hullShot(a,2,y,-6-a,26,3.1-y,1.12)}
+   else{
+     // 닿는 순간 화면이 물결처럼 한 번 출렁인다.
+     const s=t-TOUCH,jolt=s>0&&!calm?.matches?Math.exp(-3.2*s)*Math.sin(19*s)*.42:0,y=4.6+lift*.75+jolt,a=off*.92-1;hullShot(a,2,y,-6-a,26,3.1-y+jolt*.6,1.12)}
  };
  switch(id){
    case 'touch':landing();break;
@@ -284,7 +287,15 @@ export function chimes(){
    },
    update(id,before,t){
      // 물에 내려앉는 소리
-     if((id==='dawn'||id==='touch')&&before<TOUCH&&t>=TOUCH){tone(74,.9,.2,'sine',36);rasp(2400,300,.3,1.7,.6)}
+     if(id==='dawn'||id==='touch'){
+       const at=(s,f)=>{if(before<TOUCH+s&&t>=TOUCH+s)f()};
+       at(-1.7,()=>rasp(260,1500,1.7,.10,.7));
+       // 쿵 하고 앉고, 물이 솟고, 쏟아져 내리고, 잔물결이 배를 친다.
+       at(0,()=>{tone(74,1.1,.24,'sine',31);tone(148,.35,.10,'triangle',52);rasp(3200,420,1.9,.30,.5)});
+       at(.55,()=>rasp(5200,1500,1.5,.13,.4));
+       for(const [s,hz] of [[1.05,880],[1.3,1175],[1.62,988],[1.95,1319]])at(s,()=>tone(hz,.5,.018,'sine',hz*1.4));
+       at(1.9,()=>rasp(700,240,1.3,.11,.8));at(3.1,()=>rasp(520,200,1.4,.07,.8));
+     }
      if(id==='sail'&&before<8&&t>=8){
        tone(523.25,3.55,.119);tone(1052,2.79,.059);tone(1391,2.16,.046);tone(2181,1.64,.023);
      }

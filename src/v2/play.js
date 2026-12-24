@@ -18,7 +18,7 @@ import {wardrobe,OUTFITS} from './wardrobe.js';
 import {score,moodOf} from './score.js';
 import {seeds,spots as hidden} from './seeds.js';
 import {tidy,dimReflection} from './tidy.js';
-import {pacer,thin} from './pace.js';
+import {pacer,thin,buried} from './pace.js';
 import {seedsView} from './seedsView.js';
 import {costume,rack} from './costume.js';
 import {finisher} from './finisher.js';
@@ -424,7 +424,7 @@ async function crossOver(out,at){
    if(out&&!fieldView){
      const [{buildField,fieldModels}]=await Promise.all([import('./fieldscape.js'),new Promise(done=>setTimeout(done,420))]);
      const models=await fieldModels();
-     fieldView=buildField(scene,field,landscapeArt,models);tidy(scene);specks.add(fieldView.root);
+     fieldView=buildField(scene,field,landscapeArt,models);tidy(scene);specks.add(fieldView.root,meadowY);
      fieldView.update(clock,0,p);
      // 셰이더를 미리 준비해 안개가 걷히는 순간 멈칫하지 않게 한다.
      town.visible=false;await renderer.compileAsync(scene,camera);
@@ -1075,6 +1075,7 @@ for(const [id,fn] of Object.entries({quest:centre,journal:toggle,close:toggle,re
  sound:()=>{music.on=!music.on;try{localStorage.setItem(MUSIC_KEY,music.on?'on':'off')}catch{}soundLabels()}}))$(id).onclick=e=>{e.currentTarget.blur();fn()};
 // 느린 기기에서는 칠하는 픽셀을 스스로 줄인다. 오르내리면 출렁이므로 올리지는 않는다.
 const grades=[2200000,1400000,900000,560000],pace=pacer(),specks=thin();
+let hills=null;
 let grade=0,tall=innerHeight,beat=false;
 function keepPace(seconds){
  if(pace.feed(seconds)!=='blur'||grade===grades.length-1)return;
@@ -1170,7 +1171,15 @@ function speak(){
  text('speaker',i>0?line.slice(0,i):'');
  text('line',line.slice(i+1));
 }
+// 한 프레임에 같은 칸을 두 번 고쳐 쓰면(기본 목표 → 표지 이름) 브라우저가 매번 글자를 새로 배치한다.
+// 나루에서는 한 프레임의 11%가 그 일이었다. 모아 두었다가 마지막 글만 적는다.
+const lines=new Map();
 function hud(){
+ compose((id,v)=>lines.set(id,v));
+ for(const [id,v] of lines)text(id,v);
+ lines.clear();
+}
+function compose(text){
  const [x,z]=target(),gap=Math.hypot(x-p.x,z-p.z);
  const place=wild?whereabouts():ice?'쌍봉 빙하':up?'갈림 수문':p.swim||!p.gliding&&p.z<44&&ground(p.x,p.z)<-1.2?'비취 호수':p.gliding?'활공 중':p.z<=6&&p.x<20?'물돌마을':p.z>84?'별돛나루':
    p.x>16?'돌다리 들길':p.z<=56&&p.z>=44?'바람고개':'금빛 언덕';
@@ -1434,7 +1443,7 @@ function tick(ms){
  }
  combat.stopped=held;
  sprouts.draw(p,region(),clock,film||flight?0:dt,yaw);
- ponyView.update(pony,film||flight?0:dt,clock,floorAt,pony.here&&pony.land===region()&&!route&&!snowy);
+ ponyView.update(pony,film||flight?0:dt,clock,floorAt,pony.here&&pony.land===region()&&!route&&!snowy&&(wild||!hills||!buried(camera.position,pony,1.6,pony.y+3,hills)));
  outfit.tint();outfit.sway(clock,held>0?dt*.06:dt);finish.step(held>0?dt*.06:dt,snowy?()=>1.5:floorAt);
  if(!snowy&&!wild)drawRack(closet,clock);
  // 새 옷이 걸리면 한 번만 알린다.
@@ -1450,6 +1459,8 @@ function tick(ms){
  paths?.update(clock,snowy);
  if(craft&&(craft.root.visible=beside()))craft.update(clock,berth,afloat());
  specks.look(camera,pace.light?.012:.003);
+ // 숨긴 땅의 물건까지 프레임마다 자리를 다시 셈하지 않는다.
+ for(const land of [town,snow])land.matrixWorldAutoUpdate=land.visible;
  renderer.render(scene,camera);
  requestAnimationFrame(tick);
 }
@@ -1493,7 +1504,7 @@ tidy(scene);dimReflection(port);dimReflection(snow);soundLabels();
 // 셰이더를 하나씩 기다리면 첫 화면이 몇 초 굳는다. 한꺼번에 맡겨 두고 다 되면 그린다.
 const [deckhouse]=await Promise.all([boarding,Promise.resolve(mooring).then(()=>renderer.compileAsync(scene,camera))]);
 if(early||fresh&&!deckhouse)arrive();
-tick(0);rehearse();specks.add(town);specks.add(snow);fx.open();
+tick(0);rehearse();hills=specks.add(town,ground);specks.add(snow);fx.open();
 if(deckhouse){deckhouse.enter(adrift?cabinFor():null,data.deck);temple=deckhouse;document.body.classList.add('inside','starship');text('start',adrift?'별로 내려가기':'건너뛰고 별로 내려가기');templeHud()}
 $('load').hidden=true;
 if(!mooring&&!practice)moorLater().catch(error=>console.error('우주 범선',error));

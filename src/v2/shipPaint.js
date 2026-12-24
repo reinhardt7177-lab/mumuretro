@@ -142,5 +142,6 @@ export function exhaust(parent){
   fragmentShader:`varying float a,warm;void main(){vec2 q=abs(gl_PointCoord-.5)*2.;float d=max(0.,1.-length(q)),s=max(0.,1.-(q.x*q.y*26.+max(q.x,q.y)));gl_FragColor=vec4(mix(vec3(.55,.9,1.),vec3(1.,.82,.45),warm)*(d*d*.6+s)*a*1.3,1.);}`}));
  dust.frustumCulled=false;dust.onBeforeRender=(q,_,cam)=>{dust.material.uniforms.uScale.value=q.getDrawingBufferSize(size2).y*cam.projectionMatrix.elements[5]*.5};
  parent.add(flame,dust);
+ flame.name=dust.name='불꽃';
  return v=>{power.value=v;flame.visible=dust.visible=v>.02};
 }

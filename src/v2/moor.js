@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {palette} from './paint.js';
-import {shipModel,rig,clock as shipClock} from './shipPaint.js';
+import {shipModel,rig,exhaust,clock as shipClock} from './shipPaint.js';
+import {splashdown} from './splashdown.js';
 
 // 별에 내려앉은 우리 우주 범선. 별바다의 갑판(starship.js)과 같은 모델과 재질을 쓴다.
 // 범선이 내려앉는 세 자리. back: 뱃고물 쪽, side: 장면을 찍는 트인 바다 쪽, foot: 널판 앞, step: 내려서 서는 곳.
@@ -30,11 +31,7 @@ export async function moor(){
  const ship=rig(await shipModel(),'sea',new T.Vector3(-14,24,18)),{root}=ship;root.name='우주 범선';
  // 소포와 감는 통은 별바다에서만 쓴다.
  for(const k of ['MailCase','MailLid','RecoveryDrum'])root.remove(ship.nodes[k]);
- // 물에 닿을 때 튀는 물보라와 번지는 고리
- const spray=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xd2f3ff}),110),at=new T.Matrix4();
- const foam=new T.Mesh(new T.RingGeometry(.9,1,56),new T.MeshBasicMaterial({color:0xe8fffa,transparent:true,depthWrite:false}));
- spray.frustumCulled=foam.frustumCulled=false;foam.rotation.x=-Math.PI/2;foam.position.y=.12-DECK;
- const splash=new T.Group();splash.add(spray,foam);splash.visible=false;root.add(splash);
+ const wash=splashdown(TOUCH),burn=exhaust(root);
  root.rotation.order='YXZ';
  // 뭍에서 뱃전으로 건너는 널판. 배가 멎어 있을 때만 걸친다.
  const planks={};
@@ -45,7 +42,7 @@ export async function moor(){
    for(const k of [-.4,.4])p.beam(0x975332,from.clone().add(new T.Vector3(0,-.08,k)),to.clone().add(new T.Vector3(0,-.08,k)),.11);
    p.finish();root.add(g);planks[id]=g;
  }
- root.traverse(o=>o.layers.enable(3));ship.glow.layers.disable(3);
+ root.traverse(o=>{if(o.name!=='불꽃')o.layers.enable(3)});ship.glow.layers.disable(3);root.add(wash.root);
  // id: 어느 자리에 있는가. film: 내려앉거나 떠오르는 장면.
  function update(clock,id,film=null){
    const b=BERTHS[id],t=film?.t,down=film&&film.id!=='rise',[off,lift]=film?flown(film):[0,0],since=down?t-TOUCH:-1,dip=since>0?Math.exp(-1.7*since)*Math.sin(3.4*since):0;
@@ -56,14 +53,9 @@ export async function moor(){
    root.rotation.z=.012*Math.sin(clock*.9);
    // 하늘에서는 옆돛을 활짝 펴고, 물에 앉으면 나비처럼 접어 세운다.
    shipClock.value=clock;ship.sway(film?smooth(lift/7):0,film?.id==='rise'?smooth(t/2):0);
-   splash.visible=since>0&&since<2.6;
-   if(!splash.visible)return;
-   for(let i=0;i<110;i++){
-     const a=i*2.399,k=.55+.45*Math.sin(i*7.1),v=5+6.5*k,y=v*since-9.8*since*since/2,r=5.4+(2.2+3.4*k)*since,s=y>-1?.5*k*Math.max(0,1-since/2.6):0;
-     at.makeScale(s,s*1.6,s).setPosition(Math.cos(a)*r,y-DECK,Math.sin(a)*r*2);spray.setMatrixAt(i,at);
-   }
-   spray.instanceMatrix.needsUpdate=true;
-   foam.scale.set(6+7*since,12+10*since,1);foam.material.opacity=.75*Math.max(0,1-since/2.6);
+   // 내려올 때는 불꽃을 줄이며 앉고, 떠날 때는 키운다.
+   burn(film?film.id==='rise'?.9*smooth(t/1.2):smooth(lift/5):0);
+   wash.update(clock,b,down?t-TOUCH:-99,off,lift,root);
  }
  update(0,'dock');
  return {root,update};

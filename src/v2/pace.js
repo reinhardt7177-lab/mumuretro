@@ -20,26 +20,64 @@ export function pacer(){
  };
 }
 // 멀어서 점만 해진 것은 그리지 않는다. 나루에서는 그리기 332번 가운데 130번이 그런 것이었다.
+// 언덕에 가린 것도 그리지 않는다. 나루에서는 고개 너머 마을이 282번 가운데 67번이었다.
 // 0번 층에서만 빼므로 숨기고 보이는 놀이의 규칙(visible)과 엉키지 않는다.
+const CELL=2,HALF=160,NEAR=40;
+// 땅 높이를 2m 눈금으로 적어 둔다. 네 귀퉁이 가운데 낮은 쪽을 적어 덜 가리는 쪽으로 틀린다.
+function relief(height){
+ const n=HALF*2/CELL,grid=new Float32Array(n*n).fill(NaN);
+ return (x,z)=>{
+   const i=Math.floor((x+HALF)/CELL),j=Math.floor((z+HALF)/CELL);
+   if(i<0||j<0||i>=n||j>=n)return -99;
+   const k=j*n+i;if(grid[k]===grid[k])return grid[k];
+   const a=i*CELL-HALF,b=j*CELL-HALF;
+   return grid[k]=Math.min(height(a,b),height(a+CELL,b),height(a,b+CELL),height(a+CELL,b+CELL));
+ };
+}
+// 물건의 꼭대기(peak)로 가는 시선이 폭을 따라 모두 땅에 막혀야 가려진 것이다. 시선 사이는 4m를 넘지 않는다.
+export function buried(eye,c,radius,peak,land){
+ const dx=c.x-eye.x,dz=c.z-eye.z,d=Math.hypot(dx,dz),reach=d-radius;
+ // 가까운 것은 보이는 자리에 그림자를 드리울 수 있으니 그대로 둔다.
+ if(reach<NEAR)return false;
+ // 올려다볼 때는 앞쪽 끝이, 내려다볼 때는 뒤쪽 끝이 먼저 드러난다.
+ const top=peak-eye.y,far=top>0?reach:d+radius,sx=-dz/d*radius/reach,sz=dx/d*radius/reach,rays=Math.max(2,Math.ceil(radius/2));
+ for(let i=0;i<=rays;i++){
+   const side=2*i/rays-1;let shut=false;
+   for(let t=4;t<reach;t+=CELL){
+     if(land(eye.x+(dx/d+sx*side)*t,eye.z+(dz/d+sz*side)*t)>eye.y+top*t/far+.4){shut=true;break}
+   }
+   if(!shut)return false;
+ }
+ return true;
+}
+// 돌려 놓은 상자의 가장 높은 곳
+const peak=(m,[lo,hi])=>m[13]+Math.max(m[1]*lo[0],m[1]*hi[0])+Math.max(m[5]*lo[1],m[5]*hi[1])+Math.max(m[9]*lo[2],m[9]*hi[2]);
 export function thin(){
- const rows=[];let beat=8,seen=null,at=null;
+ const rows=[];let turn=0,seen=null,at=null;
  return {
-   add(root){
+   add(root,height){
+     const land=height&&relief(height);
      root.traverse(o=>{
        if(!o.isMesh||o.isSkinnedMesh||!o.frustumCulled||!o.layers.isEnabled(0))return;
        const g=o.isInstancedMesh?o:o.geometry;
        if(!g.boundingSphere)g.computeBoundingSphere();
-       rows.push([o,g.boundingSphere.center.clone(),g.boundingSphere.radius]);
+       if(!g.boundingBox)g.computeBoundingBox();
+       const box=g.boundingBox,tall=[box.min.toArray(),box.max.toArray()];
+       rows.push([o,g.boundingSphere.center.clone(),g.boundingSphere.radius,land,o.layers.isEnabled(3),tall]);
      });
+     return land;
    },
    look(camera,least){
-     // 카메라가 움직였을 때와, 움직이는 물건을 위해 여덟 프레임마다.
-     if(++beat<8&&seen.distanceToSquared(camera.position)<1)return;
-     beat=0;(seen??=camera.position.clone()).copy(camera.position);at??=camera.position.clone();
-     for(const [o,center,radius] of rows){
-       const size=radius*o.matrixWorld.getMaxScaleOnAxis(),far=at.copy(center).applyMatrix4(o.matrixWorld).distanceTo(camera.position);
+     // 프레임마다 여덟에 하나씩 본다. 장면이 바뀌어 카메라가 건너뛰면 한꺼번에 본다.
+     const eye=camera.position,all=!seen||seen.distanceToSquared(eye)>9;
+     (seen??=eye.clone()).copy(eye);at??=eye.clone();turn=(turn+1)%8;
+     for(let i=all?0:turn;i<rows.length;i+=all?1:8){
+       const [o,center,radius,land,mirrored,tall]=rows[i],size=radius*o.matrixWorld.getMaxScaleOnAxis(),far=at.copy(center).applyMatrix4(o.matrixWorld).distanceTo(eye);
        // 크기가 0인 것은 이제 막 자라날 것이다. 미리 켜 둔다.
-       if(size&&size<far*least)o.layers.disable(0);else o.layers.enable(0);
+       const shut=size&&land&&buried(eye,at,size,peak(o.matrixWorld.elements,tall),land);
+       if(shut||size&&size<far*least)o.layers.disable(0);else o.layers.enable(0);
+       // 물에 비친 시선은 더 낮게 지나므로 눈에서 가려진 것은 물에도 비치지 않는다.
+       if(mirrored)if(shut)o.layers.disable(3);else o.layers.enable(3);
      }
    }
  };
