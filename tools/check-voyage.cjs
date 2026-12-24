@@ -65,14 +65,25 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
      for(const k of held)if(!want.has(k))await p.keyboard.up(k);for(const k of want)if(!held.has(k))await p.keyboard.down(k);held=want;await p.waitForTimeout(30)}
    for(const k of held)await p.keyboard.up(k);assert(got>=6,'몰아도 별고리를 '+got+'개밖에 못 지난다');await p.waitForFunction(()=>!preview.temple&&preview.film);
    assert.equal((await now(p)).film,'dawn');assert.equal(await p.evaluate(()=>preview.book.coast.landed),true);
+   // 물에 닿을 때 물보라가 정말 화면에 그려지는가. 보이기 표시가 아니라 뺀 그림과 견준다.
+   await p.waitForFunction(()=>!preview.film||preview.film.t>5.75);
+   const spray=await p.evaluate(()=>{const r=preview.renderer,g=r.getContext(),{scene}=preview,cam=preview.camera,w=g.drawingBufferWidth,h=g.drawingBufferHeight,o=scene.getObjectByName('착륙 물보라');if(!o)return -1;const was=o.visible;
+     const take=on=>{o.visible=on&&was;r.render(scene,cam);const a=new Uint8Array(w*h*4);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,a);return a},a=take(false),b=take(true);o.visible=was;
+     let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>40)n++;return n/(w*h)});
+   assert(spray>.02,'물에 닿는데 물보라가 화면의 '+(spray*100).toFixed(2)+'%뿐이다');
    await p.locator('#skip').click();await p.waitForTimeout(500);
+   assert.equal(await p.evaluate(()=>preview.scene.getObjectByName('착륙 물보라').visible),false,'착륙이 끝났는데 물보라가 남아 있다');
    const z=await p.evaluate(()=>preview.p.z);assert.equal(z,97.5,'배에서 내려 나루에 선다');await p.keyboard.down('w');await p.waitForTimeout(500);await p.keyboard.up('w');assert(await p.evaluate(()=>preview.p.z)<z-.5,'나루에서 마을 쪽으로 걸을 수 있다');
+   // 가만히 있으면 화면글을 다시 쓰지 않는다. 같은 글도 다시 쓰면 매 프레임 글자를 새로 배치한다.
+   await p.waitForTimeout(900);
+   const rewrites=await p.evaluate(()=>new Promise(done=>{const n={},o=new MutationObserver(all=>all.forEach(m=>{const id=m.target.id||m.target.parentElement?.id;n[id]=(n[id]||0)+1}));o.observe(document.body,{subtree:true,childList:true,characterData:true});let k=0;const f=()=>++k<50?requestAnimationFrame(f):(o.disconnect(),done(n));requestAnimationFrame(f)}));
+   for(const [id,n] of Object.entries(rewrites))assert(n<12,'서 있는데 화면글 #'+id+'을 50프레임에 '+n+'번 다시 쓴다');
    // 범선은 내려앉은 채로 나루 옆에 떠 있다.
    const berth=()=>p.evaluate(()=>{const s=preview.scene.getObjectByName('우주 범선');return s&&[s.position.x,Math.round(s.position.z),s.position.y<3]});
    assert.deepEqual(await berth(),[12.6,110,true]);
    assert.equal(await p.evaluate(()=>document.body.matches('.inside,.starship,.filming')),false);
    await p.reload();await ready(p);assert.deepEqual(await now(p),{ship:false,film:'dawn'},'한 번 내려왔으면 범선부터 다시 하지 않는다');
-   assert.deepEqual(p.errors,[]);console.log('PASS 몰기: 점화, 별고리 '+got+'개, 나루까지 실제 키로');
+   assert.deepEqual(p.errors,[]);console.log('PASS 몰기: 점화, 별고리 '+got+'개, 물보라 화면의 '+(spray*100).toFixed(0)+'%, 나루까지 실제 키로');
  }
  if(!part||part==='saves'){
    // 예전 기록에는 landed가 없다. 하던 여행은 그대로 잇는다.

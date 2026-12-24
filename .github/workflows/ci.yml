@@ -25,6 +25,7 @@ jobs:
           node tools/check-frost.mjs
           node tools/check-chapters.mjs
           node tools/check-gale.mjs
+          node tools/check-hidden.mjs
           node tools/check-mane.mjs
           node tools/check-blade.mjs
           node tools/check-gear.mjs
