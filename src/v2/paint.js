@@ -11,6 +11,18 @@ export function texture(name){
  map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
  return map;
 }
+// 깎인 바위. 정다면체는 돌로 안 읽힌다. 공을 평평한 면 열셋으로 잘라 모서리를 내고, 위를 보는 면에는 이끼, 아래에는 그늘을 칠한다.
+function boulder(){
+ const g=new T.IcosahedronGeometry(1,2),p=g.attributes.position,v=V(),rng=noise(5171),planes=[],tint=[],n=V(),a=V(),b=V();
+ for(let i=0;i<13;i++){const y=1-2*(i+.5)/13,s=Math.sqrt(1-y*y),t=i*2.4;planes.push([V(s*Math.cos(t)+.3*(rng()-.5),y,s*Math.sin(t)+.3*(rng()-.5)).normalize(),.4+.11*rng()])}
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();let r=.56;for(const [q,d] of planes){const c=q.dot(v);if(c>.1)r=Math.min(r,d/c)}v.multiplyScalar(r);p.setXYZ(i,v.x,v.y,v.z)}
+ g.computeVertexNormals();
+ for(let i=0;i<p.count;i+=3){
+   n.fromBufferAttribute(p,i);a.fromBufferAttribute(p,i+1);b.fromBufferAttribute(p,i+2);const mid=(n.y+a.y+b.y)/3,up=a.clone().sub(n).cross(b.clone().sub(n)).normalize().y,moss=up>.72;
+   const k=(.8+.34*Math.min(1,Math.max(0,mid+.45)))*(.95+.1*rng());for(let j=0;j<3;j++)tint.push(...(moss?[.66*k,.92*k,.42*k]:[k,k*.985,k*.96]));
+ }
+ return g.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+}
 // The primitive buffers never change. Each batch owns its instance data and
 // material, while all scenery on both banks shares the same ten shapes.
 const shapes={
@@ -18,13 +30,13 @@ const shapes={
   pole:new T.CylinderGeometry(.5,.5,1,10),
   taper:new T.CylinderGeometry(.36,.5,1,8),blade:new T.ConeGeometry(.5,1,3,1,true),cone:new T.ConeGeometry(.5,1,7),
   bud:new T.IcosahedronGeometry(.5),rock:new T.DodecahedronGeometry(.5),crown:new T.IcosahedronGeometry(.5,1),
-  peak:new T.CylinderGeometry(.18,.55,1,7)
+  peak:new T.CylinderGeometry(.18,.55,1,7),boulder:boulder()
 };
 // 만든 뒤에 아무도 색을 안 바꾸는 재료. 같은 것끼리 한 벌로 나눠 쓴다(tidy.js). 복제본은 여기 없다.
 export const plain=new WeakSet();
 export function palette(parent){
  const sets=new Map(),dummy=new T.Object3D(),up=V(0,1,0);
- const mat=new T.MeshLambertMaterial();plain.add(mat);
+ const mat=new T.MeshLambertMaterial(),mossy=new T.MeshLambertMaterial({vertexColors:true});plain.add(mat).add(mossy);
  function put(key,c,x,y,z,w,h,d,rx=0,ry=0,rz=0){
    if(!sets.has(key))sets.set(key,[]);
    const group=sets.get(key);
@@ -44,7 +56,7 @@ export function palette(parent){
    // 면 삼백 개짜리 울타리 하나를 모양마다 나눠 열두 번 그리고 있었다. 작은 묶음은 한 번에 그린다.
    if(!apart&&sets.size>1&&faces<4000)return bake(shadow,true);
    for(const [key,items] of sets){
-     const m=new T.InstancedMesh(shapes[key],mat,items.length);
+     const m=new T.InstancedMesh(shapes[key],key==='boulder'?mossy:mat,items.length);
      items.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)});
      m.receiveShadow=true;m.castShadow=shadow;parent.add(m);
    }
@@ -72,7 +84,8 @@ export function palette(parent){
        }
        part.applyMatrix4(matrix);
        const colors=new Float32Array(part.attributes.position.count*3);
-       for(let i=0;i<colors.length;i+=3)color.toArray(colors,i);
+       const own=base.attributes.color?.array;
+       for(let i=0;i<colors.length;i+=3){color.toArray(colors,i);if(own)for(let k=0;k<3;k++)colors[i+k]*=own[i+k]}
        part.setAttribute('color',new T.BufferAttribute(colors,3));
        pieces.push(part);
      }

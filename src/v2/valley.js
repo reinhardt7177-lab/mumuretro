@@ -136,7 +136,7 @@ export function valley(scene,blocks,art){
    const w=.24+random()**3*(road(x,z)>3.4?2.4:.62);
    const shrub=y>.61&&random()<.56;
    if(w>.68)shadeRoot(x,z,w*.89);
-   put(shrub?'crown':'rock',shrub?(random()<.5?0x819b36:0x507d3a):(random()<.45?0xbdb396:0x9d967f),
+   put(shrub?'crown':w<.6?'rock':'boulder',shrub?(random()<.5?0x819b36:0x507d3a):(random()<.45?0xbdb396:0x9d967f),
     x,y-.06,z,w,w*.72,w*.77,random()*.5,random()*6);
    if(w>1.25&&!shrub)blocks.push({x,z,w:w*.66,d:w*.6,h:y+w*.4});
  }

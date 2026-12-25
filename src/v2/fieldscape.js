@@ -96,7 +96,7 @@ export function buildField(parent,f,art,models){
    const bush=!crag&&y>1&&random()<.6;if(bush)w=Math.min(w,.95);
    // 난수 차례는 그대로 쓰고 놓지만 않는다. 나머지 풍경이 바뀌지 않는다.
    const taken=w>.5&&clearing(x,z,w*.4);if(w>.7&&!taken)shadeRoot(x,z,w*.9);
-   (taken?()=>{}:put)(bush?'crown':'rock',bush?(random()<.5?0x819b36:0x507d3a):y>19?0xd9e6ee:stone[2+(i%2)],x,y-.06,z,w,w*(crag?.95:.72),w*.8,random()*.5,random()*6);
+   (taken?()=>{}:put)(bush?'crown':y>19||w<.6?'rock':'boulder',bush?(random()<.5?0x819b36:0x507d3a):y>19?0xd9e6ee:stone[2+(i%2)],x,y-.06,z,w,w*(crag?.95:.72),w*.8,random()*.5,random()*6);
    if(w>.8&&!bush&&!taken)blocks.push({x,z,w:w*.74,d:w*.62,h:y+w*.42});
  }
  // 들꽃은 몇 군데에 확실하게 핀다.
@@ -147,7 +147,7 @@ export function buildField(parent,f,art,models){
  // 이끼 골을 덮은 돌 홍예
  {
    const s=f.sites.find(q=>q.kind==='nightmoss');
-   for(let i=0;i<13;i++){const a=PI*i/12,x=s.x+4.4*cos(a),y=s.y+3.9*sin(a);put('rock',stone[2+(i%2)],x,y,s.z-2.1+.4*sin(i*2.2),1.9,1.7,2.3,i,i*.7);if(i%3===0)put('bud',0x3f7f4c,x,y+.8,s.z-2,1.5,.4,1.7)}
+   for(let i=0;i<13;i++){const a=PI*i/12,x=s.x+4.4*cos(a),y=s.y+3.9*sin(a);put('boulder',stone[2+(i%2)],x,y,s.z-2.1+.4*sin(i*2.2),2.1,1.8,2.4,.25*sin(i*3),i*2.1);if(i%3===0)put('bud',0x3f7f4c,x,y+.8,s.z-2,1.5,.4,1.7)}
    for(const [k,h] of [[-4.4,1.4],[4.4,1.4]])blocks.push({x:s.x+k,z:s.z-2.1,w:1.7,d:2,h:s.y+h});
  }
  // 쪽지: 자리마다 말뚝에 꽂힌 종이 한 장
