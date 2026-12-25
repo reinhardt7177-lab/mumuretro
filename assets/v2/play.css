@@ -93,7 +93,8 @@ button:disabled{opacity:.42;cursor:default}
 #chapter strong:after{content:"";display:block;height:1px;margin-top:6px;background:linear-gradient(90deg,transparent,#ffe2a0,transparent)}
 @media(prefers-reduced-motion:no-preference){
  #chapter{animation:chapter 4.8s ease both}
- @keyframes chapter{0%{opacity:0;letter-spacing:.2em}18%,78%{opacity:1;letter-spacing:0}100%{opacity:0}}
+ /* 글자 간격은 움직이지 않는다. 글자마다 픽셀에 따로 맞춰져 부들거린다. */
+ @keyframes chapter{0%,100%{opacity:0}18%,78%{opacity:1}}
 }
 #words,#story p{white-space:pre-line}
 #story summary{cursor:pointer;font-weight:bold;font-size:15px;padding:10px 0;min-height:44px}
