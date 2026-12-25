@@ -68,11 +68,15 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    const p=await open(save({landed:false,deck:{crank:3,book:true,read:true,lit:[true,true,true,true,true],set:[1,2,3,4,1]}})),walk=walker(p),press=()=>p.keyboard.press('e');
    await walk(0,3.4);await walk(2.6,2.4);await walk(2.6,-3);await walk(3.2,-4.4);await press();await p.waitForFunction(()=>preview.temple.film?.id==='ignite');await p.waitForTimeout(3300);await press();
    // 별고리를 따라 직접 몬다.
-   await p.waitForFunction(()=>preview.temple?.flying);let held=new Set,got=0,f;
-   while((f=await p.evaluate(()=>{const v=preview.temple?.voyage;if(!v)return null;const n=v.rings.find(r=>r.t>v.t);return {x:v.x,y:v.y,got:v.got,n}}))){
+   await p.waitForFunction(()=>preview.temple?.flying);let held=new Set,got=0,f;const shown={hoop:0,burst:0};
+   // 다가오는 고리와 지나는 순간의 물결이 정말 그려지는가. 고리를 뺀 그림과 견준다.
+   const hoop=(only=-1)=>p.evaluate(only=>{const r=preview.renderer,g=r.getContext(),{scene}=preview.temple,cam=preview.camera,all=scene.getObjectByName('별고리'),o=only<0?all:all.children[only],w=g.drawingBufferWidth,h=g.drawingBufferHeight;
+     const take=on=>{o.visible=on;r.render(scene,cam);const a=new Uint8Array(w*h*4);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,a);return a},a=take(false),b=take(true);let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>30)n++;return n/(w*h)},only);
+   while((f=await p.evaluate(()=>{const v=preview.temple?.voyage;if(!v)return null;const n=v.rings.find(r=>r.t>v.t);return {t:v.t,x:v.x,y:v.y,got:v.got,n,late:v.rings.findIndex(r=>r.hit&&v.t-r.t>.08&&v.t-r.t<.45)}}))){
+     if(!shown.hoop&&f.late<0&&f.t>1.4)shown.hoop=await hoop();if(!shown.burst&&f.late>=0)shown.burst=await hoop(f.late);
      const want=new Set;got=f.got;if(f.n){if(f.n.x-f.x>.8)want.add('d');if(f.n.x-f.x<-.8)want.add('a');if(f.n.y-f.y>.7)want.add('w');if(f.n.y-f.y<-.7)want.add('s')}
      for(const k of held)if(!want.has(k))await p.keyboard.up(k);for(const k of want)if(!held.has(k))await p.keyboard.down(k);held=want;await p.waitForTimeout(30)}
-   for(const k of held)await p.keyboard.up(k);assert(got>=6,'몰아도 별고리를 '+got+'개밖에 못 지난다');await p.waitForFunction(()=>!preview.temple&&preview.film);
+   for(const k of held)await p.keyboard.up(k);assert(shown.hoop>.004&&shown.burst>.02,'별고리가 화면에 안 그려진다 '+JSON.stringify(shown));assert(got>=6,'몰아도 별고리를 '+got+'개밖에 못 지난다');await p.waitForFunction(()=>!preview.temple&&preview.film);
    assert.equal((await now(p)).film,'dawn');assert.equal(await p.evaluate(()=>preview.book.coast.landed),true);
    assert.deepEqual(await p.evaluate(()=>preview.book.coast.deck),{set:[1,2,3,4,1]},'착륙하면 내 범선의 숫자를 잊는다');
    // 물에 닿을 때 물보라가 정말 화면에 그려지는가. 보이기 표시가 아니라 뺀 그림과 견준다.

@@ -22,7 +22,7 @@ export function floes(parent,frost){
    rocks.put('crown',stone[2],x,h*.5-1.2,z,w*1.12,h+2.3,w*1.12,0,x,0);
    for(let i=0;i<13;i++){
      const a=i*2.4+x,low=i%3===2,r=R*(low?1.16:1.0),s=w*(.27+.17*rng());
-     rocks.put('rock',low?0x55696a:stone[i%3],x+Math.cos(a)*r,low?-.02:h*(.18+.5*rng())-.1,z+Math.sin(a)*r,s,low?.52:h*.7+.45,s*.92,.35*rng(),a,.3*rng());
+     rocks.put(low?'rock':'boulder',low?0x55696a:stone[i%3],x+Math.cos(a)*r,low?-.02:h*(.18+.5*rng())-.1,z+Math.sin(a)*r,s,low?.52:h*.7+.45,s*.92,.35*rng(),a,.3*rng());
    }
    // 둥근 풀밭과 짧은 풀. 발이 닿는 가운데 높이는 h 그대로다.
    rocks.put('crown',0x6f9a3a,x,h-.2,z,w*1.1,.42,w*1.1,0,x,0);

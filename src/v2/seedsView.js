@@ -8,6 +8,16 @@ function petals(j,n,r,color,flat=false){
  for(let i=0;i<n;i++){const a=i/n*Math.PI*2,c=Math.cos(a)*r,s=Math.sin(a)*r;
    if(flat)j.ball(color[i%color.length],c,0,s,r*1.15,.07,r*.62,0,-a,0);else j.ball(color[i%color.length],c,s,0,r*1.15,r*.62,.07,0,0,a)}
 }
+// 물에 뜬 연잎 하나. 가장자리가 살짝 말린 잎에, 셋에 하나는 봉오리, 나머지는 두 겹으로 핀 꽃.
+function lily(j,x,z,i){
+ const r=.56+.08*Math.sin(i*2.3),turn=i*1.9;
+ j.lathe(i%2?0x4f9a48:0x6cb552,x,z,[[r,.0],[r*.98,.075],[r*.9,.045],[r*.3,.03],[.001,.045]],.93);
+ for(let k=0;k<7;k++){const a=turn+.5+k*.88;j.box(i%2?0x7cc06a:0x9bd47a,x+Math.cos(a)*r*.45,.04,z+Math.sin(a)*r*.42,r*.7,.012,.018,0,-a,0)}
+ if(i%3===2){j.chip(0x6fae45,x,.1,z,.17,.16,.17);j.chip(0xff9dba,x,.24,z,.2,.36,.2);j.chip(0xffd3de,x+.03,.27,z+.05,.13,.3,.13);return}
+ for(const [n,out,len,lift,y,c] of [[8,.17,.33,.3,.11,[0xff9dba,0xffb6c9]],[6,.1,.28,.95,.17,[0xffd3de,0xffe6ec]]])
+   for(let k=0;k<n;k++){const a=turn+(k+(n===6?.5:0))/n*Math.PI*2;j.chip(c[k%2],x+Math.cos(a)*out,y,z+Math.sin(a)*out,len,.055,len*.48,0,-a,lift)}
+ j.ball(0xffd766,x,.18,z,.13,.11,.13);
+}
 const build={
  // 꼭대기의 바람개비. 멀리서도 도는 것이 보인다.
  perch(g){
@@ -21,8 +31,7 @@ const build={
    j.finish();wheel.traverse(o=>o.castShadow=false);g.add(wheel);g.rotation.y=s.face;return t=>{wheel.rotation.z=t*.45;wheel.position.y=.16*Math.sin(t*1.3)};
  },
  pads(g){
-   const j=joint(g);for(let i=0;i<8;i++){const a=i/8*Math.PI*2,x=Math.cos(a)*2.1,z=Math.sin(a)*2.1;j.ball(i%2?0x5fa845:0x7cc355,x,0,z,.95,.07,.86,0,a);
-     j.box(0xffb6c9,x,.13,z,.4,.12,.16,0,a,.1);j.box(0xffd3de,x,.17,z,.16,.13,.4,.1,a,0);j.box(0xffd766,x,.24,z,.13,.1,.13,0,a+.6)}
+   const j=joint(g);for(let i=0;i<8;i++){const a=i/8*Math.PI*2,x=Math.cos(a)*2.1,z=Math.sin(a)*2.1;lily(j,x,z,i)}
    j.finish();return t=>{g.position.y=.05+.02*Math.sin(t*1.7)};
  },
  hop(g){

@@ -89,7 +89,7 @@ export function joint(body,pivot=V(),name=''){
    if(base===sphere)g.userData.round=true;
    parts.push(g);
  }
- const ball=(c,x=0,y=0,z=0,w=1,h=1,d=1,...turn)=>{const size=Math.max(w,h,d);cast(size<.04?bead:size<.2?marble:sphere,c,x,y,z,w,h,d,...turn)},box=(...args)=>cast(cube,...args);
+ const ball=(c,x=0,y=0,z=0,w=1,h=1,d=1,...turn)=>{const size=Math.max(w,h,d);cast(size<.04?bead:size<.2?marble:sphere,c,x,y,z,w,h,d,...turn)},box=(...args)=>cast(cube,...args),chip=(...args)=>cast(bead,...args);
  function beam(c,a,b,r){
    const delta=b.clone().sub(a),mid=a.clone().lerp(b,.5),len=delta.length();
    cast(rod,c,mid.x,mid.y,mid.z,r,len,r,new T.Quaternion().setFromUnitVectors(up,delta.normalize()));
@@ -128,5 +128,5 @@ export function joint(body,pivot=V(),name=''){
    }
    mesh.castShadow=true;group.add(mesh);parts.length=0;return group;
  }
- return {group,ball,box,beam,lathe,lock,finish};
+ return {group,ball,box,chip,beam,lathe,lock,finish};
 }
