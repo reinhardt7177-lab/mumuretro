@@ -98,6 +98,8 @@ function approach(run){ // 실제 걸음으로 다가간다
 }
 { // 게임에 이어진 자리: 뛰거나 물에 들면 내리고, 타는 동안 방울이는 안 덤빈다. 태블릿에도 단추가 있다.
  const [play,html,css]=await Promise.all(['src/v2/play.js','index.html','assets/v2/play.css'].map(f=>readFile(new URL('../'+f,import.meta.url),'utf8')));
+// 글자 간격이나 크기가 움직이면 글자마다 픽셀에 따로 맞춰져 부들거린다.
+assert(!/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*?[^{}]*\{[^{}]*(?:letter-spacing|font-size)/.test(css),'움직이는 글자 간격은 글자를 떨게 한다');
  assert(/pony\.riding&&\(input\.jump\|\|p\.swim/.test(play),'타고 물길을 건넌다');
  assert(/pony\.mount\(p\);Object\.assign\(p,\{y:floorAt/.test(play),'비탈에서 올라타면 떨어지며 내린다');
  for(const id of ['art','call']){assert(html.includes(`id="${id}"`));assert(new RegExp(`[,{]${id}:(ultimate|whistle)`).test(play),id+' 단추가 안 이어졌다')}
