@@ -18,6 +18,13 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
      if(Math.hypot(dx,dz)<.3)break;if(dx>.14)want.add('d');if(dx<-.14)want.add('a');if(dz<-.14)want.add('w');if(dz>.14)want.add('s');
      for(const k of held)if(!want.has(k))await p.keyboard.up(k);for(const k of want)if(!held.has(k))await p.keyboard.down(k);held=want;await p.waitForTimeout(30)}
      for(const k of held)await p.keyboard.up(k);await p.waitForTimeout(110)};
+ // 하늘의 별, 톱니의 이, 병의 키를 직접 센다. 규칙만 새 숫자이고 그림이 옛 숫자면 아이는 풀 수 없다.
+ const drawn=async(p,name)=>{const [seen,want]=await p.evaluate(async()=>{
+   const E=await import('./src/v2/engine.js'),{scene,state}=preview.temple,all=[];scene.traverse(o=>all.push(o));const by=n=>all.filter(o=>o.name===n);
+   const far=o=>{const a=o.geometry.attributes.position;let r=0;for(let i=0;i<a.count;i++)r=Math.max(r,Math.hypot(a.getX(i),a.getY(i)));return r},R=far(by('큰 톱니')[0]),big=Math.round(1.15/(R/.732-1));
+   const {lane}=E.route(state),g=E.gear(state);
+   return [[by('별자리').map(o=>o.children.find(c=>c.isPoints).geometry.attributes.position.count),big,by('작은 톱니').map(o=>Math.round(far(o)/R*(big+1.15)-1.15)),by('별가루 병').map(o=>Math.round((o.scale.y-.1)/.055))],[[lane[2]+8],g.big,g.cogs,E.fuel(state).jars]]});
+   assert.deepEqual(seen,want,name+': 그려진 별·톱니·병이 문제의 숫자와 다르다')};
  if(!part||part==='play'){
    const p=await open();assert((await now(p)).ship,'새 여행은 범선에서 시작한다');
    assert.equal(await p.locator('#journal').isVisible(),false,'소포를 열기 전에는 수첩이 없다');
@@ -34,13 +41,15 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    assert.equal(await p.locator('#atlas').isVisible(),false,'아직 모르는 사당 지도는 보이지 않는다');await p.keyboard.press('Escape');
    // 잠든 엔진으로는 떠날 수 없다.
    await walk(2.4,-4.3);await walk(3.2,-4.4);assert(!(await p.locator('#use').isVisible())&&(await p.innerText('#hint')).includes('5개 모자라다'));await press(1);assert(!await p.evaluate(()=>preview.temple.film));
-   for(const [x,n,word] of [[1.45,4,'셋째'],[0,3,'둘째'],[-1.45,2,'첫째']]){await walk(x,-4.4);await offer(word);await press(n)}
+   // 새 여행은 숫자를 뽑는다. 무엇이 나와도 그 답으로 풀려야 한다.
+   const answer=await p.evaluate(async()=>{const {solution}=await import('./src/v2/engine.js'),{set}=preview.temple.state;return {set,...solution(set)}});console.log('뽑힌 숫자',answer.set.join(''),answer.rings.join('·'),answer.angle+'도');const [r1,r2,r3]=answer.rings;await drawn(p,'새 여행');
+   for(const [x,n,word] of [[1.45,r3-4,'셋째'],[0,r2-2,'둘째'],[-1.45,r1-1,'첫째']]){await walk(x,-4.4);await offer(word);await press(n)}
    assert.equal(await lit(),1);
    // 돛줄: 틀린 각을 당기면 까닭만 말한다. 도장: 똑같이 생긴 판은 뒤집혀 찍힌다.
    await walk(-2.4,-3.6);await walk(-1.3,-2.6);await walk(-1.3,.4);await walk(-2.8,-.1);await offer('돛줄 당기기');await press(1);assert((await p.innerText('#hint')).includes('헐겁다'));
-   await walk(-2,-.1);await offer('각 키우기');await press(4);await walk(-2.8,-.1);await press(1);assert.equal(await lit(),2);
+   await walk(-2,-.1);await offer('각 키우기');await press(answer.angle/10-3);await walk(-2.8,-.1);await press(1);assert.equal(await lit(),2);
    // 창을 닫았다 열어도 켠 불은 그대로다.
-   await p.reload();await ready(p);assert((await now(p)).ship);assert.equal(await lit(),2,'켠 불이 꺼졌다');
+   await p.reload();await ready(p);assert((await now(p)).ship);assert.equal(await lit(),2,'켠 불이 꺼졌다');assert.deepEqual(await p.evaluate(()=>preview.temple.state.set),answer.set,'다시 여니 문제의 숫자가 바뀌었다');
    assert.deepEqual(p.errors,[]);console.log('PASS 엔진 앞: 소포, 수첩, 항로와 돛줄, 닫았다 열기까지 실제 키로');await p.context().close();
  }
  if(!part||part==='bow'){
@@ -56,7 +65,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    assert.deepEqual(p.errors,[]);console.log('PASS 엔진 뒤: 별가루 통, 톱니, 도장, 점화 손잡이까지 실제 키로');await p.context().close();
  }
  if(!part||part==='fly'){
-   const p=await open(save({landed:false,deck:{crank:3,book:true,read:true,lit:[true,true,true,true,true],rings:[3,5,8]}})),walk=walker(p),press=()=>p.keyboard.press('e');
+   const p=await open(save({landed:false,deck:{crank:3,book:true,read:true,lit:[true,true,true,true,true],set:[1,2,3,4,1]}})),walk=walker(p),press=()=>p.keyboard.press('e');
    await walk(0,3.4);await walk(2.6,2.4);await walk(2.6,-3);await walk(3.2,-4.4);await press();await p.waitForFunction(()=>preview.temple.film?.id==='ignite');await p.waitForTimeout(3300);await press();
    // 별고리를 따라 직접 몬다.
    await p.waitForFunction(()=>preview.temple?.flying);let held=new Set,got=0,f;
@@ -65,6 +74,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
      for(const k of held)if(!want.has(k))await p.keyboard.up(k);for(const k of want)if(!held.has(k))await p.keyboard.down(k);held=want;await p.waitForTimeout(30)}
    for(const k of held)await p.keyboard.up(k);assert(got>=6,'몰아도 별고리를 '+got+'개밖에 못 지난다');await p.waitForFunction(()=>!preview.temple&&preview.film);
    assert.equal((await now(p)).film,'dawn');assert.equal(await p.evaluate(()=>preview.book.coast.landed),true);
+   assert.deepEqual(await p.evaluate(()=>preview.book.coast.deck),{set:[1,2,3,4,1]},'착륙하면 내 범선의 숫자를 잊는다');
    // 물에 닿을 때 물보라가 정말 화면에 그려지는가. 보이기 표시가 아니라 뺀 그림과 견준다.
    await p.waitForFunction(()=>!preview.film||preview.film.t>5.75);
    const spray=await p.evaluate(()=>{const r=preview.renderer,g=r.getContext(),{scene}=preview,cam=preview.camera,w=g.drawingBufferWidth,h=g.drawingBufferHeight,o=scene.getObjectByName('착륙 물보라');if(!o)return -1;const was=o.visible;
@@ -99,7 +109,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
  }
  if(!part||part==='board'){
    // 하던 여행에서 범선에 올라 별들판에 내리고, 다시 올라 나루로 돌아온다.
-   const state=save({kit:true,arrived:true,met:true,open:true,fixed:true,sent:true});
+   const state=save({kit:true,arrived:true,met:true,open:true,fixed:true,sent:true,deck:{set:[2,3,1,4,2]}});
    state.expedition={version:1,savedAt:1,progress:{mode:'planet',inShrine:false,position:[0,60,0],heading:[0,0,-1],cleared:['balance','water'],lab:{version:1,dials:[0,0,0]},forage:{version:1},map:{version:1},notebook:{version:1},kitchen:{version:1}}};
    const p=await open(state),walk=walker(p),berth=()=>p.evaluate(()=>preview.scene.getObjectByName('우주 범선')?.visible),use=()=>p.evaluate(()=>document.querySelector('#use').hidden?'':document.querySelector('#use').textContent);
    const aboard=async()=>{assert((await use()).includes('범선에 오르기'),'널판 앞에 오르기 단추가 없다');await p.keyboard.press('e');await p.waitForFunction(()=>preview.film?.id==='rise');await p.keyboard.press('e');await p.waitForFunction(()=>preview.temple?.ship);await p.waitForTimeout(500)};
@@ -118,6 +128,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    await p.waitForFunction(()=>preview.scene.getObjectByName('우주 범선'));
    await p.evaluate(()=>{Object.assign(preview.p,{x:1.4,z:97.5,y:1.76});preview.look(0)});await p.waitForTimeout(200);await walk(3.6,98.2);await aboard();
    assert.equal(await p.locator('#journal').isVisible(),true);
+   assert.deepEqual(await p.evaluate(()=>{const s=preview.temple.state;return [s.set,s.jars,s.angle,s.rings]}),[[2,3,1,4,2],[1,0,1,0],80,[3,4,7]],'다시 탄 갑판에 내가 푼 숫자가 없다');await drawn(p,'다시 탄 갑판');
    await walk(0,3.4);await walk(2.6,2.4);await walk(4.4,-.2);assert((await use()).includes('유리병'));const eye=()=>p.evaluate(()=>preview.temple.actor.camYaw),faced=await eye();await p.keyboard.press('e');await p.waitForFunction(()=>document.querySelector('#chat').open);
    const words=[];while(await p.evaluate(()=>document.querySelector('#chat').open)){words.push(await p.innerText('#words'));await p.locator('#answers button').click();await p.waitForTimeout(60)}
    assert.equal(words.length,3);assert(words[0].includes('균형의 사당')&&words[1].includes('세 모습의 사당')&&words[2].includes('4개'),words.join('/'));

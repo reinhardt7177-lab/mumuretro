@@ -1,16 +1,21 @@
 // 우주 범선의 규칙. 그림 없이 돌려 볼 수 있게 떼어 둔다.
 export const CRANKS=3;
-// 하늘에 그리는 별이 곧 정답이다. 별을 고치면 맞춰야 할 수도 따라 바뀐다. [가로, 세로, 크기]
-export const sail=[[-9,-6],[9,-6],[1,12,1.2]];
-export const ladle=[[-15,5],[-6,3],[2,-1],[4,-10],[15,-9,1.2]];
-export const LANE=[sail.length,ladle.length,sail.length+ladle.length];
+// 하늘에 그리는 별이 곧 정답이다. 별을 고치면 맞춰야 할 수도 따라 바뀐다. 별은 [가로, 세로, 크기], 줄은 이을 별의 짝.
+const shape=(stars,...links)=>({stars,links});
+const sails=[shape([[-9,-6],[9,-6],[1,12,1.2]],[0,1],[1,2],[2,0]),
+ shape([[-9,-8],[9,-8],[0,7,1.2],[9,12]],[0,1],[1,2],[2,0],[2,3]),
+ shape([[-9,-4],[9,-4],[1,12,1.2],[-5,-12],[5,-12]],[0,1],[1,2],[2,0],[0,3],[3,4],[4,1])];
+const ladles=[shape([[-15,5],[-6,3],[2,-1],[4,-10],[15,-9,1.2]],[0,1],[1,2],[2,3],[3,4]),
+ shape([[-14,6],[-3,2],[2,-9],[14,-8,1.2]],[0,1],[1,2],[2,3]),
+ shape([[-17,6],[-9,4],[-1,1],[3,-9],[14,-9],[17,1,1.2]],[0,1],[1,2],[2,3],[3,4],[4,5])];
+// 여행마다 이 가운데 하나를 쓴다. 두 수의 합이 한 자리여야 고리에 들어간다.
+export const routes=[[0,0],[1,0],[0,1],[2,1],[0,2]].map(([a,b])=>({sail:sails[a],ladle:ladles[b],lane:[sails[a].stars.length,ladles[b].stars.length,sails[a].stars.length+ladles[b].stars.length]}));
 const START=[1,2,4];
 export const deck=()=>({crank:0,book:false,read:false,rings:[...START],spun:[...START]});
 export function turn(s,i){s.spun[i]++;s.rings[i]=s.spun[i]%10}
-export const opened=s=>s.book&&LANE.every((n,i)=>s.rings[i]===n);
 
 // 낡은 수첩에 적힌 것. 셋째 줄은 번졌고, 남은 글자로 더하기인지 알아내야 한다.
-// 숫자 고리는 한 자리라 곱한 15는 들어가지 않고, 뺀 2는 가장 크지 않다.
+// 숫자 고리는 한 자리라 곱한 수는 들어가지 않고, 뺀 수는 가장 크지 않다.
 export const clue={
  title:'이 별로 오는 길',
  lines:['첫째 고리 — 푸른 돛자리의 별 수','둘째 고리 — 붉은 국자자리의 별 수','셋째 고리 — 앞의 두 수를 ▒▒ 수. 셋 가운데 가장 크다.'],

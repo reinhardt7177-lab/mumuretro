@@ -287,6 +287,8 @@ function anchor(at=berth){
 function take(ship){craft=ship;scene.add(ship.root);anchor()}
 function alongside(at=berth){const {step}=BERTHS[at];Object.assign(p,{...step,y:{field:meadowY(step.x,step.z),ice:1.5}[at]??1.76,face:Math.PI,vx:0,vy:0,vz:0,grounded:true,swim:false,gliding:false});yaw=0}
 // 널판을 건너 범선에 오른다. 떠오르는 동안 갑판을 준비한다.
+// 내 범선 엔진의 숫자. 여행마다 다르고, 별에 내린 뒤에도 갑판에 그대로 남는다.
+let numbers=data.deck?.set;
 let deckReady=null;
 function board(){
  if(flight||film||temple||!craft)return;
@@ -298,7 +300,7 @@ async function toStars(){
  alongside();flight={mist:1,landed:false};
  try{
    const deck=await deckReady;if(!deck)throw Error('갑판을 준비하지 못했다');
-   deck.enter(cabinFor());temple=deck;save();
+   deck.enter(cabinFor(),{set:numbers});numbers=deck.state.set;temple=deck;save();
    document.body.classList.add('inside','starship');text('start','별로 내려가기');
    say('점화 손잡이를 당기면 다시 떠나요',5);
  }catch(error){console.error('우주 범선',error);say('범선이 떠오르지 않았어요. 연결을 확인하고 다시 해 보세요.',6)}
@@ -332,7 +334,7 @@ function openLog(){
 function save(){
  if(practice)return;
  const anchor=nearGate()?{x:p.x,z:p.z,yaw}:null;
- book.saveCoast({landed,berth,deck:landed?undefined:cabin?.state,aboard:landed&&!!temple?.ship,kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,seeds:sown.save(),field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
+ book.saveCoast({landed,berth,deck:landed?numbers&&{set:numbers}:cabin?.state,aboard:landed&&!!temple?.ship,kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,seeds:sown.save(),field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
 }
 function spawn(at){
  const kit=p.kit;
@@ -1516,7 +1518,7 @@ tidy(scene);dimReflection(port);dimReflection(snow);soundLabels();
 const [deckhouse]=await Promise.all([boarding,Promise.resolve(mooring).then(()=>renderer.compileAsync(scene,camera))]);
 if(early||fresh&&!deckhouse)arrive();
 tick(0);rehearse();hills=specks.add(town,ground);specks.add(snow);fx.open();
-if(deckhouse){deckhouse.enter(adrift?cabinFor():null,data.deck);temple=deckhouse;document.body.classList.add('inside','starship');text('start',adrift?'별로 내려가기':'건너뛰고 별로 내려가기');templeHud()}
+if(deckhouse){deckhouse.enter(adrift?cabinFor():null,data.deck);numbers=deckhouse.state.set;temple=deckhouse;document.body.classList.add('inside','starship');text('start',adrift?'별로 내려가기':'건너뛰고 별로 내려가기');templeHud()}
 $('load').hidden=true;
 if(!mooring&&!practice)moorLater().catch(error=>console.error('우주 범선',error));
 if(book.inside){
