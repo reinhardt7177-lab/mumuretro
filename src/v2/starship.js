@@ -4,8 +4,8 @@ import {loadSpacePaint,buildSpaceVista} from '../world/SpaceVista.js';
 import {STARSAIL as D} from '../data/starsail.js';
 import {palette,V} from './paint.js';
 import {shipModel,rig,clock as shipClock} from './shipPaint.js';
-import {sail,ladle,CRANKS} from './lane.js';
-import {helm,resume,dial,awake,count,manual,FIRES} from './engine.js';
+import {CRANKS} from './lane.js';
+import {helm,resume,route,dial,awake,count,manual,FIRES} from './engine.js';
 import {engineRoom,solids,closeups} from './engineRoom.js';
 import {starflight} from './starflight.js';
 import {nextShip,SPARK} from './nextship.js';
@@ -17,6 +17,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // 별에 내린 뒤에는 언제든 다시 올라와, 모은 구슬을 보고 내릴 곳으로 직접 몬다(enter에 넘기는 aboard).
 // 사당과 같은 자리(play.js의 temple)에 걸려서 조작·단추·대화창을 그대로 쓴다.
 const HELM=V(0,0,-5.8),RING_X=[-1.45,0,1.45],TABLE=V(.4,.92,0),LEVER=V(3.35,0,-5.5),PLANET=V(-27,3,-65),NEAR=V(25,2,-64);
+// 결말에 나오는 다른 범선의 숫자(engine.js의 set). 하던 여행의 첫 숫자와 다르다.
+const THEIRS=[1,1,1,1,1];
 const START=10.3,SMALL=.5,span={wake:9.6,ignite:6.4};
 // 카메라와 주인공 사이에 낀 돛대와 짐은 성글게 비운다. 갑판은 남긴다.
 const between={value:new T.Vector2(-9,0)};
@@ -132,9 +134,12 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
  const vista=buildSpaceVista(scene,paint),motes=dust();scene.background=null;scene.add(heavens(paint.sky),motes);
  const air=vista.planet.parent.children.find(o=>o!==vista.planet&&o.position.equals(vista.planet.position));
  const world=(at,size)=>{for(const o of [vista.planet,air]){o.position.copy(at);o.scale.setScalar(size)}};world(PLANET,1.35);
- // 돛 모양은 푸른 별 셋, 국자 모양은 붉은 별 다섯. 흰 물고기는 단서와 상관없다.
- scene.add(constellations([[0x6fd0ff,V(-84,17,6),sail,[[0,1],[1,2],[2,0]]],[0xff7d62,V(80,18,34),ladle,[[0,1],[1,2],[2,3],[3,4]]],
-  [0xf4f1ff,V(6,19,92),[[-14,0],[-4,6],[-3,-6],[8,1],[15,7],[15,-5],[2,0],[-9,1]],[[0,1],[0,2],[1,3],[2,3],[3,4],[3,5]]]]));
+ // 돛 모양은 푸른 별, 국자 모양은 붉은 별. 별의 수는 여행마다 다르다. 흰 물고기는 단서와 상관없다.
+ let chart=null,charted=null;
+ const draw=()=>{const r=route(state);if(r===charted)return;charted=r;
+  if(chart){scene.remove(chart);chart.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})}
+  chart=constellations([[0x6fd0ff,V(-84,17,6),r.sail.stars,r.sail.links],[0xff7d62,V(80,18,34),r.ladle.stars,r.ladle.links],
+  [0xf4f1ff,V(6,19,92),[[-14,0],[-4,6],[-3,-6],[8,1],[15,7],[15,-5],[2,0],[-9,1]],[[0,1],[0,2],[1,3],[2,3],[3,4],[3,5]]]]);chart.name='별자리';scene.add(chart)};draw();
  const room=engineRoom(hull,thin,text=>tell(text)),drift=starflight(scene);
  // 처음 할 일을 가리키는 금빛. 엔진의 불은 어디 있는지 등이 깜빡여 알린다.
  const cue=new T.Mesh(new T.OctahedronGeometry(.2),new T.MeshBasicMaterial({color:0xff8a1c,transparent:true,depthTest:false}));cue.scale.y=1.6;cue.renderOrder=9;
@@ -193,7 +198,7 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
    return Number.isInteger(near)?`E — ${order[near]} 고리 돌리기 · 지금 ${state.rings[near]}`:room.prompt(near,actor.position,state);
  };
  const goal=()=>fly?drift.now.t>drift.now.gate-3&&drift.now.ports.length>1?'내릴 곳으로 몰기':`별고리 ${drift.now.got} / ${drift.now.rings.length}`:aboard?'점화 손잡이로 떠나기':state.crank<CRANKS?'배 옆에 뜬 상자 건지기':!state.book?'소포 열어 보기':!state.read?'낡은 수첩 펴 보기':
-   awake(state)?'점화 손잡이 당기기':Number.isInteger(near)?'별을 세어 항로 맞추기':room.goal(near)??`엔진 불 켜기 ${count(state)} / ${FIRES}`;
+   awake(state)?'점화 손잡이 당기기':Number.isInteger(near)?'별을 세어 항로 맞추기':room.goal(near,state)??`엔진 불 켜기 ${count(state)} / ${FIRES}`;
  function act(){
    if(near==='winch'){state.crank++;ring('crank');if(state.crank===CRANKS)ring('land');keep()}
    else if(near==='parcel'){
@@ -331,7 +336,7 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
  // 종장의 끝: 같은 별바다의 다른 배. 나를 태우지 않고 그림만 보여 준다.
  function other(s,dt){
    if(!guest?.root.visible){
-     guest??=nextShip(hull);guest.root.visible=true;aboard=null;film=page=near=null;fly=false;Object.assign(state,helm());
+     guest??=nextShip(hull);guest.root.visible=true;aboard=null;film=page=near=null;fly=false;Object.assign(state,helm(THEIRS));
      raised=dawned=ready5=gap=0;unfurled=.42;hull.position.set(0,0,0);hull.rotation.set(0,0,0);hull.scale.setScalar(1);world(PLANET,1.35);
      orbs.forEach(o=>o.visible=false);rings.forEach(r=>r.at=0);ship.cloth.color.set(0xffb79a);between.value.set(-9,0);
    }
@@ -363,7 +368,7 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
  function enter(back=null,saved=null){
    own();
    aboard=back;to=back?.at??'dock';left=fly=false;film=page=near=null;
-   Object.assign(state,resume(saved,!!back));
+   Object.assign(state,resume(saved,!!back));draw();
    raised=state.crank/CRANKS;dawned=state.lit[4]?1:0;ready5=awake(state)?1:0;gap=0;bow.set(-1,4.5,-13.5);hull.position.y=0;hull.rotation.set(0,0,0);world(back?NEAR:PLANET,1.35);
    rings.forEach((r,i)=>r.at=state.spun[i]);orbs.forEach((o,i)=>o.visible=!!back?.cleared.includes(gates[i].id));
    home=avatar.parent;size=avatar.scale.x;avatar.position.set(0,0,0);avatar.rotation.set(0,0,0);avatar.scale.setScalar(1);carrier.add(avatar);
@@ -384,6 +389,6 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
    get inside(){return 'ship'},get prompt(){return prompt()},get goal(){return goal()},get name(){return '우주 범선'},
    get power(){return false},get film(){return film},get flying(){return fly},get voyage(){return drift.now},get mist(){return fly?smooth((drift.now.t-drift.now.end+1.3)/1.2):0},get line(){return line()},get lifted(){return raised},
    // 앞에는 물음 여섯, 뒷장에는 이 별로 오는 길. 답은 어디에도 없다.
-   log(){state.read=true;keep();return {title:'물음 여섯',ask:'답은 한 줄도 없다.',pages:[...Object.values(NOTES).map(n=>['q',n.q]),['h2','뒷장 · '+manual.title],['p',manual.lead],...manual.lines.map((l,i)=>['b',l+(state.lit[i]?' (켰다)':'')]),...manual.lane.map(l=>['q',l]),['p',manual.mine]]}},
+   log(){state.read=true;keep();return {title:'물음 여섯',ask:'답은 한 줄도 없다.',pages:[...Object.values(NOTES).map(n=>['q',n.q]),['h2','뒷장 · '+manual.title],['p',manual.lead],...manual.lines(state).map((l,i)=>['b',l+(state.lit[i]?' (켰다)':'')]),...manual.lane.map(l=>['q',l]),['p',manual.mine]]}},
    dusk:()=>0,hint:()=>'',sound(){},save(){}};
 }
