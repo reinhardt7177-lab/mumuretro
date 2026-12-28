@@ -3,7 +3,8 @@ const overlay = document.getElementById('load');
 const recovery = document.getElementById('recovery');
 const message = overlay.querySelector('small');
 recovery.querySelector('button').addEventListener('click', () => location.reload());
-function explain(text) {
+function explain(text, fatal = false) {
+  if (fatal) overlay.dataset.failed = 'true';
   message.textContent = text;
   recovery.hidden = false;
   overlay.hidden = false;
@@ -13,13 +14,13 @@ const slow = setTimeout(() => {
 }, 25000);
 document.getElementById('view').addEventListener('webglcontextlost', () => {
   clearTimeout(slow);
-  explain('3D 화면 연결이 끊겼어요. 게임을 다시 열어 주세요.');
+  explain('3D 화면 연결이 끊겼어요. 게임을 다시 열어 주세요.', true);
 });
 try {
   await import('./play.js');
 } catch (error) {
   console.error('[무무 행성]', error);
-  explain('게임을 시작할 수 없어요. 인터넷 연결과 브라우저의 그래픽 가속을 확인해 주세요.');
+  explain('시작하지 못했어요. 인터넷 연결과 브라우저의 그래픽 가속을 확인해 주세요.', true);
 } finally {
   clearTimeout(slow);
 }

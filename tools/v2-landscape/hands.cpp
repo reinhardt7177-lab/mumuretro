@@ -128,11 +128,17 @@ struct Glove {
    section(tip+d3*.24f,d3,.018f,skin,10);
    fingertip(tip,wide,d3,w);
  }
- void thumb(float curl,float fan){
+ void thumb(float curl,float fan,float opposition){
    first=true;
    P start{25,-7,29};
    P mid=blend({52+fan*8,-16,55},{42,-36,51},curl);
    P end=blend({60+fan*18,-30,87},{15,-57,76},curl);
+   // Sweep the metacarpal across the palm before the pad comes down.
+   // Leave the relaxed, swimming and casting curves untouched.
+   if(opposition>0.f){
+     mid=blend(mid,{25,-48,42},opposition);
+     end=blend(end,{12,-61,67},opposition);
+   }
    P a=norm(mid-start),b=norm(end-mid);
    auto row=[&](P o,P axis,float r,P tint,float cap=0){
      P u=norm(cross(y,axis));
@@ -158,6 +164,6 @@ extern "C" unsigned glove_mesh(hands::Vertex* out,hands::Index* indices,unsigned
  hands::Glove g{out,indices,side?-1.f:1.f};
  g.palm(pose[6]);
  for(int i=0;i<4;++i)g.digit(i,pose[i],pose[5]);
- g.thumb(pose[4],pose[5]);
+ g.thumb(pose[4],pose[5],pose[7]);
  return g.m;
 }

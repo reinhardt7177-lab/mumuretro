@@ -2,7 +2,7 @@
 // 칼만 휘둘러서는 못 이기고, 돌진 앞에 눈벽을 세우면 이긴다.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {duel} from '../src/v2/duel.js';
+import {duel,LANE} from '../src/v2/duel.js';
 import {gale,SNOW} from '../src/v2/gale.js';
 import {explorer,advance,blocked} from '../src/v2/travel.js';
 import {patternBook} from '../src/v2/patterns.js';
@@ -63,13 +63,37 @@ assert(wins(clumsy)>=16,'서툰 아이에게 너무 어렵다 '+wins(clumsy));
 { // 벽은 부서지고, 어지러움이 풀리면 갑옷이 다시 낀다. 쓰러졌다 다시 하면 처음부터다.
  const w=battle();w.e.x=3;w.e.z=-9;Object.assign(w.p,{x:3,z:-3.6});
  while(w.e.mode!=='wind')w.step();
- assert(w.e.lane);assert.equal(w.wall(),'freeze');assert.equal(w.wall(),undefined,'세운 벽을 도로 녹였다');
+ assert(w.e.lane);
+ const spot=w.g.aim({...w.p,foe:w.e,face:Math.PI});
+ assert.equal(w.g.guard(w.e,spot,LANE),'ready');
+ assert.equal(w.g.guard(w.e,{...spot,x:spot.x+5},LANE),'away');
+ assert.equal(w.wall(),'freeze');assert.equal(w.wall(),undefined,'세운 벽을 도로 녹였다');
+ assert.equal(w.g.guard(w.e,null,LANE),'set');
  while(w.e.mode!=='rest')w.step();
  assert(!w.e.armor&&!w.g.walls.length&&w.c.hp===5);
  while(!w.e.armor)w.step();
  assert.equal(w.count('regrow'),1);w.c.recover();assert(w.e.armor&&w.e.hp===w.e.max);
  w.e.hp=20;w.e.mode='chase';w.p.z=2;w.step();assert(w.e.mode==='idle'&&w.e.hp===20,'물러났더니 체력이 도로 찼다');
  assert(!w.c.foes[0].armor&&!w.c.queen.armor);
+}
+// 정면 충돌 시 보스 몸속에 갇히지 않고, 비키면 멈추지 않고 지나간다.
+for(const native of [true,false]){
+ const w=battle({native}),{e,p}=w;
+ Object.assign(p,{x:3,z:-3.12});
+ while(e.mode!=='rush'&&w.t<5)w.step();
+ assert.equal(e.mode,'rush');
+ const before=p.z;
+ while(e.mode==='rush'&&w.t<8)w.step();
+ assert(w.c.hp===4&&gap(w)>=1.84,'돌진 후 두 몸이 겹쳤다');
+ for(let i=0;i<30;i++)w.step();
+ assert(p.z>before+.64,'부딪혀도 제자리에 있다');
+ assert.equal(w.count('hurt'),1);
+ const free=battle({native});
+ Object.assign(free.p,{x:3,z:-3.12});
+ while(free.e.mode!=='rush'&&free.t<5)free.step();
+ free.p.x+=2.42;
+ while(free.e.mode==='rush'&&free.t<8)free.step();
+ assert(free.e.z>free.p.z&&free.c.hp===5,'비켰는데도 돌진에 맞았다');
 }
 // 태블릿에는 Q가 없다. 싸우는 동안 얼리기 단추를 숨기면 아무도 못 이긴다.
 assert(!/battling[^{}]*#frost[^{}]*\{\s*display:\s*none/.test(await readFile(new URL('../assets/v2/play.css',import.meta.url),'utf8')),'싸움 중에 얼리기 단추를 숨긴다');

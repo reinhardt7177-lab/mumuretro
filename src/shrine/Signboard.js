@@ -21,20 +21,48 @@ function paintPlaque(cv,title,body,dim,bodyWeight=500){
   c.fillStyle='#eee7d3';c.fillRect(0,0,w,h);c.strokeStyle='#927244';c.lineWidth=6;c.strokeRect(8,8,w-16,h-16);
   c.textBaseline='top';c.fillStyle=dim?'#68685f':'#2d3936';c.font='700 50px "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif';c.fillText(title,32,24);
   c.fillStyle='#baa16a';c.fillRect(32,91,w-64,3);
-  let font=48,lines;do{c.font=`${bodyWeight} ${font}px "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif`;lines=wrap(c,body,w-64);if(lines.length*font*1.2<=h-144)break;font-=2;}while(font>=28);
+  const {font,lines}=fit(c,body,w-64,h-144,bodyWeight,28,78);
   c.fillStyle=dim?'#68685f':'#24312e';lines.forEach((line,i)=>c.fillText(line,32,112+i*font*1.2));
   return{title,body,dim,font,lines,maxLineWidth:Math.max(0,...lines.map(v=>c.measureText(v).width)),fits:lines.length*font*1.2<=h-144,width:w,height:h};
 }
 
-// 한글은 단어 단위로 자르면 줄이 들쭉날쭉해진다. 글자 수로 접는다.
+// 장치의 이름표. 판에 들어가는 가장 큰 글씨로 쓴다.
+export function labelFont(ctx,text,width,size=100){
+  const face=s=>`bold ${s}px "Malgun Gothic", sans-serif`;ctx.font=face(size);
+  ctx.font=face(Math.floor(size*Math.min(1,width/ctx.measureText(text).width)));
+}
+
+// 같은 2px 간격에서 들어가는 가장 큰 글꼴을 찾는다. 방을 열 때마다
+// 모든 안내판을 20여 크기로 한 글자씩 재던 비용을 줄인다.
+function fit(ctx,text,width,height,weight,small,large){
+  const set=size=>{ctx.font=`${weight} ${size}px "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif`};
+  let best,lo=small,hi=large;
+  for(let font=large;lo<=hi;font=lo+2*Math.floor((hi-lo)/4)){
+    set(font);
+    const lines=wrap(ctx,text,width);
+    if(lines.length*font*1.2<=height||font===small){
+      best={font,lines};lo=font+2;
+    }else hi=font-2;
+  }
+  set(best.font);return best;
+}
+
+// 낱말 가운데서 끊으면 4학년이 읽다 멈춘다. 띄어쓴 자리에서 접고, 한 낱말이 줄보다 길 때만 글자에서 접는다.
 function wrap(ctx, text, maxW) {
   const out = [];
   let line = '';
-  for (const ch of text) {
-    if (ch === '\n') { out.push(line); line = ''; continue; }
-    const t = line + ch;
-    if (ctx.measureText(t).width > maxW && line) { out.push(line); line = ch; }
-    else line = t;
+  for (const word of text.match(/[^ \n]+|[ \n]/gu)??[]) {
+    if (word === '\n') { out.push(line); line = ''; continue; }
+    if(ctx.measureText(line+word).width<=maxW){line+=word;continue}
+    if(word===' '&&line){out.push(line);line='';continue}
+    if(line.endsWith(' ')&&line.length>1){
+      out.push(line.slice(0,-1));line='';
+      if(ctx.measureText(word).width<=maxW){line=word;continue}
+    }
+    for(const ch of word){
+      if(line&&ctx.measureText(line+ch).width>maxW){out.push(line);line=''}
+      line+=ch;
+    }
   }
   if (line) out.push(line);
   return out;
@@ -51,12 +79,12 @@ function paint(cv, title, body, glowHex, dim) {
 
   c.textBaseline = 'top';
   c.fillStyle = dim ? '#3c464c' : glow;
-  c.font = '600 27px "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif';
+  c.font = '700 29px "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif';
   c.fillText(title, 24, 20);
 
   c.fillStyle = dim ? '#333c42' : '#dfe9ea';
-  c.font = '400 24px "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif';
-  wrap(c, body, PX - 48).slice(0, 3).forEach((l, i) => c.fillText(l, 24, 62 + i * 31));
+  const {font,lines}=fit(c,body,PX-48,PY-70,600,22,40);
+  lines.forEach((l, i) => c.fillText(l, 24, 60 + i * font * 1.2));
 }
 
 // side: -1이면 왼쪽 벽(방 안쪽 +x를 봄), +1이면 오른쪽 벽(−x를 봄).

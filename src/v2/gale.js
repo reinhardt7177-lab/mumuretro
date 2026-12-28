@@ -6,7 +6,8 @@ import {gates} from '../core/Journey.js';
 // 바람은 벽 뒤로는 못 오고, 넓은 벽 앞에서는 위로 솟아 활공막을 띄운다.
 // 바람은 늘 두 폭포 사이(북쪽)에서 불어온다.
 export const SNOW=1.5,TOP=SNOW+1.15;
-const W=2.7,D=.9,WIDE=2.5,FRONT=2.2,OVER=2.3,PERIOD=3.6;
+export const FRONT=2.2,OVER=2.3;
+const W=2.7,D=.9,WIDE=2.5,PERIOD=3.6;
 export const pillar={x:14.5,z:-14,w:2,d:2,h:4.4};
 // 흩어진 답장 세 장. low: 이보다 낮으면 손이 닿지 않는다.
 export const sheets=[{x:3,z:-19.9,h:2.8,box:true},{x:-15,z:-3.1,h:7.7,low:6.1},{x:14.5,z:-14,h:4.4,low:4.2}];
@@ -23,10 +24,11 @@ export function gale(blocks,saved,limit=()=>3){
  const survey=()=>{solids=[rim,screen,...blocks.filter(b=>!b.roof)]};
  survey();
  const top=b=>b.top??b.h,across=(b,x,r)=>Math.abs(x-b.x)<b.w/2+r;
- const lee=(x,z,y)=>solids.some(b=>{
+ const behindWall=(b,x,z,y)=>{
    const over=top(b)-y,behind=z-b.z-b.d/2;
    return over>.5&&behind>-b.d&&behind<Math.min(5,over*2.8)&&across(b,x,.15);
- });
+ };
+ const lee=(x,z,y)=>solids.some(b=>behindWall(b,x,z,y));
  const front=(x,z,y)=>solids.find(b=>{
    const ahead=b.z-b.d/2-z;
    return b.w>=WIDE&&ahead>-1&&ahead<FRONT&&y<top(b)+OVER&&across(b,x,.2);
@@ -50,12 +52,26 @@ export function gale(blocks,saved,limit=()=>3){
      if(apart({x:p.x,z:p.z,w:.68,d:.68},x,z,.05)&&blocks.every(b=>apart(b,x,z,.1)))return {x,z};
    }
  }
- const g={walls,found,power:0,time:0,steady:false,aim,lee,
+ const meets=(w,x,z)=>Math.abs(x-w.x)<W/2+.7&&Math.abs(z-w.z)<D/2+.85;
+ // Test the committed lane against the same wall footprint used by ram.
+ // A wall beside the tell must never be advertised as a successful block.
+ function guard(e,spot,distance){
+   const dx=Math.sin(e.face),dz=Math.cos(e.face);
+   const stops=w=>{
+     for(let r=.1;r<distance;r+=.1)if(meets(w,e.x+dx*r,e.z+dz*r))return true;
+     return meets(w,e.x+dx*distance,e.z+dz*distance);
+   };
+   if(walls.some(stops))return 'set';
+   return spot&&stops(spot)?'ready':'away';
+ }
+ const g={walls,found,power:0,time:0,steady:false,aim,lee,guard,
    get level(){return g.power*(g.steady?1:gust(g.time))},
    get count(){return found.filter(Boolean).length},
+   canRise:p=>!!front(p.x,p.z,p.y)&&!lee(p.x,p.z,p.y),
+   willCover:(p,spot)=>!!spot&&!spot.melt&&behindWall({x:spot.x,z:spot.z,w:W,d:D,h:TOP},p.x,p.z,p.y),
    clear(){while(walls.length)melt(walls[0])},
    // 무언가 들이받으면 벽도 부서진다.
-   ram(x,z){const w=walls.find(w=>Math.abs(x-w.x)<W/2+.7&&Math.abs(z-w.z)<D/2+.85);if(w)melt(w);return !!w},
+   ram(x,z){const w=walls.find(w=>meets(w,x,z));if(w)melt(w);return !!w},
    cast(p){
      const spot=aim(p);
      if(!spot)return;

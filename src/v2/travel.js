@@ -5,12 +5,12 @@ export function explorer(){
  return {x:0,z:94,y:1.76,vx:0,vz:0,vy:0,face:Math.PI,kit:false,
    grounded:true,swim:false,gliding:false,coyote:0,land:0,lift:0};
 }
-export function blocked(x,z,y,blocks,r=.34){
+export function blocked(x,z,y,blocks,r=.34,veil=false){
  // step: 헤엄치다 그대로 올라설 수 있는 낮은 얼음
  // 카메라가 한 프레임에 마흔 번 넘게 묻는다. 느린 기기에서 드러나서 콜백 없이 돈다.
  for(let i=0;i<blocks.length;i++){
    const b=blocks[i];
-   if(y<b.h && !b.step && Math.abs(x-b.x)<b.w*.5+r && Math.abs(z-b.z)<b.d*.5+r)return true;
+   if(y<b.h && !b.step && Math.abs(x-b.x)<b.w*.5+r && Math.abs(z-b.z)<b.d*.5+r && !(veil&&b.canopy))return true;
  }
  return false;
 }

@@ -6,9 +6,10 @@ import {palette,V} from './paint.js';
 import {shipModel,rig,clock as shipClock} from './shipPaint.js';
 import {CRANKS} from './lane.js';
 import {helm,resume,route,dial,awake,count,manual,FIRES} from './engine.js';
-import {engineRoom,solids,closeups} from './engineRoom.js';
+import {engineRoom,solids,closeups,prepareCovers} from './engineRoom.js';
 import {starflight} from './starflight.js';
 import {nextShip,SPARK} from './nextship.js';
+import {guideWinch} from './deckLights.js';
 import {NOTES} from '../shrine/dialogue.js';
 import {gates} from '../core/Journey.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -21,12 +22,13 @@ const HELM=V(0,0,-5.8),RING_X=[-1.45,0,1.45],TABLE=V(.4,.92,0),LEVER=V(3.35,0,-5
 const THEIRS=[1,1,1,1,1];
 const START=10.3,SMALL=.5,span={wake:9.6,ignite:6.4};
 // 카메라와 주인공 사이에 낀 돛대와 짐은 성글게 비운다. 갑판은 남긴다.
-const between={value:new T.Vector2(-9,0)};
+const between={value:new T.Vector2(-9,0)},behind={value:new T.Vector2()};
 const thin=shader=>{
- shader.uniforms.between=between;
- shader.fragmentShader='uniform vec2 between;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`{float rise=between.y-dot(vViewPosition,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);
+ shader.uniforms.between=between;shader.uniforms.behind=behind;
+ shader.fragmentShader='uniform vec2 between,behind;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`{float rise=between.y-dot(vViewPosition,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);
   float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-  if(rise>.2&&vViewPosition.z<between.x-1.2*grain&&length(vViewPosition.xy/vViewPosition.z)<.34+.1*grain)discard;}
+  float along=dot(vViewPosition,(viewMatrix*vec4(behind.x,0.,behind.y,0.)).xyz);
+  if(between.x>0.&&rise>.2&&along<between.x-.6*grain&&length(vViewPosition.xy/vViewPosition.z)<.34+.1*grain)discard;}
   #include <opaque_fragment>`);
 };
 const smooth=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)};
@@ -94,8 +96,11 @@ const halfWidth=z=>{
 
 let packed;
 // 해안을 짓는 동안 함께 받아 둔다.
-export const prefetch=()=>packed??=Promise.all([shipModel(),loadSpacePaint()]);
-export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,ring,tell,keep,gentle}){
+export function prefetch(){
+ prepareCovers();
+ return packed??=Promise.all([shipModel(),loadSpacePaint()]);
+}
+export async function starship({renderer,camera,avatar,models,openChat,onLeave,onWake,ring,tell,keep,gentle}){
  const [asset,paint]=await prefetch();
  const scene=new T.Scene(),hull=new T.Group(),state=helm(),sunAt=V(14,20,11),ship=rig(asset,'space',sunAt,thin);scene.add(hull);hull.add(ship.root);
  const get=name=>ship.nodes[name],drum=get('RecoveryDrum'),box=get('MailCase'),lid=get('MailLid');
@@ -140,11 +145,12 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
   if(chart){scene.remove(chart);chart.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})}
   chart=constellations([[0x6fd0ff,V(-84,17,6),r.sail.stars,r.sail.links],[0xff7d62,V(80,18,34),r.ladle.stars,r.ladle.links],
   [0xf4f1ff,V(6,19,92),[[-14,0],[-4,6],[-3,-6],[8,1],[15,7],[15,-5],[2,0],[-9,1]],[[0,1],[0,2],[1,3],[2,3],[3,4],[3,5]]]]);chart.name='별자리';scene.add(chart)};draw();
- const room=engineRoom(hull,thin,text=>tell(text)),drift=starflight(scene);
+ const room=engineRoom(hull,thin,text=>tell(text),models),drift=starflight(scene);
  // 처음 할 일을 가리키는 금빛. 엔진의 불은 어디 있는지 등이 깜빡여 알린다.
  const cue=new T.Mesh(new T.OctahedronGeometry(.2),new T.MeshBasicMaterial({color:0xff8a1c,transparent:true,depthTest:false}));cue.scale.y=1.6;cue.renderOrder=9;
  const flare=new T.Sprite(new T.SpriteMaterial({map:shine(),color:0xffc53a,transparent:true,depthTest:false}));flare.scale.setScalar(1.5);flare.renderOrder=8;cue.add(flare);hull.add(cue);
- const errand=()=>film||page||fly?null:awake(state)?LEVER:aboard||state.read?null:state.crank<CRANKS?V(4.3,0,4):TABLE;
+ const lights=guideWinch(hull,D.winch);
+ const errand=()=>film||page||fly?null:awake(state)?LEVER:aboard||state.read?null:state.crank<CRANKS?D.winch:TABLE;
  // 항로가 맞으면 뱃머리에서 별까지 금빛 길이 켜진다.
  const lane=new T.InstancedMesh(new T.OctahedronGeometry(.26),new T.MeshBasicMaterial({color:0xffd06a}),46),dot=new T.Object3D();
  lane.frustumCulled=false;scene.add(lane);
@@ -161,6 +167,7 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
  // 선실만 카메라를 막는다. 돛과 밧줄은 머리 위에 있다.
  const solid=new T.Mesh(new T.BoxGeometry(4.2,4.8,6),new T.MeshBasicMaterial({visible:false}));solid.position.set(-4.05,2.4,-11.1);hull.add(solid);
  rects.cameraOccluders=[solid];rects.cameraApproachZones=closeups;
+ rects.frameBench=(actor,target,desired,dt)=>room.frameBench(actor,target,desired,dt,state.book&&!fly&&!guest?.root.visible,camera.aspect);
  const carrier=new T.Group(),actor=new RoomActor(carrier,avatar,0,rects);actor.freeCam=true;hull.add(carrier);
  // 손 닿는 거리(아래 reach)는 밀려나는 거리보다 늘 길다.
  actor.obstacles=[...solids,{x:.4,z:0,r:1.5},{x:-1.9,z:-5.8,x2:1.9,z2:-5.8,r:.95},{x:0,z:-9.4,r:2.8},{x:LEVER.x,z:LEVER.z,r:.72},{x:-5.62,z:2.5,r:.36},{x:5.62,z:2.5,r:.36},
@@ -191,7 +198,7 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
  const prompt=()=>{
    if(fly)return aboard&&drift.now.t>1&&drift.now.t<drift.now.gate-3?`E — 바로 ${drift.names[to]}에 내려앉기`:null;
    if(film||page||near===null)return null;
-   if(near==='winch')return state.crank?'E — 손잡이 더 돌리기':'E — 손잡이 돌리기';
+   if(near==='winch')return 'E — 손잡이 돌리기  '+state.crank+' / '+CRANKS;
    if(near==='parcel')return 'E — 소포 열기';
    if(near==='shelf')return 'E — 유리병 들여다보기';
    if(near==='lever')return awake(state)?'E — 엔진 점화':`엔진이 잠들어 있다. 불이 ${FIRES-count(state)}개 모자라다.`;
@@ -286,8 +293,17 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
    const lighting=film?.id==='ignite'?film.t:null;
    arm.rotation.z=lighting!==null||fly?.7:-.45;
    // 푼 만큼 창에 불이 들어온다. 점화할 때는 다섯이 차례로 다시 켜진다.
-   room.update(clock,dt,state,near,guest?.root.visible?sparks:lighting!==null?Math.floor(lighting/.5):count(state),fly?1:lighting>2.9?Math.min(1,(lighting-2.9)/1.2):0);drift.update(clock);
-   const mark=errand();cue.visible=!!mark;if(mark){cue.position.set(mark.x,2.5+Math.min(1.9,.27*dist(actor.position,mark.x,mark.z))+.12*Math.sin(clock*3),mark.z);cue.rotation.y=clock*2}
+   room.update(clock,dt,state,near,actor.position,guest?.root.visible?sparks:lighting!==null?Math.floor(lighting/.5):count(state),fly?1:lighting>2.9?Math.min(1,(lighting-2.9)/1.2):0);drift.update(clock);
+   const mark=errand(),seeking=mark===D.winch;
+   lights(clock,seeking,actor.position);
+   // A through-wall marker over the star chart looks like the handle
+   // itself. Reveal it only once the player is level with that desk.
+   cue.visible=!!mark&&(!seeking||actor.position.z<7.1||actor.position.x>4.14);
+   if(mark){
+     // Keep the winch beacon below the top edge even when standing next to it.
+     cue.position.set(mark.x,1.84+Math.min(1.08,.14*dist(actor.position,mark.x,mark.z))+.09*Math.sin(clock*3),mark.z);
+     cue.rotation.y=clock*2;
+   }
    lane.visible=dawned>.02&&!fly;
    if(lane.visible)for(let i=0;i<46;i++){
      const u=(i+clock*1.6%1)/46,k=smooth(dawned*2.2-u*1.2)*(1-.55*u);
@@ -308,7 +324,11 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
    near=page?null:reach();animate(dt);
    if(!page){if(intent.action)act();if(film){shoot();return}actor.update(dt,intent,camera)}
    actor.updateCamera(camera,look,dt);
-   between.value.set(camera.position.distanceTo(actor.position)-1.1,camera.position.y-actor.position.y);
+   // Test depth along the deck, not along the pitched lens. Looking down
+   // otherwise makes the reading surface itself count as an occluder.
+   behind.value.set(camera.position.x-actor.position.x,camera.position.z-actor.position.z);
+   between.value.set(behind.value.length()-.45,camera.position.y-actor.position.y);
+   behind.value.normalize();
  }
  function skip(){
    if(!film)return;
@@ -385,7 +405,7 @@ export async function starship({renderer,camera,avatar,openChat,onLeave,onWake,r
  for(const map of [...Object.values(paint),print,ship.cloth.map]){renderer.initTexture(map);await new Promise(r=>setTimeout(r))}
  }
  await ready(gentle);
- return {enter,ready,leave,other,rehearse,rest,step,skip,look,actor,talk,state,scene,mood:'sail',ship:true,
+ return {enter,ready,leave,other,rehearse,rest,step,skip,look,actor,talk,state,scene,mood:'sail',ship:true,errand,
    get inside(){return 'ship'},get prompt(){return prompt()},get goal(){return goal()},get name(){return '우주 범선'},
    get power(){return false},get film(){return film},get flying(){return fly},get voyage(){return drift.now},get mist(){return fly?smooth((drift.now.t-drift.now.end+1.3)/1.2):0},get line(){return line()},get lifted(){return raised},
    // 앞에는 물음 여섯, 뒷장에는 이 별로 오는 길. 답은 어디에도 없다.

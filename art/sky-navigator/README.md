@@ -1,5 +1,7 @@
 # 하늘의 항해사 — 캐릭터 디자인 확정
 
+[v04 게임 캐릭터와 네 가지 촬영 자세](v04/README.md) · [원화 대조 및 동작 검증 기록](../../reports/2026-12-27/NAVIGATOR.md)
+
 2026-09-10. 사용자 선택: 세 후보 중 **02 SKY NAVIGATOR**.
 
 ![제작용 시안](sky-navigator-turnaround-v01.png)

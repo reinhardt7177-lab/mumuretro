@@ -4,14 +4,14 @@ import {KEEPERS,ENDING_COAST} from '../shrine/dialogue.js';
 import {FIRE_AUDIENCE} from '../shrine/SanctumState.js';
 import {buildRoom} from '../shrine/Room.js';
 import {RoomActor} from '../shrine/RoomActor.js';
-import {loadBalanceTemple} from '../shrine/BalanceTemple.js';
+import {loadBalanceTemple,loadWaymarks} from '../shrine/BalanceTemple.js';
 import {syncSeparationHands} from '../shrine/SeparationArt.js';
-import {loadHeritageCore} from '../core/HeritageAssets.js';
 import {CarryPresentation,carriedItem,hasHeld} from '../sphere/CarryPresentation.js';
-import {prepareInteriorScene,syncInteriorScene} from '../render/InteriorDirection.js';
+import {syncInteriorScene} from '../render/InteriorDirection.js';
 import {WaterBraceletFx} from '../render/WaterBraceletFx.js';
 import {sfx,startAudio,sceneBgm,setMuted} from '../core/Audio.js';
 import {loadNavigator} from '../sphere/Navigator.js';
+import {loadChambers} from './chamberArt.js';
 import {dress} from './templeLight.js';
 
 // 사당 여섯의 규칙과 저장은 그대로 두고, 해안의 엔진 안에서 돌린다.
@@ -25,10 +25,19 @@ const won={balance:'균형의 지혜를 얻었어요. 사당은 이제 잠들었
 const blank=()=>({mode:'planet',inShrine:false,position:[0,60,0],heading:[0,0,-1],cleared:[],
  lab:{version:1,dials:[0,0,0]},forage:{version:1},map:{version:1},notebook:{version:1},kitchen:{version:1}});
 
-let packed;
-export const prefetch=()=>packed??=Promise.all([loadBalanceTemple(),loadHeritageCore(),loadNavigator()]);
+// The two legacy exteriors and the old 3D notebook belong to classic.html.
+// Each interior loads its own equipment and keeper in buildRoom.
+const libraries=new Map();
+export function prefetch(key='balance'){
+ if(key==='water'||key==='fire')return loadNavigator();
+ const load=key==='balance'?loadBalanceTemple:loadWaymarks;
+ if(!libraries.has(load))libraries.set(load,Promise.all([load(),loadNavigator()]).catch(e=>{
+   libraries.delete(load);throw e;
+ }));
+ return libraries.get(load);
+}
 
-export function temples({renderer,camera,sky,art,book,avatar,say,onLeave,openChat}){
+export function temples({renderer,camera,sky,art,oats,book,avatar,say,onLeave,openChat}){
  const carrier=new T.Group(),actor=new RoomActor(carrier,avatar,0,[]);
  const hands=new CarryPresentation(),rooms=new Map();
  const look={yaw:0,camPitch:.42,camDist:9,consumeYaw(){const d=this.yaw;this.yaw=0;return d}};
@@ -76,14 +85,64 @@ export function temples({renderer,camera,sky,art,book,avatar,say,onLeave,openCha
  }
  // 문에 다가가는 동안 방을 다 지어 둔다. 문을 열 때는 기다릴 것이 없다.
  const pending=new Map();
+ // compileAsync links shaders but defers vertex buffers, textures, the
+ // shadow pass and per-object callbacks until a real draw. Prime the exact
+ // entry view behind the passage mist, without touching the front buffer.
+ let primer;
+ async function firstView(){
+   room.dressed.update(actor.position,0,camera);
+   const old=renderer.getRenderTarget(),auto=renderer.shadowMap.autoUpdate;
+   const night=sky.material.uniforms.twilight;
+   const before=night.value;
+   primer??=new T.WebGLRenderTarget(88,64);
+   primer.isXRRenderTarget=true;
+   primer.texture.colorSpace=renderer.outputColorSpace;
+   try{
+     renderer.setRenderTarget(primer);
+     night.value=room.dressed.twilight;
+     renderer.shadowMap.autoUpdate=true;
+     renderer.render(room.scene,camera);
+   }finally{
+     renderer.setRenderTarget(old);night.value=before;
+     renderer.shadowMap.autoUpdate=auto;
+   }
+   // Yield to the browser while it submits the shadow map and the first
+   // batch of textures. A CPU wait or a synchronous readback would stall
+   // the passage animation. A missing graphics fence is not fatal.
+   const gl=renderer.getContext();
+   const sync=gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+   if(!sync){await new Promise(requestAnimationFrame);return}
+   gl.flush();
+   try{
+     const limit=performance.now()+720;
+     do{
+       await new Promise(requestAnimationFrame);
+     }while(gl.clientWaitSync(sync,0,0)===gl.TIMEOUT_EXPIRED&&performance.now()<limit);
+   }finally{gl.deleteSync(sync)}
+ }
  function prepare(key){
    if(!pending.has(key))pending.set(key,(async()=>{
-     await prefetch();
+     const ornaments=loadChambers();
+     await prefetch(key);
      const next=build(key);
      await next.ready;if(next.error)throw next.error;
-     const craft=prepareInteriorScene(renderer,next.scene);
-     await Promise.all([next.final?.heritagePromise,craft?.ready]);
-     next.dressed=dress(next,{sky,art,camera});
+     // Room.ready includes the door witnesses installed in registerInteriorRoom.
+     // dress() supplies the coastal sky and its own lighting, and explicitly
+     // clears scene.environment. Do not bake a PMREM that no frame will use.
+     await Promise.all([next.final?.heritagePromise,next.dungeon?.heritagePromise]);
+     // Upload the original deity texture before compiling the full room.
+     // Its three detail levels share it. A deferred image upload in the
+     // shadow pass can otherwise stall all earlier work in the draw queue.
+     if(key==='water'&&next.final?.deity){
+       await new Promise(requestAnimationFrame);
+       next.final.deity.traverse(o=>{
+         if(o.material?.map)renderer.initTexture(o.material.map);
+       });
+     }
+     const forms=new Map(await ornaments);
+     if(oats)forms.set('Oats',oats);
+     next.dressed=dress(next,{sky,art,actor,ornaments:forms});
+     await new Promise(requestAnimationFrame);
      await renderer.compileAsync(next.scene,camera);
      return next;
    })().catch(error=>{pending.delete(key);rooms.delete(key);throw error}));
@@ -108,8 +167,13 @@ export function temples({renderer,camera,sky,art,book,avatar,say,onLeave,openCha
    carrier.add(avatar);room.scene.add(carrier);
    if(id==='water')bracelet??=new WaterBraceletFx();
    actor.setAt(0,ENTRY_Z,-1);room.resume?.(actor);room.hasProgress=true;
-   look.yaw=0;actor.updateCamera(camera,look,0);
-   try{await renderer.compileAsync(room.scene,camera)}
+   look.yaw=0;
+   try{
+     // The hero and its equipment are the only new materials here.
+     await renderer.compileAsync(carrier,camera,room.scene);
+     actor.updateCamera(camera,look,0);
+     if(!room.warmed){await firstView();room.warmed=true}
+   }
    catch(error){goHome();throw error}
    // 불러오는 동안에도 해안은 한 프레임씩 돈다. 휘두르던 칼의 발 디딤이 그새 주인공을 3.6m 밀어 놓았다.
    avatar.position.set(0,0,0);avatar.rotation.set(0,0,0);

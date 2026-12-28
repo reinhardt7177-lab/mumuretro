@@ -1,13 +1,38 @@
 import * as T from 'three';
 import {patternBook} from './patterns.js';
 
+// Motion owns mutable joint angles and interleaved glove buffers. A paused
+// player and the inspection puppet must never advance the same instance.
+function pilotMotion(api){
+ return {
+   motion:api.motion_held??api.motion,
+   wrist:api.wrist,
+   correction:new Float32Array(api.memory.buffer,api.wrist(0,0,1,0),4),
+   joints:new Float32Array(api.memory.buffer,api.motion(0,0,5,0,0,0,0,0,0,0,0,0,0),40),
+   glove(side){
+     const data=new T.InterleavedBuffer(new Float32Array(api.memory.buffer,
+       api.glove_vertices(side),api.glove_capacity()*9),9).setUsage(T.DynamicDrawUsage);
+     const geo=new T.BufferGeometry();
+     for(const [i,key] of ['position','normal','color'].entries())
+       geo.setAttribute(key,new T.InterleavedBufferAttribute(data,3,3*i));
+     geo.setIndex(new T.BufferAttribute(new Uint16Array(api.memory.buffer,
+       api.glove_indices(side),api.glove_count(side)),1));
+     let revision=api.glove_revision(side);
+     return {geo,update(){
+       const next=api.glove_revision(side);
+       if(next!==revision){revision=next;data.needsUpdate=true}
+     }};
+   },
+ };
+}
+
 // One WebAssembly instance serves both banks. Keep the old construction
 // paths available on devices where the browser blocks WebAssembly.
-export async function landscape(){
+export async function landscape(canopies){
  try{
    const response=await fetch(new URL('../../assets/v2/landscape.wasm',import.meta.url));
    if(!response.ok)throw Error(response.statusText);
-   const {instance}=await WebAssembly.instantiate(await response.arrayBuffer());
+   const {instance,module}=await WebAssembly.instantiate(await response.arrayBuffer());
    const api=instance.exports;
    const source=new TextDecoder().decode(new Uint8Array(api.memory.buffer,api.shaders(),api.shader_size()));
    const shaders=Object.fromEntries(source.split('\0').filter(Boolean).map(entry=>{
@@ -44,7 +69,7 @@ export async function landscape(){
    }
    const pigment=new T.DataTexture(new Uint8Array(api.memory.buffer,api.pigment(),256*256*4).slice(),256,256);
    pigment.wrapS=pigment.wrapT=T.RepeatWrapping;pigment.generateMipmaps=true;
-   pigment.minFilter=T.LinearMipmapLinearFilter;pigment.needsUpdate=true;
+   pigment.minFilter=T.LinearMipmapLinearFilter;pigment.magFilter=T.LinearFilter;pigment.needsUpdate=true;
    function ridge(layer,cols,rows){
      const ptr=api.ridge(layer,cols,rows);
      if(!ptr)throw RangeError('Invalid mountain grid');
@@ -60,41 +85,66 @@ export async function landscape(){
    tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.anisotropy=4;tex.needsUpdate=true;
    const canopy=new T.TextureLoader().load('assets/textures/fieldwork-canopy-v01.png');
    canopy.colorSpace=T.SRGBColorSpace;
-   const sprays=new T.MeshLambertMaterial({vertexColors:true,map:canopy,alphaTest:.38,side:T.DoubleSide});
+   const sprays=new T.MeshLambertMaterial({vertexColors:true,map:canopy,alphaTest:.33,alphaToCoverage:true,side:T.DoubleSide});
    const wind={value:0};
    // 숲속에서 카메라와 주인공 사이에 낀 잎을 점점이 비운다. 0이면 그대로 둔다.
    const veil={value:0};
    const leaves=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
    leaves.onBeforeCompile=shader=>{
-     shader.uniforms.breeze=wind;shader.uniforms.veil=veil;
-     shader.fragmentShader='uniform float veil;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+     shader.uniforms.breeze=wind;shader.uniforms.veil=veil;shader.uniforms.flecks={value:tex};
+     shader.fragmentShader='uniform float veil;uniform sampler2D flecks; varying vec4 bough;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
        float grain=fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))));
        if(1./gl_FragCoord.w<veil-1.8*grain)discard;
+      `).replace('#include <color_fragment>',`
+        #include <color_fragment>
+        {
+          vec2 p=bough.xz+vec2(.18,-.81)*bough.y;
+          vec3 fleck=texture2D(flecks,p*.36).rgb;
+          float leafWash=smoothstep(.36,.62,fleck.x+.15*fleck.y);
+          float sun=clamp(leafWash*.74+fleck.z*.36,0.,1.);
+          diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.73,.85,.99),vec3(1.32,1.16,.94),sun),bough.w);
+        }
      `);
-     shader.vertexShader='attribute float flex; uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+     shader.vertexShader='attribute float flex; uniform float breeze;varying vec4 bough;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
        #include <begin_vertex>
        float phase=dot(instanceMatrix[3].xz,vec2(.62,.31))+breeze*1.65;
-       transformed.x+=flex*.006*position.y*(sin(phase)+.37*sin(3.15*phase+position.z*8.));
+        vec4 rooted=instanceMatrix*vec4(position,1.);
+        bough=vec4(rooted.xyz,flex);
+        float movement=.74*sin(phase)+.38*sin(phase*1.73+position.z*8.);
+        float ripple=sin(phase*3.24+dot(rooted.xyz,vec3(.93,1.5,.66)));
+        transformed.x+=flex*position.y*(.014*movement+.003*ripple);
+        transformed.y+=flex*position.y*(.004*movement+.002*ripple);
      `);
    };
    sprays.onBeforeCompile=leaves.onBeforeCompile;
-   const library=new Map();
+   const library=new Map(),orchard=await canopies;
    // Reuse the first game's 4x4 leaf atlas. Graft one spray at the tip of
    // each mature oak twig, sharing the wind phase with the solid canopy.
+   // With sculpted boughs, place sprays on outward-facing vertices only.
    function sprayGeometry(g){
      const p=g.attributes.position,pos=[],colors=[],uv=[],idx=[];
-     for(let i=0;i<p.count;i+=12){
-       while(i<p.count&&!g.attributes.flex.getX(i))i+=3;
-       if(i>=p.count)break;
-       const tip=new T.Vector3().fromBufferAttribute(p,i+2);
-       const base=new T.Vector3().fromBufferAttribute(p,i);
-       const d=tip.clone().sub(base).normalize();
-       const w=new T.Vector3(-d.z,0,d.x).normalize().multiplyScalar(.071);
+     for(let i=0;i<p.count;i+=orchard?1:12){
+       let d,tip;
+       if(orchard){
+         if(!g.attributes.flex.getX(i)||i%3===0)continue;
+         tip=new T.Vector3().fromBufferAttribute(p,i);
+         d=new T.Vector3().fromBufferAttribute(g.attributes.normal,i);
+         if(d.x*tip.x+d.z*tip.z<.038||d.y<-.63)continue;
+         d.y=.22+.64*d.y+.4*Math.sin(i*3.41);d.normalize();
+       }else{
+         while(i<p.count&&!g.attributes.flex.getX(i))i+=3;
+         if(i+2>=p.count)break;
+         tip=new T.Vector3().fromBufferAttribute(p,i+2);
+         const base=new T.Vector3().fromBufferAttribute(p,i);
+         d=tip.clone().sub(base).normalize();
+       }
+       const w=new T.Vector3(-d.z,0,d.x).normalize().multiplyScalar(orchard?.046:.071);
+       if(orchard)w.applyAxisAngle(d,1.24*Math.cos(i*2.74));
        const k=pos.length/3,v=(k/4)%16;
        const c=g.attributes.color;
        for(const [u,t] of [[0,0],[1,0],[1,1],[0,1]]){
-         const b=tip.clone().addScaledVector(d,t*.153-.057).addScaledVector(w,u*2-1);
-         b.y+=t*.043;
+         const b=tip.clone().addScaledVector(d,orchard?t*.111-.038:t*.153-.057).addScaledVector(w,u*2-1);
+         b.y+=t*(orchard?.011:.043);
          pos.push(b.x,b.y,b.z);
          colors.push(c.getX(i)*1.87,c.getY(i)*1.67,c.getZ(i)*1.78);
          uv.push((v%4+u)/4,(Math.floor(v/4)+t)/4);
@@ -110,6 +160,7 @@ export async function landscape(){
    }
    function model(kind,near){
      const key=kind*2+Number(near);
+     if(orchard?.[key])return orchard[key];
      if(library.has(key))return library.get(key);
      const n=api.tree(kind,+near,1343+key*19);
      const verts=new Float32Array(api.memory.buffer,api.branches(),n*7);
@@ -193,33 +244,17 @@ export async function landscape(){
      return material;
    }
    const effects={
+     ...pilotMotion(api),
      patterns:patternBook(api),
-     motion:api.motion,
      dashDistance:api.dash_distance,tempo:api.tempo,contact:api.contact,
      feedbackTick:api.feedback_tick,feedbackFrame:api.feedback_frame,recoil:api.recoil,
-     wrist:api.wrist,
-     correction:new Float32Array(api.memory.buffer,api.wrist(0,0,1,0),4),
      sweep:api.sweep,
-     joints:new Float32Array(api.memory.buffer,api.motion(0,0,5,0,0,0,0,0,0,0,0,0,0),40),
-     glove(side){
-       const data=new T.InterleavedBuffer(new Float32Array(api.memory.buffer,
-         api.glove_vertices(side),api.glove_capacity()*9),9).setUsage(T.DynamicDrawUsage);
-       const geo=new T.BufferGeometry();
-       for(const [i,key] of ['position','normal','color'].entries())
-         geo.setAttribute(key,new T.InterleavedBufferAttribute(data,3,3*i));
-       geo.setIndex(new T.BufferAttribute(new Uint16Array(api.memory.buffer,
-         api.glove_indices(side),api.glove_count(side)),1));
-       let revision=api.glove_revision(side);
-       return {geo,update(){
-         const next=api.glove_revision(side);
-         if(next!==revision){revision=next;data.needsUpdate=true}
-       }};
-     },
      frame:api.star_frame,
      pose:new Float32Array(api.memory.buffer,api.fx_pose(),9),
      stream:new Float32Array(api.memory.buffer,api.fx_vertices(),api.fx_capacity()*7)
    };
-   return {veil,grove,surface,swell,silk,ridge,pigment,wind,nightfall:{value:0},shaders,batch,geometry,grid,overlook,scatter,effects,
+   const portraitMotion=()=>pilotMotion(new WebAssembly.Instance(module).exports);
+   return {veil,grove,surface,swell,silk,ridge,pigment,wind,nightfall:{value:0},shaders,batch,geometry,grid,overlook,scatter,effects,portraitMotion,
      update(time){wind.value=time}};
  }catch(error){console.warn('기본 지형을 사용합니다.',error);return null}
 }

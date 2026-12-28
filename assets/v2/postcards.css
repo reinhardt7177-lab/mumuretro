@@ -1,0 +1,108 @@
+/* Wind post. A clear glass centre, with controls inside the safe edge. */
+body.observing>:not(#scope,#view,#proof){visibility:hidden!important;transition:none!important}
+dialog#scope[open]{
+ --edge:clamp(9px,3vmin,42px);
+ position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;
+ margin:0;padding:0;background:transparent;border:0;box-shadow:none;border-radius:0;
+ touch-action:none;overflow:hidden;color:var(--linen);cursor:crosshair;
+}
+#scope::backdrop{background:transparent}
+#scope .eyepiece{
+ position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(circle closest-side,#13232d00 61%,#091f26aa 127%,#041920dc 198%);
+ box-shadow:inset 0 0 6vmin #001d25bf;
+}
+#scope .reticle{
+ position:absolute;left:50%;top:50%;translate:-50% -50%;width:clamp(40px,18vmin,174px);aspect-ratio:1;
+ color:#fff8d7;border-radius:50%;border:1.5px solid currentColor;pointer-events:none;filter:drop-shadow(0 1px 2px #273434)
+}
+#scope .reticle::after,#scope .reticle::before{content:"";position:absolute;inset:-8%;
+ background:linear-gradient(90deg,currentColor 16%,transparent 16% 84%,currentColor 84%) center/100% 2px no-repeat}
+#scope .reticle::after{rotate:90deg}
+#scope .reticle i{position:absolute;inset:46%;border:2px solid currentColor;rotate:45deg}
+#scope.aligned .reticle{color:#a4ffcb;box-shadow:0 0 0 6px #70fac144}
+#scope.aligned .reticle i{background:currentColor}
+#sight,#unfocus,#shutterBar{
+ position:absolute;top:max(env(safe-area-inset-top),var(--edge));background:#082d34e0;border:1px solid #e4ca88a6;
+ border-radius:9px;box-shadow:0 3px 10px #0316263b;color:var(--cream)
+}
+#sight{
+ left:max(env(safe-area-inset-left),var(--edge));padding:11px 16px;max-width:calc(100% - 82px - var(--edge) - env(safe-area-inset-left) - env(safe-area-inset-right));
+ font:bold clamp(16px,2.4vmin,22px)/1.34 var(--letter);word-break:keep-all
+}
+#unfocus{right:max(env(safe-area-inset-right),var(--edge));border-radius:50%;width:46px;height:46px;padding:0;font-size:20px}
+#shutterBar{
+ display:flex;align-items:center;gap:9px;justify-content:center;
+ left:50%;translate:-50%;bottom:max(env(safe-area-inset-bottom),var(--edge));top:auto;
+ padding:7px 8px 7px 17px;width:max-content;max-width:calc(100% - 2 * var(--edge) - env(safe-area-inset-left) - env(safe-area-inset-right));
+}
+#lensTips{margin:0 12px 0 0;font-size:15px}
+#aiming{color:var(--glow);font-weight:700;min-width:86px;text-align:center}
+#scope.aligned #aiming{color:#a4ffcb}
+#shutterBar button{font-size:16px;color:inherit;background:#22716b;min-height:44px;border:1px solid #eed8a5a1;padding:7px 13px}
+#shutterBar #expose{color:#0e363a;background:var(--glow)}
+#shutterBar #expose:disabled{opacity:.57}
+#scope kbd{color:inherit;background:transparent;border:1px solid currentColor;margin-right:2px}
+#scope button:focus-visible,#proof :is(a,button):focus-visible{outline:3px solid #e59239;outline-offset:1px}
+dialog#proof[open]{display:grid;grid-template-rows:minmax(88px,1fr) auto auto;background:var(--linen);color:var(--ink);
+ gap:12px;max-width:94vw;width:fit-content;max-height:92dvh;padding:clamp(8px,2vmin,24px);border:1px solid #c0975b;overflow:auto}
+#proof .printMount{height:100%;min-height:0;max-height:62dvh;justify-self:center}
+#negative{display:block;width:auto;height:auto;max-height:min(62dvh,100%);max-width:min(84vw,880px);object-fit:contain}
+#proof .inscription{position:relative;padding:2px 7px;max-width:100%;word-break:keep-all}
+#proof h2{font:bold clamp(20px,3.5vmin,32px)/1.42 var(--letter);margin:5px 0}
+#proof small{color:#9e522d;font-weight:bold;letter-spacing:.09em}
+#proof p{margin:0;line-height:1.6}
+#proof .printTools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px dashed var(--brass);padding-top:8px}
+#proof .printTools a{padding:10px 8px;min-height:44px;color:var(--fern);display:flex;align-items:center}
+#proof #putAway{background:var(--fern);color:var(--cream);padding:8px 16px;min-height:44px}
+#souvenirs{margin:24px 0 16px;border-top:1px solid #bc995a7d;padding-top:12px}
+#souvenirs h2{font:bold 21px var(--letter);margin:4px 0}
+#prints article{display:grid;grid-template-columns:clamp(60px,18vw,96px) minmax(0,1fr);gap:3px 16px;align-items:center;margin-top:14px}
+#prints article>:is(i,button){background:#ebdfbc;border:2px solid #fffaf0;width:100%;aspect-ratio:1.39;padding:0;display:grid;
+ place-items:center;grid-column:1;grid-row:1/3;box-shadow:0 1px 4px #63512570;border-radius:3px;color:#946433;font:22px var(--letter)}
+#prints article strong{grid-column:2;align-self:end;font-size:16px}
+#prints article span{grid-column:2;align-self:start;font-size:15px;line-height:1.55}
+#prints article img{width:100%;height:100%;object-fit:cover;min-height:0}
+#prints button:hover{outline:2px solid var(--brass);rotate:-2deg}
+#prints article button.find-lens{min-height:44px;border-color:#ac7c45;color:var(--ink);border-radius:5px;
+  font:700 14px/1.4 system-ui;background:linear-gradient(#ffeece,#efd9ac);box-shadow:inset 0 0 0 2px var(--linen)}
+#prints article button.find-lens[aria-pressed=true]{background:var(--fern);color:var(--linen);border-color:var(--ink)}
+@media(max-height:490px) and (max-width:369px),(max-width:269px){
+ dialog#proof[open]{display:flex;flex-direction:column;justify-content:flex-start;gap:6px;padding:7px}
+ #proof .printMount{flex:none;height:auto;display:flex;justify-content:center}
+ #proof #negative{max-width:100%;max-height:39dvh}
+ #proof .inscription{padding:0;flex:none}
+ #proof .inscription p{font-size:15px;line-height:1.4}
+ #proof .printTools{gap:0;background:var(--linen);padding-top:4px;flex:none}
+ #proof .printTools :is(a,#putAway){font-size:14px;padding:5px}
+}
+@media(max-width:760px),(pointer:coarse){#scope kbd{display:none}}
+@media(max-width:620px),(max-height:360px){
+ #shutterBar{gap:6px;padding:5px}
+ #shutterBar button{font-size:15px;padding:6px 10px}
+ #lensTips{position:absolute;bottom:calc(100% + 8px);white-space:nowrap;margin:0;padding:5px 9px;border-radius:6px;color:white;background:#082d34cb}
+}
+@media(max-width:300px),(max-height:300px){
+ #lensTips{display:none}
+ #shutterBar{gap:4px;padding:3px}
+ #shutterBar button{padding:5px 7px}
+ #aiming{font-size:14px;min-width:65px}
+ #sight{font-size:14px;padding:7px}
+ #scope kbd{display:none}
+}
+@media(max-width:250px){#shutterBar{flex-wrap:wrap}#aiming{width:100%}#sight{max-width:calc(100% - 74px)}}
+@media(max-height:490px) and (min-width:370px){
+ dialog#proof[open]{grid-template-columns:minmax(155px,1fr) minmax(176px,32%);grid-template-rows:minmax(10px,1fr) auto;width:min(930px,94vw)}
+ #proof .printMount{grid-row:1/3;max-width:100%;max-height:80dvh;align-self:center;display:grid;align-items:center}
+ #negative{max-height:80dvh;max-width:100%}
+ #proof .inscription{overflow:auto}
+ #proof #putAway{padding:5px 10px}
+}
+@media(max-height:300px) and (min-width:370px){
+ dialog#proof[open]{grid-template-columns:minmax(0,1fr) minmax(177px,53%);gap:5px 8px;padding:6px}
+ #proof .inscription{padding:0}
+ #proof .inscription p{font-size:14px;line-height:1.39}
+ #proof .inscription h2{margin:0}
+ #proof .printTools{padding-top:0}
+ #proof .printTools :is(a,#putAway){font-size:14px;padding:4px 7px}
+}

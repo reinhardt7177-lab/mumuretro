@@ -16,11 +16,20 @@ fn mix(a:f32,b:f32,f:f32)->f32 { a+(b-a)*f }
 #[no_mangle]
 pub extern "C" fn motion(t:f32,dt:f32,mode:u32,speed:f32,combo:u32,
     swing:f32,cast:f32,dash:f32,hurt:f32,shot:f32,yaw:f32,dx:f32,dz:f32)->*mut f32 {
+    motion_held(t,dt,mode,speed,combo,swing,cast,dash,hurt,shot,yaw,dx,dz,0,0.,0.)
+}
+
+// Preserve the original ABI and joint layout. Extra controls only drive
+// the gloves; both the coast and the photo scene sample them per frame.
+#[no_mangle]
+pub extern "C" fn motion_held(t:f32,dt:f32,mode:u32,speed:f32,combo:u32,
+    swing:f32,cast:f32,dash:f32,hurt:f32,shot:f32,yaw:f32,dx:f32,dz:f32,
+    style:u32,amount:f32,transition:f32)->*mut f32 {
     // 0 locomotion, 1 melee, 2 star arrow, 3 bloom, 4 swimming, 5 hard reset
     let out=unsafe { &mut *(&raw mut POSE) };
     if mode==5 {
         out.fill(0.);
-        crate::hands::update(mode,0.,0.,0.,0.,0.,0.);
+        crate::hands::update(mode,0.,0.,0.,0.,0.,0.,(0,0.,0.));
         return out.as_mut_ptr()
     }
     let dt=dt.clamp(0.,0.075);
@@ -58,7 +67,7 @@ pub extern "C" fn motion(t:f32,dt:f32,mode:u32,speed:f32,combo:u32,
         out[16..20].copy_from_slice(&[0.21+0.26*kick,0.44+0.24*kick,0.21-0.26*kick,0.44-0.24*kick]);
         out[20..34].fill(0.);
         out[36..].fill(0.);
-        crate::hands::update(mode,dt,0.,0.,0.,0.,reach);
+        crate::hands::update(mode,dt,0.,0.,0.,0.,reach,(0,0.,0.));
         return out.as_mut_ptr()
     }
     let stance=out[1];
@@ -88,7 +97,7 @@ pub extern "C" fn motion(t:f32,dt:f32,mode:u32,speed:f32,combo:u32,
     let mut grip=[-0.30,-0.65,0.];
     let mut cant=-0.48;
     let drive=if swing>0. {pulse(strike,0.48)} else {0.};
-    crate::hands::update(mode,dt,wind,release,evade,drive,0.);
+    crate::hands::update(mode,dt,wind,release,evade,drive,0.,(style,amount,transition));
     // Finish across the body, then relax to guard unless another swing
     // takes over. The second cut starts on the first cut's exit side.
     if mode==1 && swing>0. {

@@ -64,8 +64,8 @@ export function palette(parent){
  }
  // Small, fixed landmarks use one draw per building. Keep the usual
  // instancing for dense vegetation and anything with moving parts.
- const finishLandmark=()=>bake();
- function bake(shadow=true,grain=false){
+ const finishLandmark=(relief=null)=>bake(true,false,relief);
+ function bake(shadow=true,grain=false,relief=null){
    const pieces=[],q=new T.Quaternion(),at=V(),span=V();
    for(const [key,items] of sets){
      const base=shapes[key];
@@ -90,11 +90,24 @@ export function palette(parent){
        pieces.push(part);
      }
    }
+   if(relief){
+     // Bake both sides into the existing static draw. Blender packs its
+     // sRGB pigments as normalized RGBA, Three's Lambert batches use RGB.
+     const front=relief.index?relief.toNonIndexed():relief.clone();
+     const pigment=front.attributes.color,colors=new Float32Array(pigment.count*3);
+     for(let i=0;i<pigment.count;i++){
+       colors[3*i]=pigment.getX(i);colors[3*i+1]=pigment.getY(i);colors[3*i+2]=pigment.getZ(i);
+     }
+     front.deleteAttribute('uv');
+     front.setAttribute('color',new T.BufferAttribute(colors,3));
+     pieces.push(front,front.clone().rotateY(Math.PI));
+   }
    mat.vertexColors=true;
    const mesh=new T.Mesh(mergeGeometries(pieces),mat);
    mesh.castShadow=shadow;mesh.receiveShadow=true;
    parent.add(mesh);
    sets.clear();
+   return mesh;
  }
  return {put,beam,finish,finishLandmark};
 }
@@ -104,18 +117,60 @@ export function panel(parent,points,c){
  const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({color:c,side:T.DoubleSide}));
  mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
-export function pennant(parent,x,y,z,w=2.5,color=0xffa213){
- const geo=new T.PlaneGeometry(w,w*.33,12,3);
- geo.translate(w/2,-w*.16,0);
- const p=geo.attributes.position;
- for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)*(1-p.getX(i)/w*.82));
- const mat=new T.MeshLambertMaterial({color,side:T.DoubleSide,emissive:0x5c2103});plain.add(mat);
- const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);
- return t=>{
-   for(let i=0;i<p.count;i++){
-    const u=p.getX(i)/w;
-    p.setZ(i,w*u*(.17+Math.sin(10*u-t*5+y)*.113));
-   }
-   p.needsUpdate=true;
+// Shared embroidered wind-rose. The taper and the swallowtail are in the
+// cloth geometry, so the tips have a silhouette even when seen edge-on.
+const fabrics=new Map();
+function banner(color){
+ if(fabrics.has(color))return fabrics.get(color);
+ const canvas=globalThis.document?.createElement?.('canvas');
+ if(canvas){canvas.width=512;canvas.height=192}
+ const ink=canvas?.getContext?.('2d'),base=new T.Color(color);
+ if(!ink){
+   // Geometry-only island checks build the real glacier outside the DOM.
+   const plain=new T.MeshLambertMaterial({color,side:T.DoubleSide});
+   plain.userData.clothTime={value:0};fabrics.set(color,plain);return plain;
+ }
+ const stripe=ink.createLinearGradient(0,0,512,14);
+ stripe.addColorStop(0,'#'+base.clone().multiplyScalar(.49).getHexString());
+ stripe.addColorStop(.36,'#'+base.getHexString());
+ stripe.addColorStop(1,'#'+base.clone().lerp(new T.Color(0xd3381b),.4).getHexString());
+ ink.fillStyle=stripe;ink.fillRect(0,0,512,192);
+ ink.fillStyle='#fff2c8';
+ for(const v of [11,174])ink.fillRect(0,v,512,7);
+ for(const v of [24,166])for(let i=0;i<512;i+=12)ink.fillRect(i,v,7,2);
+ ink.fillRect(31,0,5,192);ink.fillRect(43,0,3,192);
+ ink.strokeStyle=ink.fillStyle;ink.lineWidth=3;
+ ink.beginPath();ink.ellipse(146,96,52,55,0,0,2*Math.PI);ink.stroke();
+ ink.beginPath();
+ for(let k=0;k<16;k++){
+   const a=k*Math.PI/8,r=k%2?14:k%4?29:61;
+   ink.lineTo(146+r*Math.cos(a),96+r*Math.sin(a));
+ }
+ ink.closePath();ink.fill();
+ ink.beginPath();ink.moveTo(210,95);ink.quadraticCurveTo(261,81,312,91);ink.lineTo(435,97);ink.quadraticCurveTo(330,99,210,106);ink.closePath();ink.fill();
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ const mat=new T.MeshLambertMaterial({map,side:T.DoubleSide,emissiveMap:map,emissive:0x74634a});
+ const clothTime=mat.userData.clothTime={value:0};
+ mat.onBeforeCompile=shader=>{
+   shader.uniforms.clothTime=clothTime;
+   shader.vertexShader='uniform float clothTime;\n'+shader.vertexShader
+    .replace('#include <beginnormal_vertex>',`
+     #include <beginnormal_vertex>
+     float u=uv.x,v=uv.y-.5;
+     float tip=u-.24*max(0.,u*2.-1.)*(1.-abs(2.*v));
+     float phase=11.*tip-clothTime*5.1+modelMatrix[3].x*.49+modelMatrix[3].z*.63-.75*v;
+     float depth=.14+.118*sin(phase)+.035*sin(1.72*phase);
+     float slope=depth+tip*(1.298*cos(phase)+.6622*cos(1.72*phase));
+     objectNormal=normalize(vec3(-slope,.21*slope,1.));`)
+    .replace('#include <begin_vertex>',`
+     vec3 transformed=vec3(tip*(.937+.033*sin(6.*tip-clothTime*4.)),
+       v*(.382-.17*tip)-.159-.06*tip+.041*tip*sin(.74*phase),tip*depth);`);
  };
+ fabrics.set(color,mat);return mat;
+}
+export function pennant(parent,x,y,z,w=2.5,color=0xffa213){
+ const geo=new T.PlaneGeometry(1,1,16,6);
+ geo.boundingSphere=new T.Sphere(V(.47,-.2,.09),.75);
+ const m=new T.Mesh(geo,banner(color));m.name='바람별 깃발';m.position.set(x,y,z);m.scale.setScalar(w);parent.add(m);
+ return t=>{m.material.userData.clothTime.value=t};
 }

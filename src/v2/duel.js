@@ -1,9 +1,14 @@
+import {HIGH,crownPoint,restTime} from './crown.js';
+import {BLADE_GAP,divePlan,dropToSnow} from './plunge.js';
+import {arsenal,flightTime,advanceShot,cutBarrier} from './arsenal.js';
+import {fencing,postmaster,withinCut,holdDistance,COUNTER} from './fencing.js';
+import {placePlayer,readyAtDeck} from './duelDeck.js';
 // The tell is locked in world space. Leaving it or dodging before impact
 // avoids damage. All intervals are in simulation seconds, including hit stop.
 //
 // 루미라는 잠든 채 싸운다. 날개바람이 불 때 눈벽 앞에서 솟아올라야 머리 위 서리 보석에 손이 닿고,
 // 백야의 나비춤은 벽 뒤에서만 비껴간다. 바람과 벽의 규칙은 gale.js에 있다. 여기서는 언제 부는지만 정한다.
-export const HIGH=4;
+export {HIGH};
 // 세 번 베기의 박자. long 초 가운데 wind까지 젖히고 hit에 닿는다. 셋째는 크게 들었다 내리찍는다.
 // 가벼운 적은 세 번을 다 맞아야 쓰러진다(1+2+4).
 export const SWING={
@@ -17,7 +22,29 @@ export const SWING={
  7:{long:1.15,wind:.40,hit:.62,end:.66,blow:6,lunge:0,reach:11},
 };
 const FILL=[0,.09,.11,.2];
-const SHOVE=.17;
+// 적이 찍어 둔 자리에 서서 마지막 0.18초 안에 비키면, 다음 한 번만 되밟을 수 있다.
+export const LAST_STEP=.18,RETURN_TIME=.56,DODGE_TIME=.26,DODGE_WAIT=.78;
+const RUSTLE=LAST_STEP+.215;
+const RETURN_STEP=3.05;
+export const BEAT=.16;
+// 닿기까지 남은 구간만 적분한다. 저속 프레임이나 벽 앞에서도 목적지로 순간 이동하지 않는다.
+export function bladeStep(a,p,dt,free){
+ if(!a.swing||a.dive||a.dash||!p.grounded||p.swim)return;
+ const cut=SWING[a.combo],e=a.foe,from=cut.wind*.55;
+ const t=1-a.swing/cut.long;
+ if(t>=cut.hit||t+dt/cut.long<=from)return;
+ const start=Math.max(from,t),end=Math.min(cut.hit,t+dt/cut.long);
+ const distanceLeft=e?Math.hypot(e.x-p.x,e.z-p.z)-(e.boss?BLADE_GAP:1.55):Infinity;
+ const lunge=a.riposte?RETURN_STEP:cut.lunge+(a.combo<4&&a.arm?.starlit(e)?1.35:a.inTime?.21:0);
+ let go=Math.min(distanceLeft,lunge*(e?1:.6)*(end-start)/(cut.hit-from));
+ const dx=Math.sin(a.angle),dz=Math.cos(a.angle);
+ while(go>1e-7){
+   const step=Math.min(.15,go),x=p.x+dx*step,z=p.z+dz*step;
+   if(!free(x,z))break;
+   p.x=x;p.z=z;go-=step;
+ }
+}
+const SHOVE=.17,REBOUND=.21;
 const GUST=4.4;
 // 싸움터의 가장자리. 루미라의 몸도 지나갈 수 없다.
 export function fence(p){
@@ -45,7 +72,15 @@ const roster=[
  ['들꽃 방울이',-3.38,68,4],['개울 방울이',22,55,5],['서리갈기',3,-9,45]
 ];
 // 서리갈기의 갈기는 얼음 갑옷이다. 눈벽을 들이받아야 깨지고, 어지러운 동안에만 칼이 든다.
-const RUSH=15,LANE=6.55,DIZZY=2.8;
+// The HUD and the damage check use the same armoured arc.
+export function facesRock(p,e){
+ if(e.kind!=='shell'||e.flip)return false;
+ const angle=Math.atan2(p.x-e.x,p.z-e.z)-e.face;
+ return Math.cos(angle)>-.1;
+}
+const RUSH=15;
+export const LANE=6.55,DIZZY=2.8;
+const beyondIce=(x,z)=>z>1.1||z< -18||Math.abs(x)>9.6||Math.hypot(x+5,z+2)<3.2;
 function reset(e){
  Object.assign(e,{x:e.homeX,z:e.homeZ,hp:e.max,mode:'idle',timer:0,hurt:0,face:0,turn:0,
    pattern:0,second:false,split:0,impact:0,breath:0,sigh:false,stun:0,shove:0,far:0,blow:1,flip:0,ice:0,up:e.kind==='wing'?SOAR:0,armor:e.boss&&!e.royal,left:0});
@@ -66,73 +101,144 @@ export function duel(data={},emit=()=>{},patterns=null){
  });
  const queen={id:3,boss:true,royal:true,name:'루미라',homeX:3,homeZ:-10,max:54};
  reset(queen);
- let pendingStrike=null,followUp=null,hero=null;
- const a={foes,queen,patterns,trial:false,crowned:data.crowned===true&&foes[2].dead,
-   shot:null,spell:0,bow:0,art:'sword',cast:0,foe:null,max:data.hearts??5,hp:Number.isInteger(data.life)&&data.life>0&&data.life<=(data.hearts??5)?data.life:data.hearts??5,
-   dash:0,guard:0,hurt:0,cool:0,swing:0,chain:0,combo:0,zeal:0,dx:0,dz:0,angle:0,
-   shelter:null,brace:null,
+ const fencer=postmaster(),match=fencing(fencer,emit);
+ let solid=()=>false,bodyBlocked=solid,floor=()=>-Infinity;
+ let loan=null,pendingStrike=null,followUp=null,hero=null,opening=null;
+ function closeOpening(){opening=null;a.slip=0}
+ const a={foes,queen,fencer,patterns,trial:false,ternSeal:data.ternSeal===true,expressSeal:data.expressSeal===true&&data.ternSeal===true,crowned:data.crowned===true&&foes[2].dead,
+   shot:null,barrier:null,spell:0,bow:0,art:'sword',cast:0,foe:null,max:data.hearts??5,hp:Number.isInteger(data.life)&&data.life>0&&data.life<=(data.hearts??5)?data.life:data.hearts??5,
+   dash:0,guard:0,hurt:0,cool:0,swing:0,chain:0,combo:0,zeal:0,dx:0,dz:0,angle:0,rebound:0,
+   dive:null,canDive(p){return !!divePlan(a,p,bodyBlocked)},
+   shelter:null,brace:null,slip:0,riposte:false,beat:0,inTime:false,
+   get queued(){return !!followUp},
+   get windReady(){
+     // 돛새의 세 시험은 각자 정해진 방식으로 풀어야 한다.
+     return !!opening&&opening===a.foe&&a.slip>0&&!opening.tern&&!opening.boss&&
+       !a.hurt&&!a.shot&&!a.cast&&!a.swing&&!followUp;
+   },
+   get tempo(){
+     // 칼을 미리 눌렀으면 바로 속도를 되찾는다. 입력을 기다리느라 동작을 붙잡지 않는다.
+     if(!a.slip)return 1;
+     const elapsed=1-a.slip/RETURN_TIME;
+     return Math.max(followUp?.art==='sword'?.81:0,.34+.66*elapsed*(2-elapsed));
+   },
+   canSlip(p,within=LAST_STEP){
+     const e=a.foe;
+     return !!e&&!e.boss&&!e.lane&&!e.ice&&!e.flip&&e.kind!=='water'&&e.mode==='wind'&&e.timer>0&&e.timer<=within&&
+       !a.guard&&!a.cool&&a.hp>0&&p.grounded&&!p.swim&&p.y<e.y+1.14&&inside(e,p)&&!solidBetween(p,e);
+   },
    get won(){return foes[2].dead},
    get blowing(){return a.trial&&queen.breath>0},
-   save(){return {life:a.hp,cleared:foes.slice(0,3).map(e=>e.dead),crowned:a.crowned}},
+   save(){return {life:loan?.hp??a.hp,cleared:foes.slice(0,3).map(e=>e.dead),crowned:a.crowned,
+     ...(a.ternSeal?{ternSeal:true}:{}),...(a.expressSeal?{expressSeal:true}:{})}},
+   challenge(p,advanced=false){
+     if(a.trial||loan||a.foe||a.hp<=0||!readyAtDeck(p))return false;
+     loan={hp:a.hp,max:a.max,zeal:a.zeal};
+     clearHands();placePlayer(p);hero=p;
+     a.foe=fencer;a.max=a.hp=5;a.zeal=0;match.begin(advanced);
+     return true;
+   },
+   withdraw(){
+     if(!loan)return false;
+     finishMatch('leave');clearHands();return true;
+   },
    // half: 둘째 고비에서 쓰러졌다면 거기서부터 다시 한다.
    summon(half=false){
      if(!a.won||a.trial)return false;
      a.recover();
-     Object.assign(queen,{y:1.5,phase:1,air:true,shield:false,feathers:2,mode:'hover',timer:1.8,storm:false,impact:0});
+     Object.assign(queen,{y:1.5,calm:null,phase:1,air:true,shield:false,feathers:2,facets:0,orbit:0,contact:null,mode:'hover',timer:1.8,storm:false,impact:0});
      if(half)Object.assign(queen,{hp:queen.max/2,phase:2,air:false,shield:true});
      a.trial=true;a.foe=queen;emit('awaken',queen);return true;
    },
    recover(){
-     pendingStrike=followUp=null;
-     a.hp=a.max;a.guard=1.4;a.hurt=a.dash=a.cool=a.swing=a.chain=0;
+     if(loan)finishMatch('leave');
+     a.dive=pendingStrike=followUp=null;
+     a.arm.reset();a.barrier=null;a.beat=0;a.inTime=false;
+     closeOpening();a.riposte=false;
+     a.hp=a.max;a.guard=1.4;a.hurt=a.dash=a.cool=a.swing=a.chain=a.rebound=0;
      a.foe=null;foes.forEach(reset);reset(queen);queen.storm=queen.shield=queen.dead=false;
      a.trial=false;a.shot=null;a.bow=a.spell=a.cast=0;a.art='sword';
    },
    dodge(p,x,z){
      if(!a.foe||a.hp<1||a.cool>0||!p.grounded||p.swim)return false;
+     const exact=a.canSlip(p);
      const d=Math.hypot(x,z);
-     a.dx=d>.12?x/d:Math.cos(p.face);
-     a.dz=d>.12?z/d:-Math.sin(p.face);
-     pendingStrike=followUp=null;
-     a.dash=.26;a.guard=Math.max(a.guard,.41);a.cool=.78;a.swing=0;
+     a.dx=d>.12?x/d:-Math.cos(p.face);
+     a.dz=d>.12?z/d:Math.sin(p.face);
+     a.dive=pendingStrike=followUp=null;
+     a.arm.cancel();a.beat=0;a.inTime=false;
+     closeOpening();a.riposte=false;
+     a.dash=DODGE_TIME;a.guard=Math.max(a.guard,.41);a.cool=DODGE_WAIT;a.swing=a.rebound=0;
      a.hurt=Math.min(a.hurt,a.dash);
-     emit('dash',a.foe);return true;
+     emit('dash',a.foe);
+     if(exact){
+       a.slip=RETURN_TIME;opening=a.foe;
+       emit('slip',a.foe);
+     }
+     return true;
    },
-   attack(p,art='sword'){
+   attack(p,art='sword',rank=0,timed=false,cast=null){
      const e=a.foe;hero=p;
+     if(art==='gun')return a.arm.press(p,art);
      // 칼은 적이 없어도 휘두를 수 있다.
-     if(!e&&art!=='sword'||!steady(p)||!a.hp||a.dash>0)return false;
+     if(!e&&art!=='sword'||!steady(p)||!a.hp||a.arm.wind)return false;
+     if(a.dash>0){
+       // 화살과 마법의 시전 동작이 먼저 끝나야 한다.
+       if(!e||art!=='sword'||followUp||a.cast>.1)return false;
+       followUp={art,e,more:1};
+       return true;
+     }
+     // The last high projectile may be about to break the second stone.
+     // Buffer the player's cut, and discard it if the projectile is stopped.
+     if(art==='sword'&&a.shot?.high&&a.shot.art==='spell'&&a.shot.rank>0&&a.arm.starlit(e)&&
+       a.shot.e===e&&e?.royal&&e.air&&e.feathers===1&&
+       a.shot.duration-a.shot.t<=.2&&!p.grounded&&!followUp){
+       followUp={art,e,more:1,fall:true};return true;
+     }
      const remaining=Math.max(a.cast,a.swing);
      if(remaining>0){
        // 톡톡톡 빠르게 눌러도 세 번을 다 벤다: 휘두르는 동안 누른 칼질은 셋째까지 받아 둔다.
        // 다른 기술은 마지막 0.1초부터 받는다.
        const flow=art==='sword'&&a.swing>0;
        if(flow&&followUp?.art==='sword'&&a.combo+followUp.more<3){followUp.more++;return true}
-       if(remaining>.1&&!flow||followUp)return false;
+       if(remaining>(a.art==='gun'?.14:.1)&&!flow||followUp)return false;
        if(art!=='sword'&&(a[art]>remaining||a.shot&&a.shot.duration-a.shot.t>remaining))return false;
-       followUp={art,e,more:1};
+       a.arm.cancel();
+       followUp={art,e,more:1,rank,timed:flow&&a.beat>0};
        return true;
      }
      const d=e?distance(e,p):0;
      if(art==='spell'||art==='bow'){
        if(a[art]>0||a.shot)return false;
+       a.arm.cancel();a.beat=0;a.inTime=false;
+       closeOpening();a.riposte=false;
        const magic=art==='spell';
        a.angle=p.face=Math.atan2(e.x-p.x,e.z-p.z);
        a.art=art;a.cast=.36;a.chain=0;a[art]=magic?4.5:.55;
-       a.shot={art,x:p.x,y:p.y+1.1,z:p.z,e,high:p.y>=HIGH,t:0,duration:Math.min(.5,.14+d/(magic?23:32))};
+       a.shot={art,x:p.x,y:p.y+1.1,z:p.z,e,rank,wind:!!cast?.wind,charge:cast?.charge??0,yaw:a.angle-Math.PI,high:p.y>=HIGH,t:0,duration:flightTime(d,magic)};
        emit(art,e);return true;
      }
+     a.arm.cancel();
      a.art='sword';
-     a.combo=a.chain>0?a.combo%3+1:1;
+     a.riposte=a.slip>0&&e===opening&&d<=3.7+RETURN_STEP;
+     closeOpening();
+     a.dive=divePlan(a,p,bodyBlocked);
+     a.combo=a.dive?3:!a.riposte&&a.chain>0?a.combo%3+1:1;
+     a.inTime=!!(timed&&a.combo>1);a.beat=0;
      const cut=SWING[a.combo];
-     a.swing=cut.long;a.chain=cut.long+.5;
+     a.swing=cut.long*(a.riposte?.86:1);a.chain=a.swing+.5;
      a.angle=e?p.face=Math.atan2(e.x-p.x,e.z-p.z):p.face;
-     emit('swish',e);
+     if(a.dive){
+       p.gliding=false;p.lift=0;
+       emit('plunge',e);
+     }else emit(a.riposte?'riposte':'swish',e);
      // Counters still interrupt immediately. Ordinary hits land when the
      // sweep passes its midpoint, before the follow-through.
-     if(e&&e.mode==='wind'&&e.timer<.24&&!e.air&&!e.armor&&e.kind!=='water'&&!shut(e)&&inReach(p,e)){
+     if(e?.tern&&e.guard==='post'&&match.post.flick(p)){
+       a.swing=cut.long*(1-cut.hit);pendingStrike=null;
+     }else if(e&&e.mode==='wind'&&e.timer<COUNTER&&(!e.tern||withinCut(e,p))&&!e.air&&!e.armor&&e.kind!=='water'&&!shut(e)&&inReach(p,e)){
        // 받아치기는 곧바로 닿으므로 칼도 닿는 순간부터 보인다.
-       a.swing=cut.long*(1-cut.hit);damage(e,'sword',true);
+       a.swing=cut.long*(1-cut.hit);landBlade(p,e,true);
      }
      else pendingStrike={e,contact:cut.long*(1-cut.hit)};
      return true;
@@ -140,8 +246,19 @@ export function duel(data={},emit=()=>{},patterns=null){
    // 필살기. 별빛은 닿았을 때만 쓴다. 튕기면 그대로 남는다.
    unleash(p,combo){
      const e=a.foe,cut=SWING[combo];hero=p;
-     if(!e||!cut||a.zeal<1||!steady(p)||!a.hp||a.cast>0||a.dash>0||a.combo>3&&a.swing>0)return false;
+     if(!e||!cut||a.arm.wind||a.zeal<1||!steady(p)||!a.hp||a.dash>0||a.combo>3&&a.swing>0)return false;
      if(distance(e,p)>(cut.from??cut.reach))return false;
+     if(a.dive){
+       if(!a.dive.landed||followUp)return false;
+       followUp={art:'unleash',e,combo};return true;
+     }
+     if(a.cast>0){
+       // 마지막 탄의 반동 중 눌러도 별무늬가 새겨진 바로 그 상대에게 이어진다.
+       if(a.art!=='gun'||followUp||a.cast>.14)return false;
+       a.arm.cancel();followUp={art:'unleash',e,combo};return true;
+     }
+     closeOpening();a.riposte=false;
+     a.arm.cancel();a.beat=0;a.inTime=false;
      followUp=null;a.art='sword';a.combo=combo;a.chain=0;a.swing=cut.long;
      a.angle=p.face=Math.atan2(e.x-p.x,e.z-p.z);
      if(cut.sure)a.guard=Math.max(a.guard,cut.long*cut.end);
@@ -153,18 +270,47 @@ export function duel(data={},emit=()=>{},patterns=null){
    chill(p){
      const e=a.wet;
      if(!e||!steady(p)||!a.hp||distance(e,p)>6)return false;
-     ice(e);p.face=Math.atan2(e.x-p.x,e.z-p.z);return true;
+     a.arm.cancel();ice(e);p.face=Math.atan2(e.x-p.x,e.z-p.z);return true;
    },
    // land: 빙하면 true, 별들판이면 'field', 해안이면 false
-   update(p,land,dt,ground,blocked){
+   update(p,land,dt,ground,blocked,narrow=blocked,pilotBlocked=blocked){
+     solid=narrow;bodyBlocked=pilotBlocked;floor=ground;
+     if(a.barrier&&(a.barrier.time-=dt)<=0)a.barrier=null;
      if(!a.hp)return;
      const icy=land===true,here=icy?'ice':land||'coast';
      hero=p;
-     for(const k of ['dash','guard','hurt','cool','swing','chain','spell','bow','cast'])a[k]=Math.max(0,a[k]-dt);
+     if(a.rebound>0){
+       // Push the pilot away from the ice horns in short, wall-tested steps.
+       const from=a.rebound/REBOUND;
+       a.rebound=icy?Math.max(0,a.rebound-dt):0;
+       let go=icy?.97*(from*from-(a.rebound/REBOUND)**2):0;
+       while(go>1e-6){
+         const step=Math.min(.14,go),x=p.x+a.dx*step,z=p.z+a.dz*step;
+         if(beyondIce(x,z)||blocked(x,z,p.y)){a.rebound=0;break}
+         p.x=x;p.z=z;go-=step;
+       }
+     }
+     for(const k of ['dash','guard','hurt','cool','swing','chain','spell','bow','cast','slip','beat'])a[k]=Math.max(0,a[k]-dt);
+     if(!a.swing){a.riposte=a.inTime=false;a.dive=null}
+     if(a.dive&&!a.dive.landed){
+       const cut=SWING[3],contact=cut.long*(1-cut.hit);
+       const t=a.swing<=contact?1:(1-a.swing/cut.long)/cut.hit;
+       if(!dropToSnow(a.dive,p,t,bodyBlocked)){
+         a.dive=pendingStrike=followUp=null;
+         a.swing=a.chain=0;emit('obstructed',queen,'sword');
+       }
+     }
      // A projectile only belongs to the encounter in which it was cast.
      a.foe=null;
-     if(a.trial){
+     if(loan){
+       a.foe=fencer;holdDistance(fencer,p,a.dash);
+       match.tick(a,p,dt,receive);
+       if(!a.hp){
+         finishMatch('loss');clearHands();emit('truce',fencer);return;
+       }
+     }else if(a.trial){
        a.foe=queen;
+       queen.orbit+=dt;
        queen.hurt=Math.max(0,queen.hurt-dt);
        queen.impact=Math.max(0,queen.impact-dt);
        queen.timer=Math.max(0,queen.timer-dt);
@@ -176,7 +322,8 @@ export function duel(data={},emit=()=>{},patterns=null){
        }
        if(!queen.timer)cycle(p);
      }
-     for(const e of foes){
+     if(queen.dead&&queen.hurt)queen.hurt=Math.max(0,queen.hurt-dt);
+     if(!loan&&!a.rehearsal)for(const e of foes){
        if(e.land!==here)continue;
        if(e.kind==='water'&&!a.cold)continue;
        if(e.dead&&(e.wild||e.land==='field')&&Math.hypot(p.x-e.homeX,p.z-e.homeZ)>AWAY&&(e.rested+=dt)>30){e.dead=false;e.rested=0;reset(e)}
@@ -194,7 +341,7 @@ export function duel(data={},emit=()=>{},patterns=null){
        }
        e.y=ground(e.x,e.z);
        const d=distance(e,p),base=Math.hypot(p.x-e.homeX,p.z-e.homeZ);
-       const safe=icy?(p.z>1.1||p.z< -18||Math.abs(p.x)>9.6||Math.hypot(p.x+5,p.z+2)<3.2):
+       const safe=icy?beyondIce(p.x,p.z):
          here==='field'||e.wild?p.swim:
          (p.z<46||p.z>78||p.swim);
        // 머리 위로 높이 날아가는 여행자에게는 덤비지 않는다.
@@ -209,12 +356,15 @@ export function duel(data={},emit=()=>{},patterns=null){
        // 맞은 적은 그 자리에 굳는다. 이미 시작한 공격은 가벼운 칼질로 끊기지 않는다.
        if(e.ice||e.flip||e.stun>0&&e.mode!=='wind')continue;
        if(e.mode==='wind'){
+         // Follow the attack clock. Pausing or leaving cancels the warning too.
+         if(!e.kind&&!e.boss&&e.timer<=RUSTLE&&e.timer+dt>RUSTLE&&a.canSlip(p,RUSTLE))emit('fan',e);
+         if(e.lane&&e.timer<=.61&&e.timer+dt>.61)emit('snort',e);
          // 깃털이는 노린 자리로 내리꽂힌다. 비켜서 있으면 바로 옆에 떨어진다.
          if(e.kind==='wing'&&e.timer<.3){const k=Math.min(1,dt*11),x=e.x+(e.tx-e.x)*k,z=e.z+(e.tz-e.z)*k;if(!blocked(x,z,e.y)&&ground(x,z)>0){e.x=x;e.z=z}}
          if(!e.timer&&e.lane){
            cancel(e);e.mode='rush';e.left=LANE;emit('rush',e);
          }else if(!e.timer){
-           if(!a.guard&&inside(e,p)&&p.y<e.y+1.14){
+           if(!a.guard&&inside(e,p)&&p.y<e.y+1.14&&(e.radial||!solidBetween(p,e))){
              receive(p,e);
            }
            e.impact=.66;e.mode='rest';e.timer=e.boss?.96:e.kind==='wing'?2:1.32;emit('impact',e);
@@ -223,6 +373,7 @@ export function duel(data={},emit=()=>{},patterns=null){
        }
        if(e.mode==='rest'&&e.timer>0)continue;
        if(e.boss&&!e.armor){e.armor=true;emit('regrow',e)}
+       if(e.mode!=='chase'&&e.boss)e.pace=.09;
        e.mode='chase';
        const want=Math.atan2(p.x-e.x,p.z-e.z),off=Math.atan2(Math.sin(want-e.face),Math.cos(want-e.face));
        if(e.kind==='shell'){
@@ -248,34 +399,58 @@ export function duel(data={},emit=()=>{},patterns=null){
        }
        const stride=dt*(e.boss?3.18:2.52);
        const x=e.x+Math.sin(e.face)*stride,z=e.z+Math.cos(e.face)*stride;
-       if(!blocked(x,z,e.y)&&ground(x,z)>0){e.x=x;e.z=z}
+       if(!blocked(x,z,e.y)&&ground(x,z)>0){
+         e.x=x;e.z=z;
+         if(e.boss&&(e.pace-=dt)<=0){emit('paw',e);e.pace+=.232}
+       }
      }
+     if(opening&&(!a.slip||a.foe!==opening||!steady(p)))closeOpening();
      if(pendingStrike){
        const {e,contact}=pendingStrike;
-       if(!a.hp||a.foe!==e||!steady(p))pendingStrike=null;
+       if(!a.hp||a.foe!==e||!steady(p)){pendingStrike=null;a.riposte=false}
        else if(a.swing<=contact){
          pendingStrike=null;
          if(a.combo>=3)emit('slam',e);
-         if(e&&inReach(p,e))damage(e,'sword',false,p.y>=HIGH);
+         if(e&&inReach(p,e))landBlade(p,e,false);
        }
      }
      if(a.shot){
        const shot=a.shot;
        if(!a.hp||shot.e!==a.foe)a.shot=null;
-       else if((shot.t+=dt)>=shot.duration){
-         a.shot=null;damage(shot.e,shot.art,false,shot.high);
+       else{
+         const wall=advanceShot(shot,dt,floor,solid,a.nock);
+         if(wall){a.shot=null;obstruct(wall,shot.e,shot.art)}
+         else if(shot.t>=shot.duration){
+           a.shot=null;damage(shot.e,shot.art,false,shot.high,shot.rank,shot.wind);
+         }
        }
      }
+     a.arm.step(p,dt,ground,solid);
      if(followUp){
        if(!a.hp||a.foe!==followUp.e||!steady(p))followUp=null;
-       else if(!a.cast&&a.swing<=(followUp.art==='sword'&&a.swing&&a.combo<3?SWING[a.combo].long*.22:0)){
-         const {art,more}=followUp;followUp=null;a.swing=0;
-         a.attack(p,art);
+       else if(followUp.fall&&!a.shot&&!a.canDive(p))followUp=null;
+       else if(!(followUp.fall&&a.shot)&&!a.dash&&!a.cast&&a.swing<=(followUp.art==='sword'&&a.swing&&a.combo<3?SWING[a.combo].long*.22:0)){
+         const {art,more,rank,timed,combo}=followUp;followUp=null;a.swing=0;
+         if(art==='unleash')a.unleash(p,combo);
+         else a.attack(p,art,rank,timed);
          if(more>1&&a.swing)followUp={art,e:a.foe,more:more-1};
        }
      }
    }
  };
+ function clearHands(){
+   a.dive=pendingStrike=followUp=null;closeOpening();
+   a.arm.reset();a.shot=a.barrier=null;a.beat=a.dash=a.cool=a.rebound=a.swing=a.chain=a.guard=a.hurt=0;
+   a.bow=a.spell=a.cast=0;a.inTime=a.riposte=false;a.art='sword';
+ }
+ function finishMatch(result){
+   closeOpening();pendingStrike=followUp=null;
+   match.end(result);Object.assign(a,loan);loan=null;a.foe=null;
+   if(result==='win'){
+     a.ternSeal=true;
+     if(fencer.express)a.expressSeal=true;
+   }
+ }
  // 루미라 앞에서는 떠 있는 채로도 무기를 쓴다.
  function steady(p){return (p.grounded||a.trial)&&!p.swim}
  function struck(p){
@@ -292,16 +467,27 @@ export function duel(data={},emit=()=>{},patterns=null){
      const step=Math.min(.2,go),x=e.x+sx*step,z=e.z+sz*step;
      go-=step;e.left-=step;
      if(a.brace?.(x,z)){
-       Object.assign(e,{armor:false,left:0,mode:'rest',timer:DIZZY,hurt:.2});emit('crash',e);return;
+       Object.assign(e,{armor:false,left:0,mode:'rest',timer:DIZZY,hurt:.2,contact:null,blow:1.35});
+       emit('crash',e);return;
      }
      if(blocked(x,z,e.y)){e.left=0;break}
      e.x=x;e.z=z;
-     if(!a.guard&&Math.hypot(p.x-x,p.z-z)<1.3&&p.y<e.y+1.14)receive(p,e);
+     if(!a.guard&&p.y<e.y+1.14){
+       // The horns arrive before the body. Keep the same lane width and
+       // the same far end: stopping early mustn't extend the attack.
+       const dx=p.x-x,dz=p.z-z,front=dx*sx+dz*sz,across=dx*sz-dz*sx;
+       if(front>=-.1&&front<=2&&across*across+Math.max(0,front-e.left)**2<1.3**2){
+         receive(p,e);
+         a.rebound=REBOUND;
+         e.kx=-sx;e.kz=-sz;e.shove=SHOVE;e.far=.29;e.left=0;
+         break;
+       }
+     }
    }
    if(e.left<=1e-6){e.mode='rest';e.timer=.96;emit('impact',e)}
  }
  function inside(e,p){
-   return e.pattern?a.patterns.contains(e,p):distance(p,e.mark)<e.radius;
+   return e.tern?withinCut(e,p):e.pattern?a.patterns.contains(e,p):distance(p,e.mark)<e.radius;
  }
  function cancel(e){
    e.pattern=e.split=e.impact=0;e.second=false;
@@ -316,60 +502,112 @@ export function duel(data={},emit=()=>{},patterns=null){
  }
  // 바위 등은 앞에서 오는 것을 모두 튕긴다.
  function shut(e){
-   if(e.kind!=='shell'||e.flip||!hero)return false;
-   const to=Math.atan2(hero.x-e.x,hero.z-e.z)-e.face;
-   return Math.cos(to)>-.1;
+   return !!hero&&facesRock(hero,e);
+
+
  }
  function inReach(p,e){
    if(e.up>1.3)return false;
    return distance(e,p)<=(SWING[a.combo]?.reach??(a.combo===3?4.35:3.7))&&(e.air||Math.abs(p.y-e.y)<=1.86);
  }
+ function solidBetween(p,e){
+   // The fencer's wooden ring is clear. General terrain outside the deck
+   // must not be mistaken for a wall in this borrowed encounter.
+   return !e.tern&&cutBarrier(p,e,floor,solid);
+ }
+ function obstruct(point,e,art){
+   a.barrier={...point,art,time:.29};
+   emit('obstructed',e,art);
+ }
+ function landBlade(p,e,parry){
+   const wall=solidBetween(p,e);
+   if(wall)obstruct(wall,e,'sword');
+   else damage(e,'sword',parry,p.y>=HIGH);
+ }
  function receive(p,e){
+   closeOpening();
+   a.arm.cancel();a.beat=0;
    const x=p.x-e.x,z=p.z-e.z,d=Math.hypot(x,z);
    a.dx=d>.01?x/d:-Math.sin(p.face);
    a.dz=d>.01?z/d:-Math.cos(p.face);
    a.hp--;a.hurt=.4;a.guard=1.03;emit('hurt',e);
  }
- function damage(e,art,parry=false,high=false){
-   const magic=art==='spell',blade=art==='sword';
-   if(e.armor||shut(e)){emit('deflect',e);return}
-   if(e.kind==='water'&&!e.ice){if(blade&&SWING[a.combo].chill)ice(e);else{emit('through',e,art);return}}
-   let amount=magic?4:blade?SWING[a.combo].blow+(parry||e.mode==='rest'?1:0):2;
+ function damage(e,art,parry=false,high=false,rank=0,wind=false){
+   const magic=art==='spell',blade=art==='sword',gun=art==='gun';
+   if(e.tern&&e.guard==='post'&&match.post.receive(a,art))return;
+   if(e.tern&&match.shield(a,art,rank,parry)){
+     if(gun&&a.arm.ray.socket>=0)return;
+     return repel(e,art);
+   }
+   if(e.armor||shut(e)||gun&&(e.air&&!(e.royal&&high)||e.up>1.3))return repel(e,art);
+   if(e.kind==='water'&&!e.ice){if(blade&&SWING[a.combo].chill)ice(e);else return repel(e,art,'through')}
+   const returning=blade&&a.riposte;
+   const timed=blade&&a.inTime;
+   // 쓰러진 보스는 이미 빈틈 피해를 받는다. 박자는 이때도 별빛을 더 채워 준다.
+   const rhythm=timed&&!(e.boss&&e.mode==='rest');
+   const quick=gun&&a.arm.ray.quick;
+   let gem=null;
+   let amount=magic?[4,5,7][rank]:gun?(quick||wind?2:1):blade?SWING[a.combo].blow+(parry||e.mode==='rest'?1:0)+(returning||rhythm?1:0):2;
    if(e.royal){
      if(e.shield){
-       if(!magic){emit('deflect',e);return}
+       if(!magic)return repel(e,art);
        cancel(e);e.shield=false;e.mode='hover';e.storm=true;e.timer=1.6;e.breath=0;emit('break',e);
      }else if(e.air){
-       if(!high){emit('deflect',e);return}
-       if(--e.feathers===0){
-         cancel(e);e.air=false;e.breath=0;e.mode='rest';e.timer=e.phase===1?3.8:2.8;emit('fall',e);
+       if(!high)return repel(e,art);
+       // A high burst splits one stone, never three. Chips persist on that
+       // stone. Breaking it with the bow or a spell clears the old cracks.
+       const shattered=!gun||++e.facets===3;
+       gem=crownPoint(e,{shattered,side:e.feathers-1});
+       if(gun)amount=shattered?3:0;
+       if(shattered)e.facets=0;
+       if(shattered&&--e.feathers===0){
+         // Breaking the final stone releases the casting hand even at close range.
+         if(magic&&rank>0&&a.arm.starlit(e))a.cast=0;
+         cancel(e);e.air=false;e.breath=0;e.mode='rest';e.timer=restTime(e);emit('fall',e);
        }
-     }else if(e.storm){emit('deflect',e);return}
-     else if(!blade)amount=magic?3:1;
+     }else if(e.storm)return repel(e,art);
+     else if(!blade)amount=magic?3+rank:quick?2:1;
    }
-   const heavy=parry||blade&&a.combo>=3,art4=blade&&a.combo>3;
-   a.zeal=art4?0:Math.min(1,a.zeal+(blade?FILL[a.combo]:.08)+(parry?.2:0));
-   e.hp=Math.max(0,e.hp-amount);e.hurt=.2;e.blow=heavy?1.7:blade&&a.combo===2?1.2:1;
-   if(hero&&!e.royal){
+   const linked=(blade||magic&&rank>0)&&a.arm.starlit(e);
+   if(linked){amount+=2;a.arm.erase();emit('resonate',e,art)}
+   if(gun){a.arm.tag(e);if(wind)a.arm.tag(e)}
+   if(blade&&a.combo<3)a.beat=BEAT;
+   const heavy=parry||returning||wind||!!gem?.shattered||linked||magic&&rank===2||blade&&a.combo>=3,art4=blade&&a.combo>3;
+   e.contact={art,amount,rank,linked,timed,heavy,quick,wind,parry,gem,dive:!!a.dive&&blade};
+   a.zeal=art4?0:Math.min(1,a.zeal+(blade?FILL[a.combo]:gun?.04:.08)+(parry?.2:returning?.15:timed?.09:0)+(linked?.11:0));
+   if(e.tern)match.advance(a,amount);
+   else e.hp=Math.max(0,e.hp-amount);
+   e.hurt=.2;e.blow=heavy?1.7:blade&&a.combo===2?1.2:1;
+   if(hero&&!e.royal&&!e.tern){
      const x=e.x-hero.x,z=e.z-hero.z,far=Math.hypot(x,z)||1;
-     e.kx=x/far;e.kz=z/far;e.shove=SHOVE;e.far=(heavy?1.15:.28)*(e.boss?.3:1);
-     e.stun=art4&&!e.boss&&SWING[a.combo].chill||(heavy?.7:.34);
-     if(e.kind==='shell'&&heavy){e.flip=2.4;cancel(e);e.mode='rest';e.timer=2.4;emit('flip',e)}
+     e.kx=x/far;e.kz=z/far;e.shove=SHOVE;e.far=(gun?.085:returning?.78:heavy?1.15:.28)*(e.boss?.3:1);
+     e.stun=art4&&!e.boss&&SWING[a.combo].chill||(gun?.08:heavy?.7:.34);
+     if(e.kind==='shell'&&heavy&&blade){e.flip=2.4;cancel(e);e.mode='rest';e.timer=2.4;emit('flip',e)}
      if(e.up>1.3){cancel(e);e.mode='rest';e.timer=e.stun=2.6;emit('drop',e)}
      if(e.ice)e.shove=0;
      if(e.mode==='wind'){if(heavy&&!e.boss){cancel(e);e.mode='rest';e.timer=.9}else e.shove=0}
    }
-   if(parry){cancel(e);e.mode='rest';e.timer=1.12}
+   if(parry&&!e.tern){cancel(e);e.mode='rest';e.timer=1.12}
    if(e.royal&&e.phase===1&&e.hp<=e.max/2){
-     cancel(e);e.hp=e.max/2;e.phase=2;e.breath=0;e.air=false;e.shield=true;e.mode='hover';e.timer=1.6;
+     cancel(e);e.hp=e.max/2;e.phase=2;e.breath=0;e.air=false;e.shield=true;e.facets=0;e.mode='hover';e.timer=1.6;
      emit('veil',e,art);return;
    }
    if(!e.hp){
+     if(e.tern){finishMatch('win');a.shot=null;emit('victory',e,art);return}
+     closeOpening();followUp=null;
      cancel(e);e.dead=true;e.mode='gone';e.timer=.65;a.foe=null;a.hp=Math.min(a.max,a.hp+1);a.shot=null;
-     if(e.royal){a.trial=false;a.crowned=true;e.breath=0}
+     if(e.royal){
+       a.trial=false;a.crowned=true;
+       e.breath=e.facets=e.feathers=0;e.air=e.storm=e.shield=false;
+     }
      emit('victory',e,art);
    }else emit(parry?'counter':'hit',e,art);
  }
+ function repel(e,art,event='deflect'){
+   if(art==='gun'){a.arm.erase();a.arm.ray.blocked=true}
+   emit(event,e,art);
+ }
+ a.arm=arsenal(a,emit,steady,(e,p)=>{closeOpening();damage(e,'gun',false,p.y>=HIGH,0,a.arm.ray.wind)},closeOpening);
  function cycle(p){
    const e=queen;
    if(e.mode==='wind'){
@@ -378,6 +616,7 @@ export function duel(data={},emit=()=>{},patterns=null){
      if(e.storm){
        // 춤이 끝나면 벽도 함께 깨진다. 숨을 고르는 동안 자리를 다시 만든다.
        Object.assign(e,{storm:false,breath:0,sigh:false,air:true,feathers:2,mode:'hover',timer:2.6});
+       if(!e.pattern)e.impact=0;
        emit('spent',e);return;
      }
      if(!e.air&&!e.shield){

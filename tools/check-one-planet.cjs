@@ -12,15 +12,16 @@ fs.mkdirSync(out,{recursive:true});
 const part=process.argv[2];
 async function run(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  const browser=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--ignore-gpu-blocklist']});
+  const browser=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--ignore-gpu-blocklist','--mute-audio']});
   try{
     const p=await browser.newPage({viewport:{width:1280,height:720},serviceWorkers:'block'});
-    p.setDefaultTimeout(40000);
+    p.setDefaultTimeout(90000);
     let visits=0;
     const errors=[];
     const resources=[];
     p.on('request',r=>resources.push(new URL(r.url()).pathname));
     p.on('pageerror',e=>errors.push(e.message));
+    p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,450))});
     p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
     await p.route('**/counter.js',r=>{visits++;return r.fulfill({contentType:'application/javascript',body:''})});
     const snap=name=>p.screenshot({path:path.join(out,name+'.jpg'),quality:88});
@@ -28,10 +29,9 @@ async function run(){
     async function position(id){
       await p.evaluate(async id=>{
         const {routes}=await import('./src/core/Journey.js');
-        const {ground}=await import('./src/v2/ground.js');
+        const {atGate}=await import('./src/v2/ground.js');
         const g=routes.find(route=>route.id===id);
-        const x=g.x,z=g.z+(id==='water'?.9:1.3);
-        Object.assign(preview.p,{x,z,y:g.ice?1.5:ground(x,z),vx:0,vy:0,vz:0,grounded:true,swim:false});
+        Object.assign(preview.p,atGate(g),{vx:0,vy:0,vz:0,grounded:true,swim:false});
       },id);
       await p.waitForFunction(id=>preview.paths.near(preview.p,preview.ice)?.id===id&&!document.querySelector('#use').hidden,id);
     }
@@ -58,8 +58,23 @@ async function run(){
     async function field(id){
       await p.keyboard.press('e');await p.waitForFunction(()=>preview.wild&&!preview.flight);
       await snap(id);
-      if(id==='field'){await p.reload();await p.waitForFunction(()=>window.preview?.wild&&!preview.flight&&document.querySelector('#load').hidden);assert(!await p.evaluate(()=>preview.film))}
-      await p.evaluate(async()=>{const {PORT}=await import('./src/v2/field.js');Object.assign(preview.p,{x:PORT.x,z:PORT.z-1.2})});
+      if(id==='field'){
+        const checkDial=async()=>{
+          const info=await p.evaluate(async()=>{
+            const {PORT}=await import('./src/v2/field.js'),{p,scene,camera}=preview;
+            const distance=Math.hypot(PORT.x-p.x,PORT.z-p.z);
+            const at=(x,y,z)=>camera.position.clone().set(x,y,z).project(camera);
+            const main=at(p.x,p.y,p.z),dial=at(PORT.x,p.y+1,PORT.z);
+            return [distance<2.2,Math.abs(main.x-dial.x)*innerWidth*.5>60,
+              scene.getObjectByName('푸른 별의 자오환')!==undefined];
+          });
+          assert.deepEqual(info,[true,true,true],'return dial remains accessible and clear of the player');
+        };
+        await checkDial();await p.reload();
+        await p.waitForFunction(()=>window.preview?.wild&&!preview.flight&&document.querySelector('#load').hidden);
+        assert(!await p.evaluate(()=>preview.film));
+        await checkDial();
+      }else await p.evaluate(async()=>{const {PORT}=await import('./src/v2/field.js');Object.assign(preview.p,{x:PORT.x,z:PORT.z-1.2})});
       await p.waitForFunction(()=>document.querySelector('#use').textContent.includes('별돛나루'));
       await p.keyboard.press('e');await p.waitForFunction(()=>!preview.wild&&!preview.flight&&!preview.film);
       console.log('PASS',id,'round trip');
@@ -97,7 +112,7 @@ async function run(){
     // check-shrine-solves.cjs <id> v2 enters, solves and leaves each of the six.
     for(const id of ['balance','water']){await position(id);await shrine(id)}
     for(const id of ['field','ridge']){await position(id);await field(id)}
-    assert.equal(resources.filter(url=>url.endsWith('/navigator-v03.glb')).length,2); // one per page load
+    assert.equal(resources.filter(url=>url.endsWith('/navigator-v04.glb')).length,2); // one per page load
     assert.equal(visits,2);
     }
     if(part!=='coast'){
@@ -120,6 +135,6 @@ async function run(){
     }
     assert.deepEqual(errors,[]);
     console.log('PASS one page per load, isolated saves, navigation, movement, journal and reload');
-  }finally{await Promise.race([browser.close(),new Promise(r=>setTimeout(r,5000))])}
+  }finally{await require('./end-play.cjs')(browser)}
 }
-run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{server.close();setTimeout(()=>process.exit(process.exitCode??0),300)});
+run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());

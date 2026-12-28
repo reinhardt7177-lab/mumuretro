@@ -49,7 +49,15 @@ export function installStaticRaycastTree(mesh){
   const original=mesh.raycast,instance=new T.Matrix4(),localRay=new T.Ray(),transforms=[];
   const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),hit=new T.Vector3(),worldHit=new T.Vector3(),boxHit=new T.Vector3(),bary=new T.Vector3();
   const uvA=new T.Vector2(),uvB=new T.Vector2(),uvC=new T.Vector2(),stack=[],rawHits=[];
-  const stats=mesh.userData.staticRaycastTree={triangles:treeFor(mesh.geometry).triangles,nodes:treeFor(mesh.geometry).nodes,queries:0,triangleTests:0,rawQueries:0,anyQueries:0,anyTriangleTests:0,matrixBuilds:0};
+  // The coastal camera fades obstructing architecture in its shader. Many
+  // of its meshes never receive a ray. Build the exact same tree on the
+  // first bounds query, hit test or explicit request for the node count.
+  const geometry=mesh.geometry;
+  const stats=mesh.userData.staticRaycastTree={
+    triangles:Math.floor((geometry.index??geometry.attributes.position).count/3),
+    get nodes(){return treeFor(geometry).nodes},
+    queries:0,triangleTests:0,rawQueries:0,anyQueries:0,anyTriangleTests:0,matrixBuilds:0
+  };
   function query(raycaster,intersections,firstOnly=false){
     if(this.userData.disableRaycastTree){stats.rawQueries++;if(!firstOnly)return original.call(this,raycaster,intersections);original.call(this,raycaster,intersections);return intersections.length>0;}
     if(firstOnly)stats.anyQueries++;

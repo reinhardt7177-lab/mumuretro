@@ -21,6 +21,18 @@ export const CUTS={
    turn:[-.20,.05],lean:[.26,-.22],roll:[.02,0],step:.20,hop:.46},
 };
 export const span=combo=>SWING[combo]?.long??.46;
+// 되베기는 착지한 무릎을 접고 허리 아래에서 대각선으로 올려 벤다.
+// 둘째 횡베기를 잇는 오른쪽 어깨에서 멈춘다.
+const DIVE={
+ hand:[[-.27,1.46,-.24],[-.088,1.21,.55],[.037,.71,.43]],
+ tip:[[-.22,.64,-.81],[.05,.34,.96],[-.09,-.30,.96]],
+ turn:[-.49,.39],lean:[-.22,.64],roll:[.16,-.07],step:.87,hop:0
+};
+const RETURN_CUT={
+ hand:[[-.42,.66,-.13],[-.15,1.03,.55],[.29,1.45,.12]],
+ tip:[[-.91,-.27,-.33],[-.25,.04,.98],[.68,.66,-.27]],
+ turn:[-1.17,.97],lean:[.42,-.17],roll:[-.32,.24],step:.86,hop:.11
+};
 const clamp=T.MathUtils.clamp,mix=T.MathUtils.lerp;
 const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 // 칼빛은 베는 동안에만 길게 남는다. 젖힐 때는 보이지 않는다(starfx.rs sweep의 0.16~0.86).
@@ -34,21 +46,21 @@ export function slash(){
  const next=new T.Vector3(),matrix=new T.Matrix4();
  const out={weight:0,hand:new T.Vector3(),tilt:new T.Quaternion(),turn:0,lean:0,roll:0,step:0,hop:0,push:0,spin:0};
  const keep={hand:new T.Vector3(),tilt:new T.Quaternion()},parts=['turn','lean','roll','step','hop'];
- let combo=0,after=1,from=0,before=0;
+ let combo=0,after=1,from=0,before=0,returning=false,falling=false;
  function along(points,u,to){
    a.fromArray(points[0]);b.fromArray(points[1]);c.fromArray(points[2]);
    // 가운데 점을 정확히 지나는 이차 곡선
    const k=1-u;b.multiplyScalar(2).addScaledVector(a,-.5).addScaledVector(c,-.5);
    return to.copy(a).multiplyScalar(k*k).addScaledVector(b,2*k*u).addScaledVector(c,u*u);
  }
- return (id,swing,dt)=>{
+ return (id,swing,dt,back=false,plunge=false)=>{
    if(swing>0){
      // 이어 베면 앞 칼질이 끝난 자세에서 곧장 다음 칼을 젖힌다.
      if(swing>before){from=out.weight;keep.hand.copy(out.hand);keep.tilt.copy(out.tilt);for(const k of parts)keep[k]=out[k]}
-     combo=id;after=0;
+     combo=id;after=0;returning=back;falling=plunge;
    }else after+=dt;
    before=swing;
-   const cut=CUTS[combo];
+   const cut=falling?DIVE:returning?RETURN_CUT:CUTS[combo];
    if(!cut||after>.24){out.weight=out.spin=0;return out}
    const s=swing>0?1-swing/span(combo):1;
    const {wind,end}=SWING[combo],load=ease(s/(wind*.8));

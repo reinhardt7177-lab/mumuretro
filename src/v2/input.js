@@ -1,16 +1,24 @@
-export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spell,freeze,art,call}){
+import {bindPad} from './padControls.js';
+export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spell,gun,releaseArt,cancelArt,sight,freeze,art,call}){
  const keys=new Set();
  const view=document.querySelector('#view'),stick=document.querySelector('#stick'),leap=document.querySelector('#leap');
- const note=document.querySelector('#note');
+ const note=document.querySelector('#note'),scope=document.querySelector('#scope'),proof=document.querySelector('#proof');
+ const compass=document.querySelector('#quest');
+ let bearing=null;
+ compass.onpointerdown=e=>{
+   if(bearing!==null||e.button!==0)return;
+   bearing=e.pointerId;compass.setPointerCapture(bearing);
+ };
+ compass.onlostpointercapture=compass.onpointercancel=e=>{if(e.pointerId===bearing)bearing=null};
  let dx=0,dy=0,joystick,drag,jump=false,held=false;
  function press(){
    if(!held)jump=true;
    held=true;
  }
- const shortcuts={KeyN:toggle,KeyE:action,KeyR:reset,KeyF:centre,KeyJ:strike,KeyK:dodge,KeyL:bow,KeyI:spell,KeyQ:freeze,KeyU:art,KeyH:call};
+ const shortcuts={KeyN:()=>toggle('title'),KeyM:()=>toggle('chart'),KeyE:action,KeyR:reset,KeyF:centre,KeyJ:strike,KeyK:dodge,KeyL:bow,KeyI:spell,KeyG:gun,KeyQ:freeze,KeyU:art,KeyH:call};
  const chat=document.querySelector('#chat');
  window.addEventListener('keydown',e=>{
-   if(!view.isConnected)return;
+   if(!view.isConnected||scope.open||proof.open)return;
    if(e.ctrlKey||e.altKey||e.metaKey)return;
    if(chat.open){
      // 새 수첩에 제 말로 적는 동안에는 글자가 단추를 누르지 않는다. 한글을 맺는 엔터도 넘긴다.
@@ -21,7 +29,7 @@ export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spe
    }
    if(note.open){
      if(e.code==='Space'&&e.repeat)e.preventDefault();
-     if(e.code==='KeyN'&&!e.repeat)toggle();
+     if((e.code==='KeyN'||e.code==='KeyM')&&!e.repeat)toggle();
      return;
    }
    if(e.code==='Space'&&e.target instanceof HTMLButtonElement)return;
@@ -31,11 +39,33 @@ export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spe
    if(e.code==='Space')press();
    shortcuts[e.code]?.();
  });
- window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space')held=false});
+ window.addEventListener('keyup',e=>{
+   if(!keys.delete(e.code))return;
+   if(e.code==='Space')held=false;
+   if(e.code==='KeyG'||e.code==='KeyI')releaseArt(e.code==='KeyG'?'gun':'spell');
+ });
+ // Pointer events report only the first and last button of a mouse chord.
+ // Button-specific events let the left trigger repeat while the right aims.
+ let aiming=false,firing=false,aimMenu=false;
+ view.onmousedown=e=>{
+   if(e.button===2){
+     aimMenu=!!sight(true);aiming=aimMenu;
+     if(aiming)e.preventDefault();
+   }
+   if(e.button===0&&aiming){firing=gun();e.preventDefault()}
+ };
+ view.oncontextmenu=e=>{if(aimMenu){e.preventDefault();aimMenu=false}};
+ window.addEventListener('mouseup',e=>{
+   if(e.button===2&&aiming){aiming=false;sight(false)}
+   if(firing&&(e.button===0||e.button===2)){firing=false;releaseArt('gun')}
+ });
  function release(){
    joystick=null;dx=dy=0;stick.firstElementChild.style.transform='';
  }
- function clear(){release();drag=null;jump=held=false;keys.clear()}
+ function resetInput(){release();drag=null;bearing=null;aiming=firing=aimMenu=jump=held=false;keys.clear();cancelArt()}
+ const pad=bindPad({action,centre,toggle,strike,dodge,bow,spell,gun,releaseArt,sight,freeze,art,call,
+   jump(){jump=true}},resetInput);
+ function clear(){resetInput();pad.block()}
  window.addEventListener('blur',clear);
  document.addEventListener('visibilitychange',clear);
  stick.onpointerdown=e=>{
@@ -52,7 +82,7 @@ export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spe
  leap.onpointerdown=e=>{leap.setPointerCapture(e.pointerId);press()};
  leap.onlostpointercapture=()=>held=false;
  view.onpointerdown=e=>{
-   if(drag)return;
+   if(drag||e.button!==0||aiming)return;
    document.activeElement?.blur();
    view.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};
  };
@@ -64,16 +94,16 @@ export function controller({look,centre,toggle,action,reset,strike,dodge,bow,spe
  view.onlostpointercapture=()=>drag=null;
  const has=(a,b)=>Number(keys.has(a)||keys.has(b));
  function direction(yaw){
-   let u=has('KeyD','ArrowRight')-has('KeyA','ArrowLeft')+dx;
-   let v=has('KeyW','ArrowUp')-has('KeyS','ArrowDown')-dy;
+   let u=has('KeyD','ArrowRight')-has('KeyA','ArrowLeft')+dx+pad.move.x;
+   let v=has('KeyW','ArrowUp')-has('KeyS','ArrowDown')-dy-pad.move.y;
    const len=Math.max(1,Math.hypot(u,v));u/=len;v/=len;
    const s=Math.sin(yaw),c=Math.cos(yaw);
    return {x:s*v+c*u,z:s*u-c*v};
  }
- return {clear,direction,pause(){jump=false;drag=null},read(yaw,dt){
-   look((Number(keys.has('KeyX'))-Number(keys.has('KeyZ')))*dt*2.3,0);
+ return {clear,direction,pad,get orienting(){return pad.orienting||aiming||bearing!==null||keys.has('KeyF')},pause(){jump=false;drag=null;pad.block();cancelArt()},read(yaw,dt){
+   look((Number(keys.has('KeyX'))-Number(keys.has('KeyZ'))+pad.look.x*1.17)*dt*2.3,pad.look.y*dt*1.68);
    const state=direction(yaw);
-   state.glide=held;state.jump=jump;state.run=has('ShiftLeft','ShiftRight')||Math.hypot(dx,dy)>.86;
+   state.glide=held||pad.jumping;state.jump=jump;state.run=pad.running||has('ShiftLeft','ShiftRight')||Math.hypot(dx,dy)>.86;
    jump=false;return state;
  }};
 }
