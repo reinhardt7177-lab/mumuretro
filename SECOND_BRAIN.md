@@ -1,5 +1,9 @@
 # 무무 행성 — 현재 작업 상태
 
+**하늘의 항해사 v04** · [게임 모델과 검수 결과](reports/2026-12-27/NAVIGATOR.md) · [편집본과 재제작](art/sky-navigator/v04/README.md) · [무기별 반격](reports/2026-12-27/COUNTERS.md). 현재 웹 기본은 v04이고 이전 모델은 불러오기 실패 시 사용한다. 정지 원화 대조 작업본은 미통과로 분리해 보존했다.
+
+**2026-12-25 · 사당 안 디테일.** 벽의 쌓은 돌과 띠 무늬, 바위의 층, 지나온 문 비우기는 `templeLight.js`가 재질에서 한다. 안내판과 이름표 글씨는 `Signboard.js`. 검사는 `check-shrine-art.cjs`. [보고서](reports/2026-12-25/SHRINE_DETAILS.md)
+
 **2026-12-25 · 디테일.** 별고리와 별가루 길은 `starhoop.js`가 그리고 자리는 `starflight.js`가 정한다. 바위는 `paint.js`의 `boulder`이고 잔돌과 얼음덩이는 예전 `rock`이다. 연꽃은 `seedsView.js`의 `lily`. [보고서](reports/2026-12-25/FINE_DETAILS.md)
 
 **2026-12-25 · 엔진의 숫자는 여행마다 다르다.** 표는 `engine.js`의 `tables`와 `lane.js`의 `routes`, 뽑힌 자리는 저장의 `coast.deck.set`이다. 표의 첫 줄은 예전 저장이 쓰는 숫자라 순서를 바꾸지 않는다. 속도를 잴 때 `?audit`는 셰이더 오류를 물어보느라 실제보다 느리다. [보고서](reports/2026-12-25/FRESH_ENGINE.md)

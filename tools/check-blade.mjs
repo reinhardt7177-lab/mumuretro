@@ -34,7 +34,9 @@ const push=(combo,wall)=>{
 const light=push(1),heavy=push(3);
 assert(light.far>.1&&heavy.far>light.far*2.5,`밀림 ${light.far.toFixed(2)} / ${heavy.far.toFixed(2)}`);
 assert(heavy.stun>light.stun,'셋째가 더 오래 굳혀야 한다');
-assert(push(3,()=>true).far<1e-6,'벽 속으로 밀렸다');
+// Place the wall behind the struck opponent. Inside a solid even the blade stops.
+const back=arena().e.x;
+assert(push(3,x=>x<back).far<1e-6,'벽 속으로 밀렸다');
 // 3. 가벼운 칼질은 이미 시작한 공격을 못 끊고, 셋째는 끊는다. 연타가 정답이 되면 안 된다.
 for(const combo of [1,3]){
  const g=arena();g.e.hp=50;g.e.mode='wind';g.e.delay=1.4;g.e.timer=1.4;g.e.radius=0;g.e.mark={x:99,z:99};

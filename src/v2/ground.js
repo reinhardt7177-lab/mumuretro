@@ -40,6 +40,17 @@ function slope(x,z){
  return -2.2+land*(h+2.2)+back;
 }
 for(const g of gates)if(!g.ice&&g.id!=='water')pads.push({x:g.x,z:g.z,y:slope(g.x,g.z)});
+export function paved(x,z,extra=.22){
+ const radius=2.62+extra;
+ return pads.some(g=>(x-g.x)**2+(z-g.z)**2<radius*radius);
+}
+// The east quay runs along x. Both its doorway and its spawn point must
+// follow the planks. All other gates open along z.
+export function gateAxis(g){return g.id==='water'?'x':'z'}
+export function atGate(g,offset=1.3){
+ const pos={x:g.x,z:g.z};pos[gateAxis(g)]+=offset;
+ pos.y=g.ice?1.5:ground(pos.x,pos.z);return pos;
+}
 export function bridge(z){
  return 1.54+1.25*Math.sin(Math.PI*clamp((z-10)/31,0,1));
 }

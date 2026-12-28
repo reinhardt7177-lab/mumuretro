@@ -4,11 +4,14 @@ import {palette,V,noise,pennant} from './paint.js';
 import {smooth} from './ground.js';
 import {turf,tiles} from './valley.js';
 import {meadow} from './meadow.js';
+import {grassBed} from './grassBed.js';
+import {wildBeds} from './wildflowers.js';
+import {bushes} from './shore.js';
 import {dapple} from './sunbreak.js';
 import {land,trail,feathers,PORT,BERTH,TREE,FIRE,BELL} from './field.js';
 import {clearing as grove} from './seeds.js';
 import {BERTHS} from './moor.js';
-import {signboard,starCoast} from './afar.js';
+import {signboard,starCoast,transitDial} from './afar.js';
 import {mailBoat} from './harbour.js';
 import {loadFieldSpecimens} from '../world/FieldSpecimens.js';
 import {loadFieldWildlife,createFieldTracks,createFieldBeast,poseFieldBeast} from '../world/FieldWildlife.js';
@@ -36,7 +39,7 @@ function repaint(root){
  return root;
 }
 
-export function buildField(parent,f,art,models){
+export function buildField(parent,f,art,models,flora,dial){
  const root=new T.Group();root.name='별들판';parent.add(root);
  const random=noise(7741),{put,beam,finish}=palette(root),{specimens,kitchen,eaves,swallow,plants}=models;
  const blocks=f.blocks,near=(x,z,r)=>f.sites.some(s=>hypot(s.x-x,s.z-z)<(s.trap?r+2.4:r));
@@ -70,7 +73,7 @@ export function buildField(parent,f,art,models){
  }
 
  // 나무와 바위 -----------------------------------------------------------
- const woods=art?.grove(root);
+ const woods=art?.grove(root),clumps=[];
  function tree(kind,x,z,h,close=true){
    if(clearing(x,z))return;
    const y=land(x,z);
@@ -96,24 +99,40 @@ export function buildField(parent,f,art,models){
    const bush=!crag&&y>1&&random()<.6;if(bush)w=Math.min(w,.95);
    // 난수 차례는 그대로 쓰고 놓지만 않는다. 나머지 풍경이 바뀌지 않는다.
    const taken=w>.5&&clearing(x,z,w*.4);if(w>.7&&!taken)shadeRoot(x,z,w*.9);
-   (taken?()=>{}:put)(bush?'crown':y>19||w<.6?'rock':'boulder',bush?(random()<.5?0x819b36:0x507d3a):y>19?0xd9e6ee:stone[2+(i%2)],x,y-.06,z,w,w*(crag?.95:.72),w*.8,random()*.5,random()*6);
+   const tint=bush?(random()<.5?0x819b36:0x507d3a):y>19?0xd9e6ee:stone[2+(i%2)];
+   const lean=random()*.5,spin=random()*6;
+   if(!taken&&bush&&flora&&hypot(x,z)<57)clumps.push([x,y-.07,z,.56*w,spin]);
+   else if(!taken)put(bush?'crown':y>19||w<.6?'rock':'boulder',tint,x,y-.06,z,w,w*(crag?.95:.72),w*.8,lean,spin);
    if(w>.8&&!bush&&!taken)blocks.push({x,z,w:w*.74,d:w*.62,h:y+w*.42});
  }
  // 들꽃은 몇 군데에 확실하게 핀다.
+ const flowers=flora&&wildBeds(root,flora);
+ bushes(root,flora,clumps);
  const beds=[[-7,33,0xffc32d],[9,46,0xfff4d9],[-10,3,0xb48cff],[12,27,0xff8551],[-22,-22,0xfff4d9],[24,-20,0xffdf42],[5,-28,0xb48cff],[-34,36,0xff8551],[28,33,0xfffaf0],[-44,-6,0xffdf42],[8,-48,0xffc32d]];
  for(const [bx,bz,color] of beds)for(let i=0;i<150;i++){
    const a=random()*PI*2,r=7.5*Math.sqrt(random()),x=bx+r*cos(a),z=bz+r*sin(a),y=land(x,z);
    if(trail(x,z)<1.6||y<1.5||near(x,z,2.4))continue;
    const h=.24+random()*.3,s=.15+random()*.09,tone=random()<.2?0xfffaf0:color;
-   put('blade',0x5f8a2c,x,y+h*.45,z,.03,h,.03);put('bud',tone,x,y+h,z,s,s*.6,s,random()*.5,a);put('bud',0xf6a21c,x,y+h+s*.26,z,s*.4,s*.3,s*.4);
+   const lean=random()*.5;
+   if(flowers)flowers.plant(x,y,z,h,a,tone);
+   else{
+     put('blade',0x5f8a2c,x,y+h*.45,z,.03,h,.03);put('bud',tone,x,y+h,z,s,s*.6,s,lean,a);put('bud',0xf6a21c,x,y+h+s*.26,z,s*.4,s*.3,s*.4);
+   }
  }
 
  // 나루의 돌마당 -----------------------------------------------------------
+ let spin;
  {
    const {x,z}=PORT,y=land(x,z);
-   put('pole',stone[3],x,y-.2,z,6.6,.46,6.6);put('pole',stone[0],x,y+.045,z,6.2,.05,6.2);put('pole',brass,x,y+.055,z,4.3,.05,4.3);put('pole',0x1c5a58,x,y+.062,z,4.1,.05,4.1);
-   for(let i=0;i<8;i++){const a=i*PI/4;put('box',i%2?cream:brass,x+sin(a)*1.15,y+.095,z+cos(a)*1.15,i%2?.1:.2,.02,i%2?1:1.7,0,a)}
-   put('taper',stone[1],x,y+.55,z-0,.62,1,.62);put('box',brass,x,y+1.06,z,.7,.09,.7);
+   if(dial){
+     const pier=new T.Group();
+     pier.position.set(x,y,z);root.add(pier);
+     spin=transitDial(pier,dial,true);
+   }else{
+     put('pole',stone[3],x,y-.2,z,6.6,.46,6.6);put('pole',stone[0],x,y+.045,z,6.2,.05,6.2);put('pole',brass,x,y+.055,z,4.3,.05,4.3);put('pole',0x1c5a58,x,y+.062,z,4.1,.05,4.1);
+     for(let i=0;i<8;i++){const a=i*PI/4;put('box',i%2?cream:brass,x+sin(a)*1.15,y+.095,z+cos(a)*1.15,i%2?.1:.2,.02,i%2?1:1.7,0,a)}
+     put('taper',stone[1],x,y+.55,z,.62,1,.62);put('box',brass,x,y+1.06,z,.7,.09,.7);
+   }
    blocks.push({x,z,w:.5,d:.5,h:y+1.2});
    for(const s of [-1,1]){
      const px=x+s*3,pz=z-2.4,py=land(px,pz);
@@ -122,8 +141,8 @@ export function buildField(parent,f,art,models){
    }
  }
  const flags=[-1,1].map(s=>pennant(root,PORT.x+s*3,land(PORT.x+s*3,PORT.z-2.4)+3.9,PORT.z-2.4,1.9,s<0?0xff8a2b:0x2ba6a0));
- const gem=new T.Mesh(new T.OctahedronGeometry(.34),new T.MeshLambertMaterial({color:0x59f0dc,emissive:0x18776d}));
- gem.position.set(PORT.x,land(PORT.x,PORT.z)+1.62,PORT.z);root.add(gem);
+ const gem=!spin&&new T.Mesh(new T.OctahedronGeometry(.34),new T.MeshLambertMaterial({color:0x59f0dc,emissive:0x18776d}));
+ if(gem){gem.position.set(PORT.x,land(PORT.x,PORT.z)+1.62,PORT.z);root.add(gem)}
  // 도착하는 장면을 가리지 않게 돌마당 밖에 세운다.
  const px=PORT.x+4.6,pz=PORT.z-2.6,py=land(px,pz);
  signboard(root,'별돛나루',px,py+2.75,pz);blocks.push({x:px,z:pz,w:1.1,d:.16,h:py+3});
@@ -258,15 +277,31 @@ export function buildField(parent,f,art,models){
  const birds=[];
  if(swallow)for(let i=0;i<7;i++){const b=repaint(swallow.clone(true));b.scale.setScalar(1.5);b.visible=false;root.add(b);birds.push(b)}
  // 풀밭 -----------------------------------------------------------------
+ const sward=grassBed(root,terrain,(x,z)=>hypot(x-PORT.x,z-PORT.z)<3.5||
+   hypot(x-TREE.x,z-TREE.z)<2.15||hypot(x-FIRE.x,z-FIRE.z)<3||hypot(x-13,z+59)<6.5);
  const sway=meadow(root,{count:15000,height:land,
    root:r=>{const a=r()*PI*2,d=66*Math.sqrt(r());return [d*cos(a),d*sin(a)]},
    bare:(x,z,y)=>y<1.35||y>17||trail(x,z)<1.7||hypot(x-PORT.x,z-PORT.z)<4||hypot(x-FIRE.x,z-FIRE.z)<3.4||hypot(x-TREE.x,z-TREE.z)<3.2||hypot(x-13,z+59)<6.5});
+ const swayFlowers=flowers?.finish();
  if(art)dapple(root,art);
 
  let served=null;
  return {root,get views(){return views},
-   update(t,dt,p){
-     moored(t);sway(t,p);flags.forEach(q=>q(t));gem.rotation.y=t*.8;gem.position.y=land(PORT.x,PORT.z)+1.62+.08*sin(t*1.7);
+   update(t,dt,p,light,camera,hit){
+     sward(t,p,light,hit);
+     swayFlowers?.(t,p);
+     // Fold the dial into the post when it comes between the lens and the pilot.
+     if(spin){
+       const dx=camera.position.x-p.x,dz=camera.position.z-p.z;
+       const rx=PORT.x-p.x,rz=PORT.z-p.z;
+       const k=Math.min(1,Math.max(0,(rx*dx+rz*dz)/(.001+dx*dx+dz*dz)));
+       const clearance=hypot(rx-k*dx,rz-k*dz);
+       spin(t,false,smooth(.36,.96,clearance));
+     }else{
+       gem.visible=hypot(p.x-PORT.x,p.z-PORT.z)>2.55;
+       gem.rotation.y=t*.8;gem.position.y=land(PORT.x,PORT.z)+1.62+.08*sin(t*1.7);
+     }
+     moored(t);sway(t,p);flags.forEach(q=>q(t));
      if(craft){craft.flame.scale.set(1+.08*sin(t*11),1+.16*sin(t*8.3),1+.08*cos(t*9));craft.heart.scale.y=1+.2*sin(t*13)}
      dishes.forEach((q,i)=>{q.key=f.plates[i].key;if(!craft)q.item.visible=!!q.key});
      craft?.sync(served);

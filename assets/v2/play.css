@@ -34,24 +34,42 @@ p{font-size:16px;line-height:1.55;margin:10px 0}
 button:disabled{opacity:.42;cursor:default}
 #resume{background:var(--blue);color:var(--paper);width:100%;border-radius:7px;margin-top:10px}
 /* 첫 화면. 불러오는 동안 게임이 바빠도 굳지 않게 transform과 opacity만 움직인다. */
-#load{background:linear-gradient(#4a78dc,#a9dcf5 46%,#5d9a78 70%,#c99a5c);overflow:hidden;color:#fff9e6;text-align:center;z-index:30;transition:opacity .8s,visibility .8s}
+#load{background:linear-gradient(#4a78dc,#a9dcf5 46%,#5d9a78 70%,#c99a5c);overflow:hidden;color:#fff9e6;text-align:center;z-index:30;transition:opacity .36s,visibility .36s}
 #load[hidden]{display:block!important;opacity:0;visibility:hidden;pointer-events:none}
 #load img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:47% 100%;transform-origin:47% 70%;animation:draw 14s ease-out both}
 #load::after{content:"";position:absolute;inset:auto 0 0;height:34%;background:linear-gradient(transparent,#0b2c36c7)}
-#load .logo,#load>b,#load p,#recovery{position:absolute;left:50%;translate:-50% 0;z-index:1}
+#load .logo,#load>b,#load .landfall,#load noscript{position:absolute;left:50%;translate:-50% 0;z-index:1}
 #load .logo{top:7%;width:min(74vw,62vh,600px);overflow:visible;animation:rise .9s ease-out both}
 #load .edge{filter:drop-shadow(0 5px 0 #0b2536a0)}
 #load>b{top:calc(7% + min(74vw,62vh,600px)*.29);white-space:nowrap;font:bold clamp(14px,min(3.4vw,3.2vh),21px)/1 system-ui,"Malgun Gothic",sans-serif;letter-spacing:.2em;text-indent:.2em;padding:.5em 1.5em .56em;background:#c9481b;clip-path:polygon(0 0,100% 0,calc(100% - .7em) 50%,100% 100%,0 100%,.7em 50%);animation:rise .9s .15s ease-out both}
-#load p{bottom:max(5.5%,env(safe-area-inset-bottom));margin:0;width:92%;display:flex;gap:12px;align-items:center;justify-content:center}
-#load p i{flex:none;width:36px;height:36px;border-radius:50%;background:url(../ui/windrose-icon-180.png) center/128%;animation:steer 5s ease-in-out infinite}
-#load small{word-break:keep-all;font:600 17px/1.45 system-ui,"Malgun Gothic",sans-serif;text-shadow:0 1px 3px #0b2c36}
-@media(min-aspect-ratio:1/1){#load p{left:auto;right:max(2.6%,env(safe-area-inset-right));translate:none;width:auto}}
+#load .landfall,#load noscript{bottom:max(5.5%,env(safe-area-inset-bottom));max-width:calc(100% - max(10px,env(safe-area-inset-left)) - max(10px,env(safe-area-inset-right)));padding:12px 20px 12px 14px;border:1px solid #e8c277a6;border-radius:15px;box-shadow:0 4px 24px #0b233748,inset 0 0 0 3px #0f3446;background:linear-gradient(112deg,#0e3345f5,#0e3e46e8)}
+#load .landfall{width:314px;display:flex;gap:14px;align-items:center;text-align:left}
+#load .landfall i{flex:none;width:44px;height:44px;border-radius:50%;background:url(../ui/windrose-icon-180.png) center/128%;animation:steer 5s ease-in-out infinite}
+#load .voyage{min-width:0;flex:1}
+#load small{display:block;text-wrap:balance;word-break:keep-all;font:600 clamp(15px,1.25vw,17px)/1.45 system-ui,"Malgun Gothic",sans-serif}
+#load .course{position:relative;display:flex;justify-content:space-between;align-items:center;margin:7px 5px 2px 4px;height:10px;color:#ffe49e}
+#load .course::before{content:"";position:absolute;inset:50% 0 auto;border-top:1px dashed #f1d9a691}
+#load .course b{width:8px;height:8px;rotate:45deg;background:#0f3543;border:1px solid #bcbb9a;transition:background .24s}
+#load .course b:first-child,#load:not([data-stage="1"]) .course b:nth-child(2),#load:is([data-stage="3"],[data-stage="4"],[data-stage="5"]) .course b:nth-child(3),#load:is([data-stage="4"],[data-stage="5"]) .course b:nth-child(4),#load[data-stage="5"] .course b:last-child{background:currentColor;border-color:#ffe297;box-shadow:0 0 7px #ffac4985}
+#load .landfall:has(#recovery:not([hidden])){width:536px;justify-content:center;flex-wrap:wrap;padding:12px 16px}
+#load .landfall:has(#recovery:not([hidden])) :is(i,.course){display:none}
+#load .landfall:has(#recovery:not([hidden])) .voyage{flex:1 1 215px;text-align:center}
+#load noscript{width:380px}
+body:has(#load:not([hidden])) :is(#hud,#controls,#use,#stick,#leap,#hint,#chapter,#skip,#fight){visibility:hidden}
 @keyframes draw{from{transform:scale(1.09)}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 @keyframes steer{0%,100%{transform:rotate(-24deg)}30%{transform:rotate(200deg)}55%{transform:rotate(150deg)}80%{transform:rotate(385deg)}}
-@media(prefers-reduced-motion:reduce){#load *{animation:none!important}}
-#recovery{font:16px sans-serif;bottom:calc(max(5.5%,env(safe-area-inset-bottom)) + 78px);background:#0b2c36e0;border-radius:16px;padding:14px 22px 4px;white-space:nowrap}
-#recovery button{color:#12393e;background:var(--paper);border-radius:12px;padding:8px 18px}
+@media(prefers-reduced-motion:reduce){#load,#load *{animation:none!important;transition:none!important}}
+#recovery button{color:#12393e;background:var(--paper);border-radius:12px;padding:8px 18px;white-space:nowrap}
+@media(max-width:335px){
+ #load .landfall{gap:8px;text-align:center;padding:10px}
+ #load .landfall i{display:none}
+}
+@media(max-height:310px){
+ #load .landfall{bottom:max(7px,env(safe-area-inset-bottom));padding-block:8px}
+ #load:has(#recovery:not([hidden]))>b{display:none}
+ #load .landfall:has(#recovery:not([hidden])){gap:8px;max-height:calc(100% - 16px);overflow-y:auto;touch-action:pan-y;padding:8px 12px}
+}
 @media(pointer:coarse),(max-width:760px){
  #controls,.keys,kbd{display:none}
  .touch{display:block}

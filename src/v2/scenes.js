@@ -7,6 +7,7 @@ import {BEATS,SPARK} from './nextship.js';
 import {stirLines,heaveLines,seatLines,lastLayer,bindLines,sendLines} from './chapters.js';
 import {perch,path} from './last.js';
 import {seat,area} from './layers.js';
+import {combatSfx} from './combatSfx.js';
 
 const SOUND_KEY='mumuplanet.audio.muted.v1'; // core/Audio.js와 같은 칸
 const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -161,7 +162,7 @@ export function frameShot(camera,{id,t,site,from,at},p){
 // Trigger only from interaction. A muted game still signals departure with the flag.
 // 끈 소리는 그 기기에 남는다. 1.0과 사당이 쓰는 저장 칸을 같이 쓴다.
 export function chimes(){
- let ctx,mix,stream,howl,storm,hiss,muted=false,lastGust=0;
+ let ctx,mix,stream,howl,storm,hiss,cues,muted=false,lastGust=0,ice=false;
  try{muted=localStorage.getItem(SOUND_KEY)==='true'}catch{}
  function prepare(){
    if(!window.AudioContext||muted)return;
@@ -184,6 +185,8 @@ export function chimes(){
      // 빙하의 바람. 같은 잡음에서 낮은 소리만 거른다.
      howl=ctx.createBiquadFilter();howl.type='bandpass';howl.Q.value=1.1;
      storm=ctx.createGain();storm.gain.value=0;noise.connect(howl).connect(storm).connect(mix);
+     cues=combatSfx(ctx,mix,tone,rasp);
+     if(ice)cues.crossing();
    }
    // 첫 조작 전에는 브라우저가 소리를 막는다. 막힌 채로 두었다가 조작한 뒤에 푼다.
    if(ctx.state==='suspended'&&navigator.userActivation?.hasBeenActive!==false)ctx.resume().catch(()=>{});
@@ -226,13 +229,17 @@ export function chimes(){
    },
    // 소리 장치를 여는 데 0.7초가 걸린다. 첫 칼질에서 멎지 않게 로딩 중에 연다.
    open:prepare,
-   fight(event,heavy=false,combo=1){
-     if(['swish','dash','bow','spell','awaken'].includes(event))prepare();
+   crossing(){ice=true;cues?.crossing()},
+   charge(age){cues?.charge(muted?0:age)},
+   get sampled(){return !!cues?.decoded},
+   fight(event,heavy=false,combo=1,art,hit,rounds){
+     if(['swish','dash','bow','spell','awaken','gather','pistol'].includes(event))prepare();
+     if(!muted&&ctx)cues?.event(event,heavy,combo,art,hit,rounds);
      if(event==='awaken'||event==='veil'||event==='gust'){
        tone(165,2.4,.07,'triangle',220);tone(330,1.7,.08);tone(494,2.2,.057);
      }
      if(event==='bow')tone(1021,.26,.067,'triangle',461);
-     if(event==='spell'){tone(440,.6,.077,'sine',1320);tone(660,.78,.043,'triangle',1760)}
+     if(event==='spell'){tone(624,.35,.039,'sine',821);tone(1245,.51,.021,'sine',1663)}
      if(event==='deflect'){tone(1720,.34,.05,'triangle',1580);tone(266,.2,.06,'triangle',114);rasp(5200,3000,.07,.3)}
      if(event==='fall'||event==='break'||event==='spent'){tone(1480,.67,.058);tone(987,.85,.07);tone(494,.54,.052)}
      // 셋째 칼은 낮고 길게 운다. 들어 올렸다 떨어지는 만큼 소리도 늦게 온다.
@@ -241,12 +248,15 @@ export function chimes(){
      if(event==='unleash'){tone(196,.62,.09,'triangle',784);tone(587,.7,.05,'sine',1568);rasp(340,2600,.6,.5)}
      if(event==='slam'){tone(92,.5,.2,'sine',34);rasp(420,90,.3,.8,.7)}
      if(event==='dash'){tone(381,.21,.048,'triangle',105);tone(710,.115,.023,'sine',1530)}
+     // 숨이 잠깐 얇아졌다가, 발을 되디딜 때 반대로 쓸고 나간다.
+     if(event==='slip'){rasp(4800,360,.39,.31,2.9);tone(2640,.36,.052,'sine',1710)}
+     if(event==='riposte'){rasp(310,3600,.19,.61,1.5);tone(195,.115,.13,'triangle',48)}
      if(event==='counter'||event==='victory'){
        tone(659,.84);tone(987,.87,.04);tone(1319,.56,.036);
      }
      if(event==='impact')tone(126,.31,.07,'triangle',53);
      if(event==='hurt'){tone(290,.17,.073,'triangle',85);tone(91,.39,.095,'sine',42)}
-     if(event==='hit'||heavy&&event!=='swish'&&event!=='slam'){
+     if((event==='hit'||heavy)&&(art!=='gun'||heavy)){
        // 몸으로 느끼는 낮은 북소리. 뒤로 갈수록 깊어진다.
        tone(heavy?118:combo===2?150:172,heavy?.42:.2,heavy?.24:.15,'sine',heavy?32:52);
        rasp(heavy?1500:2100,heavy?180:320,heavy?.24:.13,heavy?1.1:.8,.6);
@@ -254,7 +264,7 @@ export function chimes(){
        tone(heavy?970:1280,.096,.063,'triangle',285);
        tone(heavy?784:1047,.24,.031,'sine',heavy?659:987);
      }
-     if(event==='tell')tone(141,.51,.069,'triangle',308);
+     if(event==='tell'){tone(141,.36,.063,'triangle',173);rasp(590,2080,.285,.246,.89)}
      if(event==='aurora'){
        tone(196,1.49,.078,'triangle',392);tone(494,1.38,.044,'sine',988);
        tone(1175,.87,.032,'sine',1568);

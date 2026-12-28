@@ -31,7 +31,12 @@ export function addWaterDeityDetail(original){
     }
     parent.updateWorldMatrix(true,true);
     const bounds=new T.Box3().setFromObject(original,true).applyMatrix4(new T.Matrix4().copy(parent.matrixWorld).invert());
-    const lod=new ScreenSizeLOD(levels,bounds,()=>{const canvas=document.getElementById('c');return canvas&&{width:canvas.width,height:canvas.height};});
+    const lod=new ScreenSizeLOD(levels,bounds,()=>{
+      // The coast and the compatibility entrance use different canvases.
+      // Read the drawing buffer every time so DPR changes also update LOD.
+      const canvas=document.getElementById('view')??document.getElementById('c');
+      return canvas&&{width:canvas.width,height:canvas.height};
+    });
     // The new parent is identity. Existing callers keep the original pointer and
     // its unchanged local position, including subsequent halo/drop placement.
     parent.add(lod);record.loaded=true;record.lod=lod;record.spec=spec;return true;

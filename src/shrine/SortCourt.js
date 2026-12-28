@@ -1,3 +1,4 @@
+import { labelFont } from './Signboard.js';
 import * as THREE from 'three';
 import { SORT_COURT as D } from '../data/sortCourt.js';
 import { SIEVE_PALETTE as C, SORT_PALETTE as P } from '../data/lighting.js';
@@ -62,7 +63,7 @@ export function buildSortCourt(scene, seg, rects, g, legacy) {
     return text => { if (text === previous) return; previous = text;
       ctx.fillStyle = '#' + P.paper.toString(16); ctx.fillRect(0, 0, 768, 192);
       ctx.strokeStyle = '#' + C.brass.toString(16); ctx.lineWidth = 9; ctx.strokeRect(8, 8, 752, 176);
-      ctx.fillStyle = '#' + P.ink.toString(16); ctx.font = 'bold 42px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#' + P.ink.toString(16); labelFont(ctx, text, 690); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(text, 384, 96, 725); texture.needsUpdate = true;
     };
   }

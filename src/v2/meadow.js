@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {noise} from './paint.js';
-import {grass,road} from './ground.js';
+import {grass,road,paved} from './ground.js';
 
 // Bundle a fan of blades around each root. All bending happens in world
 // space after instancing, so neighbouring grasses lean in the same gust.
@@ -22,7 +22,7 @@ export function meadow(scene,plan=null){
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
  geo.setAttribute('bend',new T.Float32BufferAttribute(tip,1));
  geo.setIndex(indices);geo.computeVertexNormals();
- const mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,emissive:0x151b03});
+ const mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,emissive:plan?.moon?0x101d32:0x151b03});
  const breeze={value:0},walker={value:new T.Vector3()};
  mat.onBeforeCompile=s=>{
    s.uniforms.gust=breeze;s.uniforms.walker=walker;
@@ -53,7 +53,8 @@ export function meadow(scene,plan=null){
    if(!groups.has(k))groups.set(k,[]);
    const scale=.58+rand()*.7+.23*field;
    obj.position.set(x,y-.014,z);obj.rotation.y=rand()*6.28;obj.scale.setScalar(scale);obj.updateMatrix();
-   color.setHSL(.206+field*.034+rand()*.04,.64+rand()*.19,.25+.118*rand());
+   color.setHSL((plan?.moon?.456:.206)+field*.034+rand()*.04,.64+rand()*.19,.25+.118*rand());
+   if(!plan&&paved(x,z))continue;
    groups.get(k).push([obj.matrix.clone(),color.clone()]);
  }
  for(const batch of groups.values()){

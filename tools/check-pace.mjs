@@ -1,8 +1,49 @@
 // 느린 기기에서 무엇부터 줄이는가: 일감 → 해상도 → 효과가 없으면 그만.
 import assert from 'node:assert/strict';
-import {pacer,thin} from '../src/v2/pace.js';
+import {pacer,thin,steadySun} from '../src/v2/pace.js';
 import {blocked} from '../src/v2/travel.js';
 import * as T from '../vendor/three/build/three.module.js';
+import {displayScale} from '../src/v2/display.js';
+{
+ const lamp=new T.DirectionalLight(),offset=new T.Vector3(-39,57,29);
+ lamp.shadow.mapSize.set(2048,2048);
+ const camera=lamp.shadow.camera;
+ Object.assign(camera,{left:-31,right:31,top:31,bottom:-31,near:2,far:166});
+ camera.updateProjectionMatrix();
+ const position=steadySun(lamp,offset);
+ const point=new T.Vector3(.13,1.77,3.86),pixels=new T.Vector3(),prev=new T.Vector3();
+ for(let j=0;j<100;j++){
+   const center=new T.Vector3(Math.sin(j)*3,j*.051,7-j*.2);
+   lamp.target.position.copy(center);position();
+   assert(lamp.target.position.distanceTo(center)<.022);
+   assert(lamp.position.clone().sub(lamp.target.position).distanceTo(offset)<1e-8);
+   lamp.updateMatrixWorld();lamp.target.updateMatrixWorld();lamp.shadow.updateMatrices(lamp);
+   pixels.copy(point).applyMatrix4(lamp.shadow.matrix).multiplyScalar(2048);
+   if(j)for(const k of ['x','y']){
+     const diff=pixels[k]-prev[k];
+     assert(Math.abs(diff-Math.round(diff))<.000001,'shadow drift on '+k);
+   }
+   prev.copy(pixels);
+ }
+}
+{
+ const pace=displayScale();
+ const force=(s,count)=>{for(let i=0;i<count;i++)pace.feed(s,1920,1080,1)};
+ const hd=()=>pace.ratio(1920,1080,1);
+ assert.equal(hd(),1);
+ force(.05,135);assert(pace.light);assert.equal(hd(),1,'light first');
+ force(.05,164);assert(hd()<.97);
+ force(.0167,300);assert(hd()<.97,'no pulse after a short rest');
+ force(.0167,1800);assert.equal(hd(),1,'return to native after a stable run');
+ pace.select('detail');const scale=hd();
+ assert(scale>1&&scale<1.5);
+ force(.05,630);assert.equal(hd(),scale);
+ pace.select('speed');assert(pace.light);assert(hd()<.75);
+ pace.select('unknown');assert.equal(pace.mode,'auto');
+ assert.equal(hd(),1);assert(!pace.light);
+ assert(pace.ratio(390,844,3)<=1.65);
+ assert(pace.ratio(3840,2160,2)<.53);
+}
 const run=(ms,seconds=60,p=pacer())=>{const out=[];for(let t=0;t<seconds;){const s=ms(out.length)/1000;t+=s;const r=p.feed(s);if(r)out.push(r)}return out};
 assert.deepEqual(run(()=>16.7),[],'빠른 기기를 건드린다');
 assert.deepEqual(run(()=>50),['light','blur','blur'],'효과가 없는데도 계속 흐린다');

@@ -56,14 +56,35 @@ function ribbons(socket,silk){
  const attr=new T.BufferAttribute(new Float32Array(uv.length/2*3),3).setUsage(T.DynamicDrawUsage);
  geo.setAttribute('position',attr);geo.setIndex(idx);
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- const mat=new T.MeshLambertMaterial({side:T.DoubleSide,color:0xf55718,emissive:0x461102});
+ const mat=new T.MeshLambertMaterial({side:T.DoubleSide,color:0xdb371c,emissive:0x300801});
  mat.defines={USE_UV:''};
+ mat.extensions={derivatives:true};
  mat.onBeforeCompile=s=>{
    s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
-     vec2 st=abs(vUv-.5);
-     float embroidery=smoothstep(.424,.455,st.x)+1.-smoothstep(.013,.021,abs(vUv.y-.89));
-     float star=abs(st.x*.86+abs(vUv.y-.762)*3.65-.23);
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.68,.21),clamp(embroidery+1.-smoothstep(.024,.053,star),0.,1.));
+     // The same woven hem runs down both tails. Filter the narrow thread
+     // and fold out the small stitches when a whole ribbon is a few pixels.
+     float u=vUv.x;
+     float v=vUv.y;
+     float edge=abs(u-.5);
+     float dx=clamp(.55*fwidth(u),.004,.3);
+     float dy=clamp(.55*fwidth(v),.001,.18);
+     float close=1.-smoothstep(.045,.12,dx);
+     float fold=.8+.11*cos(10.4*u+2.5*v)+.065*sin(22.*u-3.*v);
+     fold+=.1*smoothstep(.31,.44,edge)-.08*smoothstep(.45,.5,edge);
+     diffuseColor.rgb*=fold*mix(.66,1.,smoothstep(.0,.27,v));
+     float selvage=smoothstep(.432-dx,.432+dx,edge)*(1.-smoothstep(.479-dx,.479+dx,edge));
+     float hem=1.-smoothstep(.009-dy,.009+dy,abs(v-.9));
+     float dash=1.-smoothstep(.01-dx,.01+dx,abs(edge-.39));
+     dash*=close*(1.-smoothstep(.003,.013,dy))*smoothstep(.1,.48,abs(fract(v*32.)-.5));
+     vec2 q=vec2(edge,abs(v-.766)*4.4);
+     float aa=clamp(dx+4.4*dy,.009,.22);
+     float border=1.-smoothstep(.025-aa,.025+aa,abs(q.x+q.y-.278));
+     float compass=min(q.x,q.y)+.29*max(q.x,q.y);
+     float pin=1.-smoothstep(.055-aa*.5,.055+aa*.5,compass);
+     vec3 thread=mix(vec3(.66,.29,.058),vec3(1.,.73,.285),fold);
+     float stitches=max(dash*.62,max(selvage,hem));
+     float rose=max(border,pin*close)*mix(.6,1.,close);
+     diffuseColor.rgb=mix(diffuseColor.rgb,thread,clamp(max(stitches,rose),0.,1.));
    `);
  };
  const scarf=new T.Mesh(geo,mat);
@@ -87,17 +108,18 @@ function ribbons(socket,silk){
 }
 
 export function breeze(actor,art){
- const body=actor.getObjectByProperty('isSkinnedMesh',true);
+ const body=actor.getObjectByName('Navigator_body')??actor.getObjectByProperty('isSkinnedMesh',true);
  if(!body?.material.map)return;
- const mood=expressions(body);
+ const face=actor.userData.face,mood=face?null:expressions(body);
  const updateCloth=art&&ribbons(actor.getObjectByName('Cape clasp'),art.silk);
  actor.userData.breeze=(p,a,dt,t,quiet)=>{
+   updateCloth?.(p,dt,t,quiet);
+   if(face){face.step(p,a,dt,t,quiet);return}
    const phase=(t+1.13)%4.67;
    const closed=a.hurt>.17||!a.hp?1:1-T.MathUtils.smoothstep(Math.abs(phase-.13),.028,.105);
-   const k=1-Math.exp(-dt*7);
-   mood.x=closed;
+   const k=quiet&&p.portrait?1:1-Math.exp(-dt*7);
+   mood.x=p.printing||quiet&&p.portrait?0:closed;
    mood.y+=((a.foe?1:0)-mood.y)*k;
    mood.z+=((a.foe||a.hurt?0:p.gliding?1:.71)-mood.z)*k;
-   updateCloth?.(p,dt,t,quiet);
  };
 }

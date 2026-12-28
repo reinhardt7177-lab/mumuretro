@@ -1,0 +1,655 @@
+/* 물길과 별길에 같이 쓰는 항해 수첩. 좌표는 atlas.js에서 그린다. */
+:root{--ink:#163e42;--fern:#126662;--brass:#b78c4d;--linen:#fff5dd;--coal:#0b2633;--glow:#ffe29b;
+ --letter:Batang,"Nanum Myeongjo","Noto Serif KR",serif;--cream:#fff6db}
+#quest{touch-action:none;user-select:none;-webkit-touch-callout:none}
+#quest:active .compass{box-shadow:0 0 0 2px var(--glow),0 0 16px #ffc45eb0}
+dialog#note[open]{
+ display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto minmax(0,1fr) auto;
+ grid-template-areas:"head head head" "page page page" "tools tools resume";
+ padding:0;margin:auto;width:min(1040px,94vw,calc(68dvh + 550px));
+ height:min(850px,92dvh);max-height:calc(100dvh - 14px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ background:var(--linen);color:var(--ink);border:1px solid #dbba7c;overflow:hidden;
+ box-shadow:0 3px #c09861,0 7px #103c41,0 16px 72px #00131fcc;isolation:isolate;
+}
+dialog#note::backdrop{background:linear-gradient(150deg,#0d263375,#032030b5);backdrop-filter:blur(4px)}
+dialog#note .head{
+ grid-area:head;position:static;z-index:auto;gap:6px;padding:2px 10px 2px 20px;
+ background:linear-gradient(105deg,#143a40,#145653 72%,#103a40);color:var(--cream);
+ border-bottom:2px solid #cb9a56;letter-spacing:.1em;font-family:var(--letter);font-size:17px
+}
+#volume{display:flex;align-items:center;gap:12px}
+#volume::before{content:"✦";color:var(--glow);font-size:22px}
+#close,#leave{border-radius:50%}
+#close:hover,#leave:hover{background:#bc944333}
+#folio{grid-area:head;justify-self:center;align-self:center;z-index:1;display:flex;gap:3px}
+#folio button{padding:0 14px;color:var(--cream);font-size:15px}
+#folio button:hover,#folio button:focus-visible{color:var(--glow);text-decoration:underline;text-underline-offset:5px}
+#leaves{grid-area:page;display:grid;grid-template-columns:46fr 54fr;min-height:0;grid-template-rows:minmax(0,1fr);min-width:0}
+#pages,#chart{min-width:0;min-height:0;scrollbar-color:#b39668 transparent;scrollbar-width:thin}
+#pages{overflow-y:auto;overscroll-behavior:contain;padding:18px clamp(20px,2.3vw,38px) 24px;scroll-padding:18px;
+ background:linear-gradient(90deg,#97602726,transparent 18px),repeating-linear-gradient(178deg,#97784604 0 1px,transparent 1px 4px)}
+#chart{margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;
+ padding:12px 12px 6px;background-color:#f4e5c1;border-right:1px solid #bf955d;
+ background-image:radial-gradient(ellipse at center,#fff8df,#dab97560),linear-gradient(270deg,#ad774732,transparent 18px);container-type:size}
+#mapPaper{width:min(100%,calc((100cqh - 46px)*.8));position:relative;aspect-ratio:4/5;
+ background:#137d89;border:1px solid #906236;box-shadow:0 0 0 3px #fff0c7,0 0 0 4px #b69360,0 4px 9px #50301344;container-type:inline-size}
+#mapPaper::before{content:"";position:absolute;inset:5px;border:1px solid #ffffe599;z-index:1;pointer-events:none}
+#mapPaper::after{content:"N";position:absolute;right:4%;top:3%;color:white;font:700 15px Georgia,serif;
+ width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#082f40cc;border:1px solid var(--glow);pointer-events:none}
+#coastMap,#ink{position:absolute;inset:0;width:100%;height:100%}
+#coastMap{display:block;object-fit:cover}
+#ink{z-index:2}
+#ink>svg{position:absolute;translate:none;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#ink .lens-goal{color:#ffe87c;font:700 24px/1 Georgia;pointer-events:none;text-shadow:0 0 2px #31160a,0 1px 3px #35180d,0 -1px 3px #35180d}
+#ink>*{position:absolute;left:var(--map-x);top:var(--map-y);translate:-50% -50%;display:grid;place-items:center}
+#ink .stamp{width:44px;height:44px;padding:0;background:none;border:none}
+.stamp i,.my-pin,.wild-goal{width:31px;height:31px;display:grid;place-items:center;background:#153e4a;
+ color:#fff2bd;border:1.6px solid #f8dea0;border-radius:50%;box-shadow:0 0 0 1px #071f2b,0 2px 4px #00171fc9}
+.stamp.done i{background:#09674a;color:#fff}
+.stamp.locked i{background:#43384b}
+.stamp:is([aria-pressed=true],.hot,:hover,:focus-visible) i{color:#113339;background:#ffdc7c;box-shadow:0 0 0 2px #633f26,0 0 0 5px #fff4c8aa}
+.stamp[aria-pressed=true]::before{content:"";position:absolute;inset:-4px;border:1px dashed #fff;border-radius:50%}
+#ink .my-pin{pointer-events:none;background:#fff6d8;border-color:white;width:24px;height:24px;box-shadow:0 0 0 2px #953f23,0 0 0 5px #ffea936e;z-index:2}
+.my-pin svg{fill:#de4525;stroke:#9a321d;width:18px}
+#here{display:flex;align-items:center;justify-content:center;min-height:40px;line-height:1.35;text-align:center;font-size:14px;font-weight:650}
+#here::before{content:"";display:inline-block;flex:0 0 auto;width:10px;height:10px;clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%);background:#c64520;margin-right:7px}
+.wild-map #coastMap{display:none}
+.wild-map{background:center/cover no-repeat url('./wild-atlas.webp')!important}
+.wild-goal{color:var(--glow);font-size:21px}
+@container (max-width:262px){
+ #ink .stamp{left:clamp(22px,var(--map-x),100% - 22px);top:clamp(22px,var(--map-y),100% - 22px)}
+ #ink [data-gate=fire]{top:64%}
+ .stamp i{width:23px;height:23px;pointer-events:none}
+ .stamp svg{width:16px}
+ #ink .my-pin{width:17px;height:17px;box-shadow:0 0 0 1px #953f23,0 0 0 3px #ffea936e}
+ #ink .my-pin svg{width:12px}
+}
+@container (max-width:222px){
+ /* Leave one full hit target between the southwestern dock and the scales. */
+ #ink [data-gate=tern]{top:calc(100% - 22px)}
+ #ink [data-gate=balance]{top:min(70%,100% - 67px)}
+}
+@container (max-width:214px){
+ #ink .stamp:is([data-gate=ridge],[data-gate=shadow],[data-gate=sift]){top:calc(50% - 14px)}
+ #ink [data-gate=ridge]{left:27%}
+ #ink [data-gate=shadow]{left:57%}
+ #ink [data-gate=sift]{left:min(86%,100% - 22px)}
+ #ink [data-gate=fire]{top:calc(50% + 30px)}
+ #ink [data-gate=field]{top:calc(100% - 22px)}
+}
+#pages #title{font:700 clamp(24px,2.35vw,32px)/1.34 var(--letter);margin:0 0 7px;color:#133f42;letter-spacing:-.04em}
+#note p{font-size:16px;line-height:1.58;margin:6px 0 10px}
+#pages .question{color:#84501e;font-family:var(--letter)}
+#pages #errand,#pages #logbook{font-size:14px;color:#865026}
+#pages #errand.wingSeal{display:flex;align-items:center;gap:.65em;justify-content:space-between}
+#pages #errand.wingSeal::after{content:"";flex:none;width:clamp(64px,8vw,92px);aspect-ratio:132/110;
+ background:center/contain no-repeat url("wing-seal.svg");mix-blend-mode:multiply;opacity:.89}
+@media(max-width:300px){#pages #errand.wingSeal{flex-wrap:wrap}}
+#pages #story summary{border-bottom:1px dotted #b08d5f}
+#pages h2{font:700 20px/1.4 var(--letter);letter-spacing:-.03em;margin:18px 0 7px;color:var(--ink)}
+#atlas #destinations{display:grid;grid-template-columns:1fr 1fr;gap:3px 9px;padding:6px 0;border-top:1px solid #b99860}
+#atlas #destinations button{display:grid;grid-template-columns:28px 1fr;grid-template-rows:auto auto;
+ align-content:center;gap:2px 5px;min-height:58px;padding:6px 5px;border-bottom:1px solid #d1b786ab;border-radius:4px;
+ color:#184747;line-height:1.36;min-width:0;word-break:keep-all;font-size:16px}
+#destinations button>svg{grid-row:1/3;justify-self:center;color:#975320}
+#atlas #destinations button span{grid-column:2;text-align:left;font-size:14px;font-weight:500}
+#destinations button strong small{font-size:12px}
+#atlas #destinations button:is([aria-pressed=true],.hot,:focus-visible,:hover){background:#165754;color:#fff7df}
+#destinations button:is([aria-pressed=true],.hot,:focus-visible,:hover)>svg{color:#ffe3a2}
+#note #song,#note #atlas p:last-child{font-size:15px}
+#note #manual{padding-top:4px}
+#resolution{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;margin:16px 0;padding:16px 0;border-block:1px solid #b08c5682}
+#resolution #detailTitle{margin:0}
+#resolution output{justify-self:end;color:#744b2d;font:600 14px/1.4 system-ui;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#resolution>div{display:flex;flex-wrap:wrap;gap:4px;grid-column:1/-1}
+#resolution button{flex:1 0 70px;min-width:0;min-height:46px;line-height:1.3;padding:5px 3px;font-size:15px;font-weight:650;border:1px solid #b89562;color:var(--ink);background:#fffaeb}
+#resolution button[aria-pressed=true]{background:var(--fern);border-color:var(--fern);color:#fff8dc;box-shadow:inset 0 -3px #063d4090}
+#resolution button:is(:focus-visible,:hover){outline:2px solid #934922;outline-offset:-4px}
+#resolution button[aria-pressed=true]:is(:focus-visible,:hover){outline-color:#f4c276}
+#resolution #qualityHint{grid-column:1/-1;margin:0;font-size:15px;line-height:1.55}
+@media(max-width:310px){#resolution{grid-template-columns:1fr}#resolution output{justify-self:start}}
+#note #manual kbd{background:#ebe0bf;border:1px solid #cab185;color:#4b3922;font:600 13px system-ui}
+#note .keys{line-height:2.15}
+dialog#note .tools{grid-area:tools;position:static;background:none;padding:9px 10px;margin:0;justify-content:start;gap:6px}
+dialog#note .tools button{flex:1 0 68px;min-width:0;max-width:146px;color:var(--ink);border:1px solid #bc9965;line-height:1.25;font-size:15px}
+dialog#note .tools button:enabled:is(:hover,:focus-visible){background:#e5ce98}
+#note #resume{grid-area:resume;margin:9px 12px 9px 0;width:auto;padding:8px clamp(14px,3vw,44px);background:var(--fern);font-size:16px}
+#note #resume:hover{background:#09464a}
+#note .tools,#note #resume{align-self:stretch}
+#note #leaves{border-bottom:1px solid #ceaf76}
+body.starship #note[open] #leaves{display:block;overflow-y:auto}
+body:is(.starship,.rehearsal) #note[open]{width:min(650px,95vw)}
+body:is(.starship,.rehearsal) #note #leaves{grid-template-columns:1fr}
+body:is(.starship,.rehearsal) #note :is(#chart,#folio),.starship #pages>:not(h1,.question,#lane),.inside #manual{display:none}
+body.inside #folio [data-page=manual]{display:none}
+body.starship #pages{padding-bottom:20px;overflow:visible}
+body.starship #pages #lane{counter-reset:question}
+body.starship #lane q{padding:9px 12px;background:#f1e4bd;color:#1b4d52;border-left:3px solid var(--brass);line-height:1.5}
+body.starship #note #resume{font-size:0}
+@media(max-width:920px){
+ #atlas #destinations{grid-template-columns:1fr}
+}
+@media(max-width:760px),(max-height:480px){
+ dialog#note[open]{width:min(570px,96vw);height:min(94dvh,860px);max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 10px)}
+ #leaves{display:block;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;scroll-padding-top:5px}
+ #chart{display:block;container-type:normal;padding:14px 12px 2px;border:0;border-bottom:1px solid var(--brass)}
+ #mapPaper{margin:auto;width:min(100%,max(257px,48dvh))}
+ #pages{padding:14px;overflow:visible}
+ #folio{justify-self:end;margin-right:56px}
+ #folio button{padding:0 8px}
+ dialog#note .head{padding:1px 5px 1px 14px}
+ body:not(.starship,.rehearsal) #volume{font-size:0;letter-spacing:0;gap:0}
+ dialog#note .tools{gap:4px;padding:6px}
+ dialog#note .tools button{font-size:14px;padding:3px;flex:1 0 38%}
+ #note #resume{padding:6px 11px;margin:6px 7px 6px 0;max-width:98px}
+}
+@media(max-height:480px) and (min-width:500px){
+ body:not(.starship,.rehearsal) dialog#note[open]{width:min(900px,96vw)}
+ body:not(.starship,.rehearsal) #leaves{display:grid;grid-template-columns:minmax(232px,40%) minmax(0,1fr);overflow:hidden}
+ #chart{border-right:1px solid var(--brass);border-bottom:none;overflow-y:auto;padding:9px;scrollbar-width:thin}
+ #mapPaper{width:min(100%,max(207px,calc((94dvh - 138px)*.8)))}
+ #pages{overflow-y:auto;overscroll-behavior:contain;padding:13px}
+ #pages #title{font-size:22px}
+ dialog#note .tools button{flex:1 1 20%;font-size:14px}
+ #note #resume{max-width:114px}
+}
+@media(max-width:499px){
+ dialog#note[open]{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head head" "page page" "tools resume"}
+ #note #resume{max-width:88px;padding:4px 7px;word-break:keep-all}
+ #note #folio{margin-right:48px;gap:0}
+ #note #folio button{padding:0 4px;min-width:44px;min-height:44px}
+ #note #volume{max-width:calc(100% - 231px);overflow:hidden;white-space:nowrap}
+}
+@media(max-width:300px),(max-height:300px){
+ dialog#note[open]{display:block;overflow-y:auto}
+ #note #leaves{overflow:visible}
+ #note #resume{width:calc(100% - 16px);max-width:none;margin:4px 8px 8px}
+ dialog#note .head{position:sticky;top:0;z-index:4}
+ #note #folio{display:none}
+ #note .tools button{flex-basis:42%}
+ #mapPaper{width:100%}
+ #chart{padding-inline:8px}
+ #note #pages{padding:10px}
+ #note .head{font-size:14px}
+ #note #volume{font-size:14px;max-width:calc(100% - 48px)}
+ #note #volume::before{display:none}
+ body:not(.starship,.rehearsal) #note #folio{display:flex;justify-content:space-around;justify-self:stretch;width:100%;margin:0;border-bottom:1px solid #c3995f}
+ #note #folio button{padding:0;min-width:0;flex:1;color:var(--fern);font-size:14px;min-height:44px}
+ #note :is(#chart,#title,#manual,#souvenirs){scroll-margin-top:54px}
+ #note .head #volume{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
+ #note #pages #title{font-size:21px}
+}
+@media(max-height:300px) and (min-width:318px){
+ body:not(.starship,.rehearsal) #note[open]{display:grid;grid-template-rows:46px max-content max-content max-content;grid-template-areas:"head head" "page page" "tools tools" "resume resume";
+   height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);overflow-y:auto;scroll-padding-top:44px}
+ body:not(.starship,.rehearsal) #note .head #volume{display:none}
+ body:not(.starship,.rehearsal) #note .head{position:sticky;top:0;justify-content:end}
+ body:not(.starship,.rehearsal) #note #folio{position:sticky;z-index:6;top:0;width:calc(100% - 53px);border:0}
+ body:not(.starship,.rehearsal) #note #folio button{color:var(--cream)}
+ body:not(.starship,.rehearsal) #note #leaves{display:block;overflow:visible}
+ #note #pages{overflow:visible}
+ #note #chart{overflow:visible;border:none}
+ #note #mapPaper{width:min(100%,256px)}
+}
+
+#mist.passage{z-index:30;display:flex;align-items:center;justify-content:center;flex-direction:column;
+ gap:18px;background:radial-gradient(ellipse at 50% 44%,#1a555c,#0d272f 74%);color:var(--glow);font:700 clamp(18px,4vmin,30px) var(--letter);letter-spacing:.06em}
+#mist.passage svg{width:clamp(46px,12vmin,82px);height:auto;aspect-ratio:1;padding:12px;
+ border:1px solid #ffe29bc2;border-radius:50%;box-shadow:0 0 0 4px #1a4853,0 0 0 5px #eec18166,0 0 44px #ffe6a23d}
+@media(prefers-reduced-motion:no-preference){
+ #mist.passage svg{animation:signal 1.7s ease-in-out infinite}
+ @keyframes signal{50%{opacity:.64;translate:0 -4px}}
+}
+
+/* 항해 중에는 화면의 두 모서리만 쓴다. 목표와 방향을 함께 읽는다. */
+body #hud{--rail:#0b2b34e8;align-items:center;gap:8px;top:max(15px,env(safe-area-inset-top));isolation:isolate}
+body.navigator:not(.battling) #hud #quest,body:not(.battling) #hud #quest{
+ position:relative;left:auto;transform:none;min-height:54px;min-width:0;width:auto;max-width:min(400px,60vw);
+ background:linear-gradient(100deg,#082630f7,#12343ae8 70%,#0b272fd4);
+ color:#fff8df;padding:4px 19px 4px 5px;gap:11px;box-shadow:0 3px 14px #04192e46;
+ border:1px solid #edd29b8c;border-radius:44px 12px 12px 44px
+}
+body #hud #quest .compass{
+ width:48px;height:48px;display:block;flex:none;position:relative;
+ border:1px solid #dcb76d;box-shadow:0 0 0 2px #072934,0 0 0 3px #e1c3818a,inset 0 0 12px #010b135e;
+ background:radial-gradient(#0b364577,#09243464),url('../ui/navigation-rose.webp') center/115% no-repeat
+}
+body #hud #needle path{transform:scale(.86);transform-origin:50% 50%;fill:#ffdf83}
+body #hud #needle path+path{fill:#e59248}
+body #hud #quest small{display:block;color:#ffda90;font:650 13px/1.45 system-ui;order:0;margin:0}
+body #hud #goal{font:700 17px/1.3 system-ui;letter-spacing:-.03em;text-wrap:pretty}
+body #hud #metres{color:#fff1ca;font:600 15px/1.3 Georgia,serif;font-variant-numeric:tabular-nums;padding:3px 0 3px 10px;border-left:1px solid #e1c58f55}
+body #hud #metres:empty{display:none}
+body.navigator #hud #journal,body #hud #journal{
+ background:var(--rail);border:1px solid #ffdc91ac;color:#fff1d3;box-shadow:0 3px 10px #0a253639;
+ padding:4px 12px 4px 9px;border-radius:24px;min-height:46px;font-size:16px;gap:7px;position:relative;margin-left:auto
+}
+body #hud #journal::before{display:none}
+body #hud #journal svg{display:block;flex:none;color:#ffdf94}
+body #hud #journal kbd{position:static;background:none;color:#ffe9be;font:600 13px/1.15 system-ui;border:1px solid #fdd89580;padding:1px 4px}
+body #hud #hush{position:static;flex:none;background:var(--rail);color:#ffecbf;border-color:#ffdc91a8}
+.starship:not(.logged) #hud #journal{display:none}
+.starship:not(.logged) #hush{margin-left:auto}
+#hud button:is(:hover,:focus-visible){filter:brightness(1.18)}
+#hud button:active{scale:.97}
+body:not(.filming) #chapter{
+ top:calc(max(15px,env(safe-area-inset-top)) + 68px);left:max(var(--pad),env(safe-area-inset-left));transform:none;
+ text-align:left;padding:7px 24px 9px 15px;max-width:calc(100vw - 28px);
+ background:linear-gradient(90deg,#102d37be,#10344169 78%,transparent);border-left:2px solid var(--glow);
+}
+body:not(.filming) #chapter small{font-size:13px;letter-spacing:.12em}
+body:not(.filming) #chapter strong{font-size:clamp(20px,2.3vw,32px)}
+body:not(.filming) #chapter strong::after{display:none}
+body.navigator #hint{background:linear-gradient(90deg,#0b2631cb,#0b2935ea 50%,#0b2631cb);border-radius:6px;
+ text-shadow:0 1px 2px #061519;box-shadow:0 1px 10px #0e25382b;padding:9px 16px;line-height:1.48;text-wrap:balance}
+body.navigator:not(.rehearsal) #use{
+ background:linear-gradient(#fff4cc,#f4d79e);border:1px solid #fff6cf;
+ border-radius:30px;color:#153643;padding:9px 22px;font-size:17px;
+ box-shadow:inset 0 0 0 2px #bf965c,0 2px 0 #5a4628,0 4px 18px #0e243975;
+}
+body.navigator #use:is(:focus-visible,:hover){background:#fff3a6}
+body.navigator #controls{background:#092732bc;color:#fff8e8;line-height:20px;font-weight:500}
+#controls kbd{font:600 13px/1 system-ui;background:#fff1d9;color:#0f3840;border-bottom:2px solid #be9a64}
+body.wayfinding #controls{visibility:hidden}
+body:not(.playing-pad) .pad-help,.playing-pad #controls span:not(.pad-help),
+.playing-pad #manual p:is(.keys,.touch){display:none}
+.playing-pad dialog :is(button,a):focus{outline:3px solid #e58022;outline-offset:-3px}
+.playing-pad #controls .pad-help{white-space:normal}
+@media(pointer:fine) and (min-width:761px) and (min-height:481px){
+ body.navigator.battling #frost{width:122px;padding:6px;min-height:49px}
+ body.navigator #frost:not([hidden])~#fight #tech{
+   /* Half the weapon tray, a fixed glove slot and a 10px gap. */
+   left:min(50%,calc(100% - 452px - max(var(--pad),env(safe-area-inset-right))))
+ }
+ body.navigator #hint:not(.over){bottom:max(10%,68px)}
+ body.navigator #hint.over{bottom:max(10%,66px);transform:translate(-50%,calc(-100% - 22px))}
+ body.navigator:not(.rehearsal) #use{bottom:max(10%,66px)}
+}
+body:has(#chat[open]) :is(#use,#hint,#stick,#leap,#frost,#call,#controls){visibility:hidden}
+#chat[open]{border:1px solid #fbd38e;background:linear-gradient(137deg,#fff6df,#f4e1b7);box-shadow:0 5px 0 #0b313c,0 20px 60px #001e304f}
+#chat #who{font:700 21px var(--letter);color:#8c4519}
+#chat #words{line-height:1.66;letter-spacing:.01em;font-size:17px}
+#answers button{min-height:46px}
+body #hud #hush,body #hud #journal,body #hud #quest,
+body #tech button,body #call,body #leap,body #frost,body #use{-webkit-tap-highlight-color:transparent}
+@media(max-width:950px),(pointer:coarse),(max-height:480px){
+ body #hud #journal kbd{display:none}
+ body.navigator #hud #journal{padding:4px 11px;min-height:44px}
+ body #hud{gap:6px;top:max(10px,env(safe-area-inset-top))}
+ body.navigator:not(.battling) #hud #quest,body:not(.battling) #hud #quest{gap:9px;padding:4px 12px 4px 4px;min-height:46px;max-width:min(340px,64vw)}
+ body #hud #quest .compass{width:36px;height:36px}
+ body #hud #goal{font-size:15px}
+ body #hud #metres{padding-left:7px;font-size:14px}
+ body #hud #quest small{font-size:12px}
+ body #hud #hush{margin-left:0}
+ body.battling #hud #journal,body.navigator.battling #hud #journal{padding:0!important;min-width:44px;width:44px;font-size:0;gap:0}
+ body.battling #hud #hush{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(64px,calc(env(safe-area-inset-top) + 54px))}
+ body.battling #hud #quest .compass{width:31px;height:31px}
+}
+@media(max-width:520px),(max-height:480px){
+ body.navigator #hud #journal,body #hud #journal{font-size:0;padding:0;width:44px;min-width:44px;gap:0;justify-content:center}
+ body.navigator:not(.battling) #hud #quest,body:not(.battling) #hud #quest{max-width:calc(100% - 102px);gap:7px}
+ body.navigator #hint,body.navigator:not(.rehearsal) #use{font-size:15px;line-height:1.35;padding:8px 14px}
+ body:not(.filming) #chapter{top:calc(max(10px,env(safe-area-inset-top)) + 58px);padding:4px 20px 6px 9px}
+ body:not(.filming) #chapter small{font-size:12px}
+ body #hud #goal{font-size:14px}
+}
+@media(max-width:370px){
+ body #hud #quest #metres{display:none}
+ body #hud #goal{font-size:14px}
+}
+@media(max-width:325px){
+ body #hud #hush{position:fixed;top:63px;right:8px}
+ body.navigator:not(.battling) #hud #quest{max-width:calc(100% - 50px)}
+ body #hud #quest small,body:not(.filming) #chapter{display:none}
+}
+@media(max-height:480px){
+ body:not(.filming) #chapter{display:none}
+}
+@media(max-width:265px){
+ body #hud{left:4px;right:4px;gap:3px}
+ body.navigator:not(.battling) #hud #quest{border-radius:7px;padding:3px 6px}
+ body:not(.battling,.trial) #hud #quest .compass{display:none}
+ body.trial:not(.battling) #hud #quest{padding:5px;min-width:44px;min-height:44px;justify-content:center}
+ body.trial:not(.battling) #hud #quest .compass{width:31px;height:31px}
+}
+/* On a narrow phone at 2×, place ice between the two thumb pads. */
+@media(max-width:288px){
+ body.battling #hud #hush{right:50%;top:max(10px,env(safe-area-inset-top));translate:50% 0}
+ body.battling #meter{top:calc(max(10px,env(safe-area-inset-top)) + 50px);width:calc(100vw - 8px)}
+ body.battling #tech button{pointer-events:auto}
+ body.battling #tech{pointer-events:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:calc(100% - 12px);gap:4px;
+   transform:none;right:6px;left:auto;bottom:max(71px,calc(env(safe-area-inset-bottom) + 68px))}
+ body.battling #tech button,body.battling #frost{font-size:14px;min-width:0;padding:0 1px;height:44px;min-height:44px;border-radius:15px}
+ body.battling #frost{right:50%;translate:50% 0;bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px));width:min(70px,calc(100% - 138px))}
+ body.battling :is(#stick,#leap){width:60px;height:60px;bottom:max(6px,env(safe-area-inset-bottom))}
+ body.battling #tell{white-space:normal}
+ body:not(.battling) #hint{max-width:calc(100% - 10px);bottom:100px;padding:4px 8px}
+ body.navigator.starship #hint:not(.over){transform:none;top:65px;bottom:auto;left:4px;max-width:calc(100% - 62px);font-size:14px}
+}
+@media(max-height:300px) and (min-width:400px){
+ body.battling #hud{left:6px;right:6px;top:max(4px,env(safe-area-inset-top))}
+ body.battling #hud #hush{right:auto;left:54px;top:max(4px,env(safe-area-inset-top))}
+ body.battling #meter{width:min(360px,calc(100vw - 165px));left:calc(50% + 24px);top:max(4px,env(safe-area-inset-top));min-height:44px}
+ body.battling #tech{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(390px,calc(100% - 140px));
+   right:max(68px,calc(env(safe-area-inset-right) + 65px));gap:2px;bottom:max(6px,env(safe-area-inset-bottom))}
+ body.battling #tech button{font-size:14px;min-width:0;min-height:44px;height:44px;padding:0 1px}
+ body.battling #leap{width:60px;height:54px;bottom:max(6px,env(safe-area-inset-bottom));right:max(6px,env(safe-area-inset-right))}
+ body.battling #frost{right:max(6px,env(safe-area-inset-right));width:60px;bottom:max(65px,calc(env(safe-area-inset-bottom) + 60px));padding:3px;font-size:14px}
+ body.battling #stick{left:max(4px,env(safe-area-inset-left));width:64px;height:64px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #note[open],#chat[open]{animation:unfold .16s ease-out}
+ @keyframes unfold{from{opacity:0;translate:0 5px}}
+ #controls{transition:opacity .6s,visibility .6s}
+ body.wayfinding #controls{opacity:0}
+}
+
+/* The amber strip is the incoming strike. Blue drains through the brief return window. */
+#fight{--spar-light:#ffb66c}
+/* Warm the icons and rounded controls on a composited layer while the
+   opaque loading illustration covers the world. No input or focus here. */
+body:has(#load:not([hidden])) #fight[inert][hidden]{
+ display:block!important;visibility:visible!important;opacity:.005;will-change:opacity;pointer-events:none
+}
+body #frost{touch-action:none;user-select:none;-webkit-touch-callout:none}
+#fight:is([data-timing="return"],[data-timing="cut"],[data-timing="parry"]){--spar-light:#73fce9}
+#fight[data-timing="exposed"]{--spar-light:#8ef5ff}
+#fight[data-timing="exposed"] #tell{color:var(--spar-light)}
+body.battling #frost.brace:not(:disabled){background:#93f5ff;border-color:#edfffd;color:#0c3547;box-shadow:0 0 0 2px #1a5a72}
+#fight #meter{pointer-events:none;background:#0c2931ef;border:1px solid #aeb7a9;box-shadow:none;border-radius:3px}
+body.trial #fight #meter{background:#211d3af5;border-color:#c09ed3}
+#fight #meter::after{
+ content:'';position:absolute;left:4px;right:4px;bottom:-1px;height:3px;
+ background:var(--spar-light);
+ transform:scaleX(var(--beat,0));transform-origin:left
+}
+#fight:is([data-timing="return"],[data-timing="cut"],[data-timing="parry"],[data-timing="step"]) #meter{
+ border-color:var(--spar-light)
+}
+#fight:is([data-timing="return"],[data-timing="cut"],[data-timing="parry"],[data-timing="step"]) #tell{color:var(--spar-light)}
+#meter .vital{grid-column:1/-1;position:relative;background:#3d5558}
+#meter .vital::before{content:'';position:absolute;inset:0 auto 0 0;width:var(--life,100%);background:#fffae8}
+#meter.tracking .vital::before{transition:width .28s ease-in .09s}
+#fight #enemy{display:block;position:relative;appearance:none;background:transparent;border-radius:0;height:7px}
+#fight #enemy::-webkit-progress-bar{background:transparent}
+#fight #enemy::-webkit-progress-value{background:#ffd67b;border-bottom:2px solid #e69f50}
+#fight #enemy::-moz-progress-bar{background:#ffd67b}
+#fight #tech button{touch-action:none;user-select:none;position:relative;box-shadow:none}
+#fight #art i{background:#e5ac31}
+#fight #dodge:disabled::after{
+ content:'';position:absolute;bottom:3px;left:12%;width:76%;height:3px;transform-origin:left;
+ transform:scaleX(var(--ready,0));background:#ffdead;border-radius:2px
+}
+#fight[data-timing="step"] #tech #dodge:enabled,#fight[data-timing="return"] #tech #strike{
+ background:var(--spar-light);color:#082a31
+}
+#fight.queued #tech #strike::after{
+ content:'';position:absolute;bottom:3px;left:calc(50% - 3px);width:6px;height:6px;rotate:45deg;background:currentColor
+}
+body.battling #hud #quest.locked .compass{border-color:#a1fffb}
+body.battling #hud #quest{background:#0c2931ef;border:1px solid #aeb7a9;box-shadow:none}
+@media(pointer:fine) and (min-width:761px) and (min-height:481px){
+ body.navigator #fight #tech{background:#0c2931ef;overflow:visible;border-radius:3px;border-color:#aeb7a9}
+ body.navigator #fight #tech #art{border-radius:0}
+}
+@media(pointer:coarse),(max-width:760px),(max-height:480px){
+ body #fight #tech button{border-radius:14px}
+}
+#note :is(#spar,#range){
+ display:flex;min-height:44px;align-items:center;justify-content:center;
+ padding:8px 12px;background:#164746;color:#fff1c3;font-weight:700;text-decoration:none;border-radius:6px
+}
+#note #range{margin-top:6px}
+body.sparring :is(#controls,#spar,#range){display:none!important}
+body.sparring{
+ --drill-width:min(224px,calc(100vw - 116px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+ --arrow-offset:calc(50% + var(--drill-width)/2 + 8px);
+}
+body.sparring.battling .turn-page{display:none}
+body.sparring:not(.battling) .turn-page{
+ position:fixed;bottom:max(var(--bottom),8%);width:46px;height:46px;padding:9px;
+ background:linear-gradient(#153b40f7,#0f2d33ed);border:1px solid #efd693c7;
+ border-radius:50%;color:#ffe5a3;box-shadow:0 3px 9px #041f304f
+}
+.turn-page svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+body.sparring #earlier{right:var(--arrow-offset)}
+body.sparring #later{left:var(--arrow-offset)}
+body.sparring:not(.battling) .turn-page:is(:hover,:focus-visible){background:#fee8aa;color:#0e3937}
+body.sparring:not(.battling) .turn-page:active{box-shadow:inset 0 2px 3px #2046405c}
+body.sparring:not(.battling) #use{
+ width:var(--drill-width);min-width:0;height:46px;padding:3px 4px;line-height:1.15;
+ bottom:max(var(--bottom),8%);left:50%;transform:translateX(-50%);max-width:94%;min-height:46px
+}
+body.sparring:not(.battling) #hint.over{
+ bottom:calc(max(var(--bottom),8%) + 64px);left:50%;top:auto;transform:translateX(-50%);
+ text-align:center;width:max-content;max-width:94vw;pointer-events:none
+}
+@media(prefers-reduced-motion:reduce){
+ #meter.tracking .vital::before{transition:none}
+}
+
+/* Weapon gauges stay inside the controls. No popups over the enemy. */
+#fight #tech{--ember:#ffcb6c;--petal:#f1b8ff;--sea:#92efe3}
+#fight #tech button{font-variant-numeric:tabular-nums;white-space:nowrap;-webkit-touch-callout:none}
+#fight #tech #gun{--rim:#ffcd70;color:#ffdf98}
+#fight #tech #spell:enabled{color:#f5ceff}
+#fight #tech #bow:enabled{color:#bcf7dc}
+#fight #tech #strike{--rim:var(--sea)}
+#fight #tech #gun i{
+ display:block;position:absolute;bottom:5px;left:50%;transform:translateX(-50%);
+ height:4px;width:7px;border-radius:2px;
+ background:var(--m,var(--ember));box-shadow:-10px 0 var(--l,var(--ember)),10px 0 var(--r,var(--ember))
+}
+#gun[data-rounds="2"] i{--r:#557070}
+#gun[data-rounds="1"] i{--r:#557070;--m:#557070}
+#gun[data-rounds="0"] i{--r:transparent;--l:transparent;--m:transparent}
+#fight.loadingGun #tech #gun[data-rounds="0"] i{
+ left:50%;bottom:2px;height:6px;width:74%;box-shadow:none;
+ background:linear-gradient(to right,#fff3 var(--notch),#fff9d9bd var(--notch) var(--edge),#fff3 var(--edge))
+}
+#fight.quick #tech #gun[data-rounds="0"]{background:#b1fdf2;color:#113535;box-shadow:inset 0 0 0 2px #eefffa}
+#fight.quick #tech #gun[data-rounds="0"] i{background:#17424255}
+#fight.quick #tech #gun[data-rounds="0"]::after{background:#083f44}
+#fight #tech #gun[data-rounds="0"]::after,#fight.gathering #tech #spell::after{
+ content:"";position:absolute;bottom:3px;left:13%;width:74%;height:3px;
+ transform:scaleX(var(--loaded,0));transform-origin:left;border-radius:2px;background:var(--ember)
+}
+#fight.gathering #tech #spell::after{transform:scaleX(var(--charge,0));background:var(--petal)}
+#fight.gathering #tech #spell{background:#582e70;color:#fff}
+#fight.primed #tech #spell{background:#ffdaff;color:#401949}
+#fight[data-post="gun"] #tech #gun:enabled{--ember:#613706;color:#361f0a;background:#ffd562}
+#fight[data-post="spell"] #tech #spell:enabled{box-shadow:inset 0 0 0 3px #ffb0ff}
+#fight[data-timing="parry"] #tech #strike{color:#032534;background:#7fffee}
+#fight[data-post="caught"] #tell{color:#ffbaff}
+#fight[data-post="gun"] #tell{color:#ffdc79}
+#fight.swordMark #tech #strike,#fight.accent:not(.gathering,[data-timing="parry"]) #tech #strike{color:#3a2407;background:#ffdf8c}
+#fight.marked:not(.gathering) #tech #spell:enabled{box-shadow:inset 0 -3px var(--petal)}
+/* A tap can leave :hover stuck. Keep the weapon, timing and reload
+   palettes intact while pressing or hovering. */
+@media(hover:hover){
+ #fight #tech button:enabled:hover{outline:2px solid currentColor;outline-offset:-3px}
+}
+#fight #tech button:enabled:active{translate:0 1px;outline:3px solid currentColor;outline-offset:-3px}
+#fight[data-timing="return"] #tech #strike{background:#73fce9;color:#082a31}
+#fight.windShot #tech #gun:enabled{color:#2b200b;--ember:#644807;background:#ffda7d;box-shadow:inset 0 -3px #73fce9}
+#fight.windBud #tech #spell:enabled{color:#311337;background:#ffbcf1;box-shadow:inset 0 -3px #73fce9}
+#fight.windShot #tech #gun[data-rounds="0"] i{background:#65480966}
+@media(pointer:fine) and (min-width:761px) and (min-height:481px){
+ body.navigator #fight #tech{
+   display:grid;grid-template-columns:repeat(5,1fr) 1.25fr;width:min(640px,calc(100% - 210px));
+   background:linear-gradient(180deg,#112e37ed,#0a232bdd);border-color:#d2cdb07a;box-shadow:0 3px 14px #041f3066
+ }
+ body.navigator #fight #tech button{min-width:0;min-height:49px;padding:4px 2px;font-size:15px}
+}
+@media(pointer:coarse),(max-width:760px),(max-height:480px){
+ #fight #tech button{background:#102d34ea;color:#fff3db;border:1px solid #f8ecbb8a;border-radius:16px}
+ #fight #tech button:disabled{opacity:.84;background:#1b303ceb;color:#cad8ce}
+ #fight #tech #gun{color:#ffdfa3}
+ #fight #tech #strike{background:#174e5bef;color:#cdfff5}
+
+}
+@media(pointer:coarse) and (min-width:289px) and (min-height:481px),(min-width:289px) and (max-width:760px) and (min-height:481px){
+ body.battling #tech{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:min(228px,78vw)}
+ body.battling #tech button{min-width:0;min-height:53px;padding:3px}
+}
+@media(min-width:482px) and (max-height:480px) and (min-height:301px){
+ body.battling #tech{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(423px,calc(100% - 228px))}
+ body.battling #tech button{min-width:0;padding:3px}
+}
+@media(min-width:400px) and (max-width:414px) and (max-height:300px){
+ body.battling #tech{right:64px;width:calc(100% - 126px)}
+ body.battling #stick,body.battling #leap{width:55px}
+}
+/* A short portrait viewport leaves too little space for two rows above
+   the thumb pads. Keep every key at least 44px and move the bracelet
+   between the two thumbs. On a wider screen the row fits between them. */
+@media(min-width:289px) and (max-width:481px) and (min-height:301px) and (max-height:700px){
+ body.battling #tech{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+   gap:3px;width:calc(100% - 8px);right:4px;bottom:calc(clamp(68px,18dvh,96px) + env(safe-area-inset-bottom))}
+ body.battling #tech button{min-width:0;min-height:44px;padding:1px}
+ body.battling :is(#stick,#leap){width:clamp(56px,15dvh,82px);height:clamp(56px,15dvh,82px);
+   bottom:calc(6px + env(safe-area-inset-bottom))}
+ body.battling #stick{left:max(10px,env(safe-area-inset-left))}
+ body.battling #leap{right:max(10px,env(safe-area-inset-right));font-size:14px;padding:0}
+ body.battling #frost{bottom:calc(12px + env(safe-area-inset-bottom));right:50%;translate:50% 0;
+   width:min(96px,calc(100% - 202px));padding:3px;min-height:44px;font-size:14px}
+}
+@media(min-width:482px) and (max-width:760px) and (min-height:481px) and (max-height:700px),
+       (pointer:coarse) and (min-width:761px) and (min-height:481px) and (max-height:700px){
+ body.battling #tech{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;
+   width:min(440px,calc(100% - 208px));bottom:var(--bottom);right:50%;translate:50% 0}
+ body.battling #tech button{min-width:0;min-height:49px;padding:1px}
+ body.battling #stick{width:86px;height:86px;left:max(8px,env(safe-area-inset-left))}
+ body.battling #leap{right:max(8px,env(safe-area-inset-right));bottom:var(--bottom)}
+ body.battling #frost{width:86px;right:max(8px,env(safe-area-inset-right));bottom:calc(86px + var(--bottom));padding:4px}
+}
+/* The symbols mirror the crescent guard, triple barrel and sixfold petals. */
+#fight #tech #dodge{--tile:0%}
+#fight #tech #strike{--tile:20%}
+#fight #tech #gun{--tile:40%}
+#fight #tech #spell{--tile:60%}
+#fight #tech #bow{--tile:80%}
+#fight #tech #art{--tile:100%}
+#fight #tech button::before{
+ content:"";display:inline-block;width:21px;height:21px;position:relative;z-index:1;vertical-align:-5px;
+ margin-right:7px;background:currentColor;mask:url(./actions.svg) var(--tile) center / 600% 100% no-repeat
+}
+#fight #tech button>*{pointer-events:none}
+#fight #art i{pointer-events:none;opacity:.5}
+#fight #tech button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+#fight #meter .vital{height:8px;display:flex;background:#405254}
+#fight #meter #enemy{height:100%}
+#fight #meter #tell{min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+@media(pointer:fine) and (min-width:761px) and (min-height:481px){
+ body.navigator #fight #tech{
+   border-radius:10px;overflow:hidden;gap:0;
+   box-shadow:inset 0 0 0 2px #0f292f82,0 3px 9px #04253b6e
+ }
+ #fight #tech button{white-space:normal}
+ #fight #tech #gun i{left:64%;bottom:6px}
+}
+@media(pointer:fine) and (min-width:761px) and (max-width:849px) and (min-height:481px){
+ #fight #tech button::before{margin-right:3px;width:17px;height:17px;vertical-align:-3px}
+ body.navigator #fight #tech button{font-size:14px}
+}
+@media(pointer:coarse),(max-width:760px),(max-height:480px){
+ #fight #tech button::before{display:block;margin:0 auto 1px;height:18px;width:18px}
+ #fight #tech button{line-height:17px}
+ #fight #tech #gun{padding-bottom:8px}
+ #fight #tech #gun i{bottom:4px}
+ #fight #tech #art span{z-index:1}
+ #fight #tech #art:enabled span{font-size:13px}
+}
+@media(max-height:300px),(max-width:288px){
+ #fight #tech button::before{width:15px;height:15px}
+ #fight #tech #gun i{height:3px;bottom:3px}
+}
+@media(max-height:480px) and (min-width:400px){
+ #fight #meter .vital{height:6px}
+ #fight #meter #tell{line-height:1.15}
+}
+@media(max-width:520px) and (max-height:480px) and (min-width:400px){
+ #fight #meter #monster{display:none}
+ #fight #meter #tell{grid-column:2/-1}
+}
+
+/* Paint the full meter under the loading illustration. Keeping the gradients,
+   shadows and bevels behind .battling alone can stall the first GPU frame. */
+body #fight #meter{
+ border-radius:8px;background:linear-gradient(110deg,#0b2730f7,#123536f2 58%,#10262df7);
+ box-shadow:0 2px 7px #0003,inset 0 0 0 2px #0b1a26bf;
+ border-color:#eac895b5;--vital-a:#e89752;--vital-b:#ffe393
+}
+body.trial #fight #meter,body #fight[inert] #meter{
+ background:radial-gradient(ellipse at 50% 120%,#402861f7,#221f3def 62%,#1b1933f7);
+ border-color:#e7ceabde;--vital-a:#c179ff;--vital-b:#ffd690
+}
+body #meter #hearts{white-space:nowrap;color:#ff8d74;text-shadow:0 1px 1px #520a18}
+body #meter #monster{color:#fff0d0}
+body #fight #meter .vital{
+ border-radius:2px;box-shadow:0 0 0 1px #ffedcb38,inset 0 1px 0 #040521a3;background-color:#05122085
+}
+body #fight #meter #enemy::-webkit-progress-value{
+ background:linear-gradient(90deg,var(--vital-a),var(--vital-b));border:0;
+ box-shadow:inset 0 1px 0 #fff8d8b0,inset 0 -2px 0 #8d47374d
+}
+body #fight #meter #enemy::-moz-progress-bar{background:linear-gradient(90deg,var(--vital-a),var(--vital-b))}
+body.trial #fight .vital::after,body #fight[inert] .vital::after{
+ content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;transform:translate(-50%,-50%) rotate(45deg);
+ border:1px solid #2b163a;background:#fff8c8;box-shadow:0 0 0 1px #ebc785e0
+}
+body #fight #meter::after{bottom:0;left:7px;right:7px;border-radius:2px}
+/* The leading edge marks the first frame that can turn a dodge into a return. */
+body:not(.trial) #fight.stepZone #meter::before{
+ content:'';position:absolute;bottom:0;right:7px;
+ width:calc((100% - 14px) * var(--step-zone));height:6px;box-sizing:border-box;
+ border-left:2px solid #fff7c2;background:#fbce6959
+}
+body:not(.trial) #fight.stepZone[data-timing="step"] #meter::before{
+ background:#ffd886;border-color:white;box-shadow:0 0 6px #ffcb5cab
+}
+body #fight:is([data-timing="return"],[data-timing="cut"],[data-timing="parry"],[data-timing="step"]) #meter{border-color:var(--spar-light)}
+body.battling #fight #tech button.coach:enabled,
+body.battling :is(#frost,#leap).coach:enabled{
+ outline:2px solid #fff1ab;outline-offset:-3px;
+ box-shadow:inset 0 0 14px 2px #ffcc6d5c
+}
+body.battling #fight #tech button.coach:focus-visible,body.battling :is(#frost,#leap).coach:focus-visible{outline-color:white}
+body.trial.rehearsal:not(.battling) #use{
+ bottom:max(9%,var(--bottom));min-height:47px;max-width:90%;padding:9px 24px;
+ font-weight:800;letter-spacing:.025em;color:#3d2340;
+ background:linear-gradient(#fff3c7,#ffd58b);border:1px solid #91542f;
+ box-shadow:0 0 0 2px #fff0bf,0 4px 0 1px #56354e,inset 0 0 0 2px #fff4cc,0 6px 16px #120b284d;
+ border-radius:7px
+}
+body.trial.rehearsal:not(.battling) #use:is(:focus-visible,:hover){background:#fff9da}
+body.trial.rehearsal:not(.battling) #hint.over{
+ bottom:calc(max(9%,var(--bottom)) + 64px);left:50%;top:auto;transform:translateX(-50%);
+ background:#1c1c37dd;border:1px solid #e9c58c9c;color:#fff3d7;border-radius:5px;
+ font-size:15px;padding:7px 16px;pointer-events:none
+}
+@media(min-width:761px) and (min-height:481px){
+ body.trial.rehearsal:not(.battling) #use{min-width:244px}
+ body #meter #hearts{font-size:17px;letter-spacing:.08em}
+ body #meter #monster{letter-spacing:.035em}
+ body.trial #fight #meter::before,body #fight[inert] #meter::before{
+   content:'';position:absolute;pointer-events:none;top:14px;left:calc(50% - 19px);
+   width:38px;height:10px;
+   background:linear-gradient(90deg,transparent,#f2c584 34%,#fff7cf 49%,#f2c584 66%,transparent);
+   clip-path:polygon(0 46%,33% 39%,36% 23%,40% 41%,46% 39%,50% 0,54% 39%,60% 41%,64% 23%,67% 39%,100% 46%,67% 59%,64% 77%,60% 59%,54% 61%,50% 100%,46% 61%,40% 59%,36% 77%,33% 59%)
+ }
+}
+@media(max-width:330px),(max-height:300px){
+ body.trial #fight .vital::after{width:4px;height:4px}
+ body.trial.rehearsal:not(.battling) #use{bottom:max(var(--bottom),7px);min-height:44px;padding:6px 13px;font-size:14px}
+}
+/* A compass this small has a one-pixel rim. The large inset blur and
+   the glow on the stick cost a separate pass the first time they appear. */
+@media(max-width:288px),(max-height:300px){
+ body #hud #quest .compass{
+   background:#082c30 url('../ui/navigation-rose.webp') center/115% no-repeat;
+   box-shadow:0 0 0 1px #072934
+ }
+ body #stick i{box-shadow:0 1px 0 #0923287d}
+}

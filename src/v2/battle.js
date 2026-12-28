@@ -2,11 +2,17 @@ import * as T from 'three';
 import {span} from './slash.js';
 import {lumira} from './lumira.js';
 import {starArts} from './starlight.js';
+import {mountArms} from './armory.js';
+import {combatLight} from './combatLight.js';
+import {weaponGlow,lightActor} from './weaponLight.js';
 import {joint} from './model.js';
 import {V,palette} from './paint.js';
 import {smooth} from './ground.js';
-import {HIGH} from './duel.js';
+
 import {beast,poseBeast} from './beasts.js';
+import {bellbud} from './bellbud.js';
+import {rimeKeeper} from './rime.js';
+import {wildlife} from './wildlife.js';
 
 // 갈기에 앉은 얼음 갑옷. 들이받으면 벗겨지고 머리 위로 별이 돈다.
 function frostShell(model){
@@ -27,10 +33,12 @@ function shade(unit){
    color:0x192344,transparent:true,opacity:.26,depthWrite:false}));
  unit.add(footprint);return footprint;
 }
-function spirit(parent,{boss,id,kind,name}){
+function spirit(parent,{boss,id,kind,name},buds,rime,coast){
  const unit=new T.Group();parent.add(unit);
  unit.name=boss?'서리갈기':kind?name:'방울이';
- if(kind){const b=beast(kind,id);unit.add(b.model);return {unit,...b,footprint:shade(unit)}}
+ if(kind){const b=coast?wildlife(coast,kind,id):beast(kind,id);unit.add(b.model);return {unit,...b,footprint:shade(unit)}}
+ if(boss&&rime)return {unit,...rimeKeeper(unit,rime),footprint:shade(unit)};
+ if(!boss&&buds)return {unit,...bellbud(unit,buds,id),footprint:shade(unit)};
  const j=joint(unit),{ball,beam,lock}=j;
  const coat=boss?0x36519b:id?0x177e84:0xee7525,white=0xfff1ca,gold=0xffb32e;
  const pale=boss?0xb9f5ff:0xf9dd86,ink=0x172848;
@@ -90,7 +98,8 @@ function ring(scene,color,opacity,inner=0,arc=Math.PI*2){
    new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide}));
  scene.add(m);m.visible=false;return m;
 }
-function impactFlash(scene){
+const bladeAngles=[.82,-.62,.24,-1.45,.1,-.5,0,-1.57];
+function impactFlash(scene,camera){
  const points=[],color=[];
  const ray=(angle,long,wide)=>{
    const c=Math.cos(angle),s=Math.sin(angle);
@@ -104,16 +113,31 @@ function impactFlash(scene){
  geo.setAttribute('color',new T.Float32BufferAttribute(color,4));
  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));
  mesh.name='타격 섬광';mesh.visible=false;mesh.renderOrder=9;mesh.frustumCulled=false;scene.add(mesh);
- let left=0,long=.17,size=1;
+ let left=0,long=.17,size=1,across=.5,bearing=0;
+ const local=V(),inverse=new T.Quaternion();
  return {
-   at(x,y,z,heavy,yaw){mesh.position.set(x,y,z);mesh.rotation.set(0,-yaw,Math.random()*6,'YXZ');left=long=heavy?.24:.17;size=heavy?1.75:1.05},
+   at(x,y,z,heavy,kind,combo,from,gem){
+     mesh.position.set(x,y,z);
+     const gun=kind==='gun',blade=kind==='sword';
+     // The white centre should never replace the silhouette. Stretch along
+     // the visible tracer or cut and let the coloured tails outlive it.
+     local.subVectors(mesh.position,from);local.y-=1.16;
+     local.applyQuaternion(inverse.copy(camera.quaternion).invert());
+     bearing=blade?bladeAngles[combo]??0:Math.atan2(local.y,local.x);
+     left=long=gun?.114:blade?.167:.146;
+     size=gem?1.23:gun?.67:blade?(heavy?1.39:1.05):heavy?.98:.75;
+     across=gun?.58:blade?.47:.81;
+     mesh.material.color.setHex(gun?0x9bfdff:blade?0xffe5a9:0xffcafa);
+   },
    step(dt){
      left=Math.max(0,left-dt);mesh.visible=left>0;if(!left)return;
-     const f=1-left/long;mesh.scale.setScalar(size*(.45+.75*(1-(1-f)**3)));mesh.material.opacity=(1-f)**1.4;
+     const f=1-left/long,r=size*(.31+.69*(1-(1-f)**3));
+     mesh.quaternion.copy(camera.quaternion);mesh.rotateZ(bearing);
+     mesh.scale.set(r,r*across,1);mesh.material.opacity=.88*(1-f)**1.55;
    }};
 }
 // 벤 자국: 칼이 지나간 결을 따라 적의 몸 위에 가늘고 긴 빛이 한 번 그어진다.
-function gash(scene){
+function gash(scene,camera){
  const shape=[],tint=[],N=14;
  for(let i=0;i<N;i++){
    const u=i/N*2-1,v=(i+1)/N*2-1,w=x=>.5*(1-x*x)**1.6,b=x=>.16*(1-x*x);
@@ -125,13 +149,19 @@ function gash(scene){
  geo.setAttribute('position',new T.Float32BufferAttribute(shape,3));geo.setAttribute('color',new T.Float32BufferAttribute(tint,4));
  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide}));
  mesh.name='벤 자국';mesh.visible=false;mesh.renderOrder=10;mesh.frustumCulled=false;scene.add(mesh);
- let left=0,size=1;const long=.2;
+ let left=0,size=1,angle=0;const long=.2;
  return {
-   at(x,y,z,combo,yaw){mesh.position.set(x,y,z);mesh.rotation.set(0,-yaw,[0,-.62,.24,-1.45,.1,-.5,0,-1.57][combo]??0,'YXZ');left=long;size=combo>3?3.1:combo===3?2.5:combo===2?1.85:1.6},
+   at(x,y,z,combo){
+     mesh.position.set(x,y,z);
+     angle=bladeAngles[combo]??0;
+     mesh.material.color.setHex(combo?0xffffff:0x85ffff);
+     left=long;size=combo===0?2.1:combo>3?3.1:combo===3?2.5:combo===2?1.85:1.6;
+   },
    step(dt){
      left=Math.max(0,left-dt);mesh.visible=left>0;if(!left)return;
      const f=1-left/long,open=1-(1-Math.min(1,f*3))**3;
-     mesh.scale.set(size*(.35+.65*open),size*(1-f)**1.5*1.15+.01,1);mesh.material.opacity=1-f**3;
+     mesh.quaternion.copy(camera.quaternion);mesh.rotateZ(angle);
+     mesh.scale.set(size*(.35+.65*open),size*(1-f)**1.5*.43+.009,1);mesh.material.opacity=.94*(1-f**2);
    }};
 }
 // 내리찍은 자리: 땅에 고리가 퍼지고 흙(빙하에서는 눈)이 튄다.
@@ -158,44 +188,110 @@ function quake(scene){
      clods.instanceMatrix.needsUpdate=true;
    }};
 }
-export function battleView(scene,a,art){
- const queen=lumira(scene),arts=starArts(scene,art);
- const cast=new Map(a.foes.map(e=>[e,spirit(scene,e)]));
+export function battleView(scene,a,art,buds,models,camera,rime,coast){
+ const arms=mountArms(scene,models);
+ let sockets=null;
+ const nock=V();
+ // Snapshot the last presented hand exactly once at release. No reading
+ // the renderer in mid-air, even if the player rolls or switches weapons.
+ a.nock=shot=>{
+   const magic=shot.art==='spell',hand=magic?sockets?.right:sockets?.left;
+   if(magic&&shot.charge>.12&&arms.flower.visible)nock.copy(arms.stem);
+   else if(hand)hand.getWorldPosition(nock);
+   else return;
+   if(Math.hypot(nock.x-shot.x,nock.z-shot.z,nock.y-shot.y)>2.2)return;
+   shot.x=nock.x;shot.y=nock.y;shot.z=nock.z;
+ };
+ const light=combatLight(scene,camera,arms),glow=weaponGlow(arms);
+ const queen=lumira(scene),arts=starArts(scene,art,arms);
+ const quiet=matchMedia('(prefers-reduced-motion: reduce)');
+ const make=e=>{
+   const figure=spirit(scene,e,buds,rime,coast);
+   lightActor(figure.unit);
+   return figure;
+ };
+ const cast=new Map(a.foes.map(e=>[e,make(e)]));
+ const partners=new Map([[a.foes[0].kind,cast.get(a.foes[0])]]);
  const zone=ring(scene,0xe13328,.24),edge=ring(scene,0xff4821,.96,.952),timer=ring(scene,0xffce43,.87,.935);
  const swing=ring(scene,0x80fcfa,.93,.76,3.12),inner=ring(scene,0xfff6c8,.96,.93,3.07);
  const wave=ring(scene,0xd8faff,.96,.84),trail=ring(scene,0x7ce9fc,.93,.87);
  const sparks=new T.InstancedMesh(new T.OctahedronGeometry(.079),new T.MeshBasicMaterial({color:0xffdf87}),22);
  sparks.visible=false;sparks.frustumCulled=false;scene.add(sparks);
- const matrix=new T.Matrix4(),start=V();
+ const matrix=new T.Matrix4(),start=V(),focus=V(),axis=V(),pivot=V();
  // 맞은 자리에 터지는 흰 별과 퍼지는 고리. 늘 화면을 본다.
- const flash=impactFlash(scene),cut=gash(scene),shock=quake(scene);
+ const flash=impactFlash(scene,camera),cut=gash(scene,camera),shock=quake(scene);
  let snowing=false;
- let age=1,yawNow=0;
+ let age=1;
  return {
-   slam(p,angle,floor){const x=p.x+Math.sin(angle)*1.25,z=p.z+Math.cos(angle)*1.25,y=floor(x,z);if(Math.abs(y-p.y)<1)shock.at(x,y,z,snowing)},
+   glow,reset(){light.reset();glow.clear()},unleash:light.unleash,dressQueen:queen.dress,
+   breakIce(e){
+     light.fracture(e);
+     shock.at(e.x,e.y,e.z,true);
+   },
+   dressCoast(kit){
+     if(!kit||coast)return;
+     coast=kit;
+     for(const e of a.foes){
+       if(!e.kind)continue;
+       cast.get(e).unit.removeFromParent();
+       cast.set(e,make(e));
+     }
+   },
+   // Only the rehearsal slot changes its role. Cache the four costumes.
+   changePartner(){
+     const e=a.foes[0],before=cast.get(e);
+     if(partners.get(e.kind)===before)return;
+     before.unit.removeFromParent();
+     if(!partners.has(e.kind))partners.set(e.kind,make(e));
+     const after=partners.get(e.kind);cast.set(e,after);
+     if(!after.unit.parent)scene.add(after.unit);
+   },
+   dressKeeper(kit){
+     if(!kit||rime)return;
+     rime=kit;
+     const e=a.foes[2],old=cast.get(e);
+     old.unit.removeFromParent();
+     cast.set(e,make(e));
+   },
+   slam(p,angle,floor){
+     if(a.dive)return;
+     const x=p.x+Math.sin(angle)*1.25,z=p.z+Math.cos(angle)*1.25,y=floor(x,z);if(Math.abs(y-p.y)<1)shock.at(x,y,z,snowing);
+   },
    effect(e,artId=a.art,p,heavy){
+     light.hit(e,p,artId,a.combo);glow.impact(e,p,artId,heavy);
+     if(artId==='gun'&&!heavy||e.tern&&e.clash&&artId==='sword')return;
+     const gem=e.contact?.gem;
      if(art){
        const melee=artId==='sword';
-       const reach=(e.boss?.94:.54)/Math.max(1,Math.hypot(p.x-e.x,p.z-e.z));
-       art.effects.contact(melee?(heavy?2:1):4,e.x+(p.x-e.x)*reach,
-         e.y+(e.up||0)+(e.royal?p.y>=HIGH?3.9:1.66:e.boss?1.27:.85),e.z+(p.z-e.z)*reach);
-       if(!melee)arts.burst(e,artId);
-       flash.at(e.x+(p.x-e.x)*reach,e.y+(e.up||0)+(e.royal?p.y>=HIGH?3.9:1.66:e.boss?1.27:.85),e.z+(p.z-e.z)*reach,heavy,yawNow);
-       if(melee)cut.at(e.x+(p.x-e.x)*reach*.6,e.y+(e.royal?p.y>=HIGH?3.9:1.66:e.boss?1.4:.8),e.z+(p.z-e.z)*reach*.6,a.combo,yawNow);
+       const reach=(e.tern?.81:e.boss?.94:.54)/Math.max(1,Math.hypot(p.x-e.x,p.z-e.z));
+       const x=gem?.x??e.x+(p.x-e.x)*reach;
+       const y=gem?.y??e.y+(e.up||0)+(e.tern?1.31:e.royal?1.66:e.boss?1.27:.85);
+       const z=gem?.z??e.z+(p.z-e.z)*reach;
+       art.effects.contact(melee?(heavy?2:1):4,x,y,z);
+       if(!melee&&artId!=='gun')arts.burst(e,artId);
+       if(!quiet.matches)flash.at(x,y,z,heavy,artId,a.riposte?0:a.combo,p,gem);
+       if(quiet.matches)return;
+       if(melee)cut.at(gem?.x??e.x+(p.x-e.x)*reach*.6,
+         gem?.y??e.y+(e.tern?1.31:e.royal?1.66:e.boss?1.4:.8),
+         gem?.z??e.z+(p.z-e.z)*reach*.6,a.riposte?0:a.combo);
        return;
      }
-     age=0;start.set(e.x,e.y+(e.royal?(e.air?3.4:2):e.boss?1.4:.8),e.z);
+     age=0;
+     if(gem)start.copy(gem);
+     else start.set(e.x,e.y+(e.tern?1.31:e.royal?(e.air?3.4:2):e.boss?1.4:.8),e.z);
      if(artId==='spell')arts.burst(e);
    },
-   update(p,land,t,dt,avatar,ground,active,yaw=0){
+   update(p,land,t,dt,avatar,ground,active,yaw=0,master){
+     sockets=active?avatar.userData.sockets:null;
      const ice=land===true,here=ice?'ice':land||'coast';
-     yawNow=yaw;flash.step(dt);snowing=ice;
+     flash.step(dt);snowing=ice;
      // 멈춘 순간에는 벤 자국도 거의 멎어 눈에 남는다.
      cut.step(a.stopped>0?dt*.35:dt);shock.step(a.stopped>0?dt*.3:dt);
      const floor=ice?()=>1.5:ground;
      const pose=active&&a.hp?a.patterns?.sample(a.foe):null;
+     let anchor=null;
      for(const e of a.foes){
-       const {unit,model,mat,footprint,shell}=cast.get(e);
+       const {unit,model,mat,footprint,shell,pose:animate}=cast.get(e);
        unit.visible=e.land===here&&(e.kind!=='water'||a.cold)&&(!e.dead||e.timer>0||!!e.calm);
        if(!unit.visible)continue;
        const wind=e.mode==='wind'?1-e.timer/e.delay:0;
@@ -204,15 +300,23 @@ export function battleView(scene,a,art){
        unit.position.set(seat.x,floor(seat.x,seat.z)+.025+(e.up||0),seat.z);
        unit.rotation.y=e.calm?.25:e.face;
        const hopping=Math.abs(Math.sin(t*(e.mode==='chase'?6.8:3.1)+e.id));
-       model.position.y=.049+(e.mode==='chase'?.238:.124)*hopping*(e.calm?.35:1)+(e.dead&&!e.calm?1-e.timer:0);
+       model.position.y=.049+(e.mode==='chase'?.238:.124)*hopping*(e.calm?.35:1)+(e.dead&&e.boss&&!e.calm?1-e.timer:0);
        const recoil=(art?.effects.recoil(e.hurt)??e.hurt*4)*(e.blow??1);
        // 칼이 걸려 멈춘 동안 맞은 쪽만 부르르 떤다.
-       const rattle=a.stopped>0&&e.hurt>0?.075*(e.blow??1)*Math.sin(t*150):0;
+       const rattle=!quiet.matches&&a.stopped>0&&e.hurt>0?.058*(e.blow??1)*Math.sin(t*129):0;
        const drive=e===a.foe&&pose?pose[4]:0;
-       model.position.z=-.62*recoil+(e.pattern===3?drive:0);
+       // Shove is integrated by duel.js against the ground and walls. Only
+       // rock the upper body here. The weapon arrives during hit stop, so
+       // deform at contact and move away *after* the contact frame.
+       const kicked=e.kx!==undefined&&!e.boss;
+       const age=Math.max(0,1-e.hurt/.2);
+       const arc=kicked&&e.hurt>0&&!quiet.matches?(1-age)**2*Math.sin(age*6.9)*e.blow:0;
+       const localX=arc?(Math.cos(e.face)*e.kx-Math.sin(e.face)*e.kz)*arc:0;
+       const localZ=arc?(Math.sin(e.face)*e.kx+Math.cos(e.face)*e.kz)*arc:0;
+       model.position.z=(kicked?.102*localZ:-.62*recoil)+(e.pattern===3?drive:0);
        if(e.pattern!==3)model.position.y+=drive;
-       model.rotation.x=wind*.21-.44*recoil;
-       model.rotation.z=.12*recoil+(1-wind)*Math.sin(t*(e.mode==='chase'?6.8:2.6))*(e.boss?.041:.102);
+       model.rotation.x=wind*.21+(kicked?.245*localZ:-.44*recoil);
+       model.rotation.z=(kicked?-.25*localX:.12*recoil)+(1-wind)*Math.sin(t*(e.mode==='chase'?6.8:2.6))*(e.boss?.041:.102);
        if(shell){
          const dizzy=!e.armor&&e.mode==='rest';
          shell.ice.visible=e.armor&&!e.calm&&!e.dead;shell.stars.visible=dizzy;shell.stars.rotation.y=t*4;
@@ -222,22 +326,40 @@ export function battleView(scene,a,art){
          if(e.mode==='wind'&&e.lane)model.position.x=.05*Math.sin(t*46)*wind;else model.position.x=0;
        }
        // 맞으면 납작하게 눌렸다 돌아오고, 짧게 밝아진다. 온통 하얗게 번쩍이면 아이 눈에 해롭다.
-       const crush=.16*Math.max(0,recoil),white=e.hurt>.15?.15:0;
+       const crush=(kicked?.112:.16)*Math.max(0,recoil),white=e.hurt>.15?.15:0;
        model.scale.set((1+squat+crush)*scale,(1-squat-crush)*scale,(1-crush)*scale);
        mat.emissive.setRGB(white*.8+wind*.55,white*.7,white*.55);
-       model.position.x=(shell?model.position.x:0)+rattle;
-       if(e.stun>0&&!e.dead&&!e.boss)model.rotation.x-=.34*smooth(0,.3,e.stun);
+       model.position.x=(shell?model.position.x:0)+.102*localX+(kicked?.37:1)*rattle;
+       if(e.stun>0&&!e.dead&&!e.boss)model.rotation.x-=.205*smooth(0,.3,e.stun)*smooth(.3,.96,age);
        // 마지막 한 방에 쓰러진 방울이는 맞은 쪽으로 빙글 날아가며 사라진다.
        if(e.dead&&!e.calm&&!e.boss&&e.kx!==undefined){
-         const f=1-e.timer/.65,far=3.4*(1-(1-f)**2);
-         unit.position.x+=e.kx*far;unit.position.z+=e.kz*far;model.position.y+=2.6*f*(1-f)*1.6;model.rotation.x=-f*9;
+         // Tumble around the centre of mass instead of sweeping the face
+         // through the floor around a pivot at the ankles.
+         const f=1-e.timer/.65,far=(quiet.matches?.51:2.56)*(1-(1-f)**2);
+         unit.position.x+=e.kx*far;unit.position.z+=e.kz*far;
+         const landing=floor(unit.position.x,unit.position.z),rise=Math.max(-.83,landing-unit.position.y);
+         const jump=f*(1-f)*(quiet.matches?.67:5.3);
+         unit.position.y+=rise+.025;
+         const face=e.face;
+         axis.set(e.kx*Math.sin(face)+e.kz*Math.cos(face),0,e.kz*Math.sin(face)-e.kx*Math.cos(face));
+         if(axis.lengthSq()<.5)axis.set(-1,0,0);
+         model.quaternion.setFromAxisAngle(axis.normalize(),f*(quiet.matches?.39:8.75));
+         pivot.set(0,-.723*model.scale.y,0).applyQuaternion(model.quaternion);
+         model.position.set(pivot.x,jump+Math.max(.69,.72*model.scale.y)+pivot.y+.098,pivot.z);
        }
-       if(e.kind)poseBeast(cast.get(e),e,t);
+       if(e.kind){
+         if(!animate)poseBeast(cast.get(e),e,t);
+         else footprint.position.y=-(e.up||0);
+       }
+       if(animate)animate(e,t,wind,recoil,quiet.matches,a.stopped>0?dt*.1:dt);
+       if(e===a.foe&&!e.boss&&!e.kind&&(a.arm.stars||a.arm.aim||a.arm.sighting)){
+         anchor=model.localToWorld(focus.set(0,.723,0));
+       }
        footprint.scale.setScalar(scale);
      }
      const e=a.foe;
      for(const r of [zone,edge,timer,wave,swing,inner,trail])r.visible=false;
-     if(!a.patterns&&(e?.mode==='wind'||e?.mode==='rest'&&!e.royal)){
+     if(!a.patterns&&e?.mark&&!e.storm&&(e.mode==='wind'||e.mode==='rest'&&!e.royal)){
        const wind=e.mode==='wind';
        for(const r of wind?[zone,edge,timer]:[wave]){
          const f=wind?1-e.timer/e.delay:(e.boss?.96:1.32)-e.timer;
@@ -276,7 +398,9 @@ export function battleView(scene,a,art){
        trail.scale.setScalar(1.45-a.dash*3.2);trail.material.opacity=3.16*a.dash;
        avatar.rotation.z=.42*Math.sin(12*a.dash);
      }else avatar.rotation.z=0;
-     queen(a,t,dt,art?.effects.recoil(a.queen.hurt),a.trial?pose:null);arts.draw(a,p,t,dt,avatar,active,yaw);
+     queen(a,t,dt,art?.effects.recoil(a.queen.hurt),a.trial?pose:null);arts.draw(a,p,t,dt,avatar,active,yaw,master);
+     light.frame(a,p,t,dt,active,arts.spell,ground,master,anchor);
+     glow.draw(a,arts.spell,dt,active,quiet.matches);
      age+=dt;sparks.visible=active&&age<.43;
      if(sparks.visible){
        for(let i=0;i<sparks.count;i++){

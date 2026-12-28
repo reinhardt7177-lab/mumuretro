@@ -1,5 +1,9 @@
 # 무무 행성 (Mumu Planet)
 
+## 하늘의 항해사
+
+수첩에서 **항해사**를 열면 현재 옷을 입은 캐릭터를 돌려 보고 사진을 저장할 수 있습니다. J는 달빛검, G는 별총, I는 별꽃 자세입니다. [제작 기록과 화면](reports/2026-12-27/NAVIGATOR.md) · [블렌더 파일과 자세 변경](art/sky-navigator/v04/README.md)
+
 **[무무 행성 플레이](https://mumuretro.vercel.app/) · [루미라 연습전](https://mumuretro.vercel.app/?boss)**
 
 ## 하나의 행성에서 탐험하기

@@ -2,6 +2,8 @@ import * as T from 'three';
 import {palette,noise,V,pennant} from './paint.js';
 import {current,splash} from './current.js';
 import {BERTHS} from './moor.js';
+import {receiveGlow} from './weaponLight.js';
+import {lodges,sortingHouses} from './lodge.js';
 
 const {sin,cos,PI}=Math;
 const wood=0x61362e,oak=0xac633b,brass=0xf2ab39,cream=0xffedce,snow=0xe9f7ff,red=0xb63420;
@@ -87,14 +89,66 @@ function snowfield(parent,rng,art){
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
  const field=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true}));
- art?.surface(field.material,'snow');
+ art?.surface(field.material,'snow');receiveGlow(field.material);
  field.receiveShadow=true;parent.add(field);
+}
+
+// The accessible spot and the hinge stay in the same place with or without the kit.
+function letterbox(parent,x,z){
+ const root=new T.Group(),{put,beam,finishLandmark}=palette(root);
+ root.name='쌍봉 우체통';parent.add(root);
+ put('box',wood,x,1.96,z,.47,.92,.49);
+ put('box',red,x,2.93,z,1.53,1.55,.82);
+ for(const y of [1.65,2.22,3.62])put('box',brass,x,y,z,1.72,.15,.98);
+ put('box',0x341d2d,x,3.34,z+.419,1.18,.14,.05);
+ put('box',brass,x,3.46,z+.44,1.31,.073,.18);
+ put('box',cream,x,2.795,z+.42,.98,.56,.04);
+ for(const s of [-1,1]){
+   beam(oak,V(x+s*.48,3.055,z+.456),V(x,2.73,z+.456),.033);
+   put('pole',brass,x+s*.772,2.93,z,.15,1.4,.15);
+   put('box',brass,x+s*.505,3.966,z,1.25,.19,1.33,0,0,-s*.52);
+   put('box',snow,x+s*.505,4.08,z,1.26,.08,1.35,0,0,-s*.52);
+   beam(brass,V(x+s*.55,3.71,z+.49),V(x,4.14,z+.49),.082);
+ }
+ put('pole',red,x,2.74,z+.479,.174,.052,.174,PI/2);
+ put('bud',brass,x,2.74,z+.515,.096,.11,.052);
+ put('rock',brass,x,4.43,z,.25,.38,.25);
+ const basic=finishLandmark();
+ let hatch,bell;
+ function dress(kit){
+   if(!kit||hatch)return;
+   const metal=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x140909});
+   function part(key,u,v,w){
+     const item=new T.Mesh(kit['Thaw'+key],metal);
+     item.name='Thaw'+key;
+     item.castShadow=item.receiveShadow=true;
+     item.position.set(x+u,1.5+v,z+w);
+     root.add(item);
+     return item;
+   }
+   part('Post',0,0,0);
+   hatch=part('Hatch',-.578,1.238,.488);
+   bell=part('Bell',0,2.522,.564);
+   root.remove(basic);basic.geometry.dispose();
+ }
+ function draw(t,film,waiting,still){
+   if(!hatch)return;
+   const pop=film?.id==='burst'?Math.max(0,film.t-2.29):null;
+   const seal=film?.id==='lee'?film.t:null;
+   let open=waiting?1:0;
+   if(pop!=null)open=still?+(pop>.18):1-Math.exp(-7*pop)*Math.cos(10*pop);
+   if(seal!=null)open=still?0:Math.exp(-4.8*seal);
+   const ring=pop??seal;
+   hatch.rotation.y=-1.93*open;
+   bell.rotation.z=still?0:ring!=null?Math.sin(16*ring)*Math.exp(-2.9*ring)*.83:Math.sin(t*2.6)*(waiting?.17:.044);
+ }
+ return {dress,draw};
 }
 
 export function buildGlacier(parent,art){
  const woods=art?.grove(parent);
  const rng=noise(2625),far=palette(parent),{put,beam,finish}=palette(parent);
- const blocks=[],tick=[];
+ const blocks=[],tick=[],dusk={value:0};
  function block(x,z,w,d,h){blocks.push({x,z,w,d,h})}
  function fir(batch,x,y,z,h){
    if(woods){woods.add(2,x,y-.085,z,h*1.13,batch!==far);return}
@@ -115,7 +169,7 @@ export function buildGlacier(parent,art){
  }
  for(const s of [-1,1]){
    const x=5.1*s;
-   const fall=current(parent,x,16.98,-45.1,s>0?6.3:7.4,18,17,8.6);
+   const fall=current(parent,x,16.98,-45.1,s>0?6.3:7.4,18,17,8.6,dusk);
    const mist=splash(parent,x,.13,-36.6,6.6,3.4,110);
    tick.push(t=>{fall(t);mist(t,true)});
    for(let i=0;i<24;i++){
@@ -168,7 +222,7 @@ export function buildGlacier(parent,art){
      const x=px*s;
      fir({put},x,1.5,z,h);
      put('rock',0xbecee7,x,1.55,z,h*.41,.69,h*.39);
-     block(x,z,h*.3,h*.3,1.5+h);
+     blocks.push({x,z,w:h*.3,d:h*.3,h:1.5+h,canopy:!!woods});
    }
    for(let i=0;i<21;i++){
      const x=s*(10+rng()*11),z=-23+rng()*7;
@@ -179,8 +233,19 @@ export function buildGlacier(parent,art){
      }
    }
  }
+ // The ice shelf ends at the west edge of the pier. Preserve the random
+ // sequence for the buildings and collision points.
+ for(let i=0;i<6;i++){
+   const x=-.5-i*.89;
+   put('rock',i%2?0x61bce6:0x91d5ed,x,.49,5.04,1.3,1.96,1.64,.08,i);
+   put('rock',snow,x,1.24,5.04,1.4,.59,1.74,.13,i);
+   put('cone',0xade5ee,x,1.07,5.81,.18,.44+.16*cos(i*3.62),.18,PI);
+ }
  // Half-timbered post cottages. Snow collects at the eaves and along the ridge.
+ const raw=new T.Group(),houses=palette(raw);
+ parent.add(raw);
  function lodge(x,z){
+   const {put}=houses;
    const front=z+2.5;
    for(const s of [-1,1]){
      for(let j=0;j<4;j++){
@@ -228,12 +293,27 @@ export function buildGlacier(parent,art){
    put('box',red,x-1.82,7.94,z-.72,.87,.18,.9);
    put('box',snow,x-1.82,8.07,z-.72,.9,.12,.94);
  }
- lodge(-15,-3.1);lodge(15,-5.1);lodge(-15.8,-15.8);
+ for(const [x,z] of lodges)lodge(x,z);
+ houses.finish(true,true);
+ const furnish=sortingHouses(parent,dusk,raw);
  // Pontoon. The west side is open at the boarding point.
  for(let i=0;i<22;i++){
    const z=5.25+.5*i;
    put('box',i%3?0xb77146:0xc78754,3,1.39,z,6,.22,.485);
    for(const x of [.55,5.45])put('pole',wood,x,1.502,z,.057,.012,.057);
+   for(const s of [-1,1]){
+     if(s<0&&z>6.5&&z<15)continue;
+     const w=.37+.12*cos(i*1.3+s)+.09*sin(i*3.81);
+     put('rock',snow,3+s*2.87,1.49,z,w*1.74,.18,.91,.02,i*.067);
+   }
+ }
+ for(let i=0;i<3;i++){
+   const mooring=u=>V(5.81,2.002-.31*sin(u*PI),5.45+3.35*(i+u));
+   for(let j=0;j<10;j++){
+     const a=mooring(j/10),b=mooring((j+1)/10);
+     beam(0x946743,a,b,.07,.07,'pole');
+     a.y+=.04;b.y+=.04;beam(cream,a,b,.034,.036,'pole');
+   }
  }
  for(const x of [.19,5.81]){
    put('box',wood,x,1.06,10.5,.34,.47,11);
@@ -265,43 +345,51 @@ export function buildGlacier(parent,art){
      put('blade',j%4?brass:red,f.x,f.y-.32,z,.62,.67,.16,PI,0,s*Math.atan2(.57-4.06*cos(PI*(j+.5)/15),9));
    }
  }
- // A red enamel mailbox under a gilded canopy. Its letter bears a wax seal,
- // while the two gables repeat the skyline visible across the water.
- const x=3,z=-20.4;
- block(x,z,2,.99,4.52);
- put('box',wood,x,1.96,z,.47,.92,.49);
- put('box',red,x,2.93,z,1.53,1.55,.82);
- for(const y of [1.65,2.22,3.62])put('box',brass,x,y,z,1.72,.15,.98);
- put('box',0x341d2d,x,3.34,z+.419,1.18,.14,.05);
- put('box',brass,x,3.46,z+.44,1.31,.073,.18);
- put('box',cream,x,2.795,z+.42,.98,.56,.04);
- for(const s of [-1,1]){
-   beam(oak,V(x+s*.48,3.055,z+.456),V(x,2.73,z+.456),.033);
-   put('pole',brass,x+s*.772,2.93,z,.15,1.4,.15);
-   put('box',brass,x+s*.505,3.966,z,1.25,.19,1.33,0,0,-s*.52);
-   put('box',snow,x+s*.505,4.08,z,1.26,.08,1.35,0,0,-s*.52);
-   beam(brass,V(x+s*.55,3.71,z+.49),V(x,4.14,z+.49),.082);
- }
- put('pole',red,x,2.74,z+.479,.174,.052,.174,PI/2);
- put('bud',brass,x,2.74,z+.515,.096,.11,.052);
- put('rock',brass,x,4.43,z,.25,.38,.25);
+ const box=letterbox(parent,3,-20.4);
+ block(3,-20.4,2,.99,4.52);
  finish();woods?.finish();
 
  const flakes=new T.BufferGeometry(),seed=new Float32Array(950*3);
  for(let i=0;i<seed.length;i+=3){
    seed[i]=rng()*60-30;seed[i+1]=rng()*18;seed[i+2]=rng()*104-28;
  }
- const positions=new T.BufferAttribute(seed.slice(),3).setUsage(T.DynamicDrawUsage);
- flakes.setAttribute('position',positions);
- const cloud=new T.Points(flakes,new T.PointsMaterial({color:0xffffff,size:.062,transparent:true,opacity:.82,depthWrite:false}));
- parent.add(cloud);
- let blown=0;
- return {blocks,update(t,dt=0,wind=0){
-   blown+=dt*wind*17;
+ // Move the fine snow on the GPU. A flake fades before reaching the lens,
+ // so it cannot cover a reticle, a guard cue or an airborne gem.
+ const beat=new Float32Array(seed.length/3);
+ for(let i=0;i<beat.length;i++)beat[i]=i*3;
+ flakes.setAttribute('phase',new T.BufferAttribute(beat,1));
+ flakes.setAttribute('position',new T.BufferAttribute(seed,3));
+ const drift={value:new T.Vector2()},quiet=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')??{matches:false};
+ const veil=new T.PointsMaterial({color:0xf6fcff,size:.081,transparent:true,opacity:.85,depthWrite:false});
+ veil.onBeforeCompile=s=>{
+   s.uniforms.drift=drift;
+   s.vertexShader='uniform vec2 drift;attribute float phase;varying vec2 snowDust;\n'+s.vertexShader
+    .replace('#include <begin_vertex>',`
+      vec3 transformed=position;
+      transformed.x+=1.44*sin(.83*drift.x+phase);
+      transformed.y=18.-mod(position.y+drift.x*(.67+.17*mod(phase,5.)),18.);
+      transformed.z=-28.+mod(position.z+28.+drift.y,104.)+cos(.54*drift.x+phase);
+    `).replace('#include <fog_vertex>',`
+      snowDust.x=smoothstep(1.36,4.6,-mvPosition.z)*(.65+.35*cos(phase+drift.x*2.16));
+      snowDust.y=phase+.81*drift.x;
+      gl_PointSize=clamp(gl_PointSize*(1.+.38*sin(phase*.78)),1.29,10.);
+      #include <fog_vertex>
+    `);
+   s.fragmentShader='varying vec2 snowDust;\n'+s.fragmentShader.replace('#include <map_particle_fragment>',`
+     #include <map_particle_fragment>
+     vec2 p=gl_PointCoord*2.-1.;
+     float six=.08*cos(6.*atan(p.y,p.x+.00001)+snowDust.y);
+     float soft=1.-smoothstep(.28,.91+six,length(p));
+     diffuseColor.a*=snowDust.x*soft;
+   `);
+ };
+ const cloud=new T.Points(flakes,veil);
+ cloud.frustumCulled=false;cloud.name='가루눈';parent.add(cloud);
+ return {blocks,box,furnish,update(t,dt=0,wind=0,dim=0){
+   dusk.value=dim;
+   const slow=quiet.matches?.26:1;
+   drift.value.x+=dt*slow;drift.value.y+=dt*wind*17*slow;
+   veil.opacity=quiet.matches?.44:.86;
    for(const step of tick)step(t);
-   for(let i=0;i<seed.length;i+=3){
-     positions.setXYZ(i/3,seed[i]+1.44*sin(.83*t+i),18-(seed[i+1]+t*(.67+.17*(i%5)))%18,-28+(seed[i+2]+28+blown)%104+cos(t*.54+i));
-   }
-   positions.needsUpdate=true;
  }};
 }

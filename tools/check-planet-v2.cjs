@@ -118,7 +118,7 @@ console.log('Checking', base.href, out);
     assert.deepEqual(dyed.bad,[]);
     console.log('PASS 나눠 쓴 재료 '+dyed.all+'개 · 만든 뒤 색이 바뀐 것 없음');
     for(const asset of ['assets/v2/landscape.wasm','assets/v2/horizon.png','assets/v2/meadow.png',
-       'assets/v2/navigator.css','assets/characters/sky-navigator/navigator-v03.glb']) {
+       'assets/v2/navigator.css','assets/characters/sky-navigator/navigator-v04.glb']) {
       assert(loaded.has(asset),asset);
     }
     console.log('PASS 2.0 movement, journal, practice, independent save, assets');
@@ -136,5 +136,5 @@ console.log('Checking', base.href, out);
     // 새 여행, 검사용 주소, 연습전에서 한 번씩 센다.
     assert.equal(visits,process.argv.includes('--classic') ? 4 : 3);
     console.log('PASS one mocked counter per page and no runtime errors');
-  } finally {await browser.close();}
+  }finally{await require('./end-play.cjs')(browser)}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -15,8 +15,11 @@ export const gates=[
 export const dock={id:'field',name:'별들판',place:'별돛나루',x:2.7,z:94,ice:false};
 export const ridge={id:'ridge',name:'제비깃 길',place:'바람고개 서쪽',x:-4.1,z:51,ice:false,color:0xf7a733};
 export const routes=[dock,ridge,...gates];
+// A walking destination, never a door into a different scene.
+export const arena={id:'tern',name:'돛새 대련장',place:'별돛나루 서쪽',x:-21,z:102.5,ice:false};
+export const destinations=[...routes,arena];
 export function canVisit(id,cleared){
-  if(id==='field'||id==='lab'||id==='ridge')return true;
+  if(id==='field'||id==='lab'||id==='ridge'||id==='tern')return true;
   if(!gates.some(g=>g.id===id))return false;
   if(id==='strata')return gates.slice(0,5).every(g=>cleared.includes(g.id));
   return !(['balance','fire'].includes(id)&&cleared.includes(id));
@@ -64,9 +67,15 @@ export function journey({local=()=>localStorage,tab=()=>sessionStorage,practice=
     get cleared(){return this.progress?.cleared||[]},
     get glider(){return !!(state.coast.kit||this.progress?.expedition?.trail?.glider)},
     get ok(){return ok},
+    // A photo can finish encoding after another tab has taken over.
+    // IndexedDB writes need the same ownership check as the main save.
+    get current(){
+      if(practice||!ok)return false;
+      try{return local().getItem(WORLD_KEY)===expected}catch{return false}
+    },
     get inside(){return !practice&&!!state.inside},
     get door(){return state.door},
-    get waypoint(){return routes.find(g=>g.id===state.waypoint)},
+    get waypoint(){return destinations.find(g=>g.id===state.waypoint)},
     track(id){state.waypoint=id;flush()},
     saveCoast(data){state.coast=data;return flush()},
     enter(door){state.inside=true;state.door=door;state.waypoint=null;return flush()},

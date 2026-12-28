@@ -6,7 +6,17 @@ const V = (x,y,z) => new T.Vector3(x,y,z);
 const timber = 0x814633, bark = 0x502f2b, oak = 0xae633b, brass = 0xf6ad3d;
 const cream = 0xffe8b7, ochre = 0xffb024, red = 0xb94328, teal = 0x28767b;
 
-export function buildVillage(scene) {
+// A family of fired clays and glazed slate. Cap and ridge pick up the
+// same hue as their tiles. The landmark colours also work from the water.
+const kiln={
+  apple:[0xb63824,0xe77b3c,0xd8542c,0xc94328,0xe56438,0xde572b,0xea6b32],
+  ember:[0x973228,0xd96234,0xb9412c,0xc54330,0xbd3325,0xd65332,0xc74727],
+  pear:[0x265559,0x689d8c,0x3b7880,0x47817f,0x4a9090,0x50887a,0x408381],
+  plum:[0x473e4e,0x956369,0x77515d,0x744855,0x88555b,0x784254,0x8b5b54]
+};
+
+export function buildVillage(scene,models) {
+  const stalls=[];
   const blocks = [];
   const solid = (x,z,w,d,h) => blocks.push({x,z,w,d,h});
   let seed = 407;
@@ -16,13 +26,24 @@ export function buildVillage(scene) {
   const material = new T.MeshLambertMaterial({vertexColors:true});
   const unit = new T.BoxGeometry().toNonIndexed();
   const pebble = new T.IcosahedronGeometry(1,0);
+  const leaf = new T.OctahedronGeometry(1);
+  const petal = new T.CircleGeometry(1,10).toNonIndexed();
+  const buds = petal.attributes.position;
+  for(let i=0;i<buds.count;i++){
+    const x=buds.getX(i),y=buds.getY(i),a=Math.atan2(y,x);
+    const rim=.791+.214*Math.cos(5*a);
+    buds.setXYZ(i,x*rim,y*rim,x||y?.37:0);
+  }
+  petal.computeVertexNormals();
+  petal.rotateX(-.47);
+  let small=false;
   const round = new T.CylinderGeometry(1,1,1,10).toNonIndexed();
   const up = V(0,1,0);
   const frame = new T.Matrix4();
   const paint = new T.Color();
 
   // Lower edges pick up warm reflected wood and occlusion. All colours are linear here.
-  function part(base, color, x,y,z, w,h,d, rotation) {
+  function part(base, color, x,y,z, w,h,d, rotation, surface) {
     const g = base.clone();
     g.deleteAttribute('uv');
     const p = g.attributes.position;
@@ -35,9 +56,15 @@ export function buildVillage(scene) {
       cols[3*i+1] = paint.g*k;
       cols[3*i+2] = paint.b*(.1+.9*k);
       const a=w*p.getX(i),b=h*p.getY(i),c=d*p.getZ(i);
-      grain[3*i]=x+(w>Math.max(d,h)?a:h>d?b:c);
-      grain[3*i+1]=z+(w>Math.max(d,h)?b+c:h>d?a+c:a+b);
-      grain[3*i+2]=base===unit?1:0;
+      if(surface){
+        grain[3*i]=surface==='tile'?p.getX(i):a;
+        grain[3*i+1]=surface==='deck'?z+c:surface==='tile'?p.getZ(i):b;
+        grain[3*i+2]=surface==='deck'?w+2:surface==='sail'?-1:surface==='pane'?-2:-3;
+      }else{
+        grain[3*i]=x+(w>Math.max(d,h)?a:h>d?b:c);
+        grain[3*i+1]=z+(w>Math.max(d,h)?b+c:h>d?a+c:a+b);
+        grain[3*i+2]=base===unit?1:0;
+      }
     }
     g.setAttribute('plank',new T.BufferAttribute(grain,3));
     g.setAttribute('color',new T.BufferAttribute(cols,3));
@@ -45,6 +72,7 @@ export function buildVillage(scene) {
     if (typeof rotation === 'number') g.rotateZ(rotation);
     else if (rotation) g.applyQuaternion(rotation);
     g.translate(x,y,z).applyMatrix4(frame);
+    if(small)g.userData.small=true;
     pieces.push(g);
   }
   function batch(name) {
@@ -95,7 +123,7 @@ export function buildVillage(scene) {
         let b = a+3.4+rand()*3.2;
         if (b>end-1.2) b=end;
         const c = pick([0xc48752,0xdca168,0xd49962,0xcc915b,0xe1ad77]);
-        box(c,(a+b)/2,1.425,z,b-a-.022,.15,.48);
+        box(c,(a+b)/2,1.425,z,b-a-.022,.15,.48,0,'deck');
         if (rand()<.52) {
           const len = (b-a)*(.2+rand()*.42);
           box(pick([0xb77943,0xebb77d]),a+.3+len/2,1.501,z+rand()*.26-.13,len,.003,.012+rand()*.022);
@@ -124,10 +152,12 @@ export function buildVillage(scene) {
     box(timber,x,y+.12,z,w+.09,.08,.47);
     for (let i=0;i<w*4;i++) {
       const u=x+rand()*w-w/2;
-      dot(pick([0x688e33,0x9ebd41,0x3a8053]),u,y+.22,z+.07,.32,.21,.27);
+      part(leaf,pick([0x688e33,0x9ebd41,0x3a8053]),u,y+.22,z+.07,.32,.21,.27,u);
+      small=true;
       for(let j=0;j<3;j++) {
-        dot(pick([cream,0xff634c,ochre,0xff9681]),u+rand()*.35-.16,y+.26+rand()*.23,z+.2,.085);
+        part(petal,pick([cream,0xff634c,ochre,0xff9681]),u+rand()*.35-.16,y+.26+rand()*.23,z+.278,.122,.122,.114,u+j);
       }
+      small=false;
     }
   }
 
@@ -147,7 +177,7 @@ export function buildVillage(scene) {
   function windowBay(x,y,z,boxGarden) {
     box(0x9c6448,x,y+.866,z+.065,1.55,.083,.23);
     box(bark,x,y,z,1.31,1.69,.14);
-    box(pick([0xffc041,0xffde87,0xffa831]),x,y,z+.08,1.04,1.39,.04);
+    box(pick([0xffc041,0xffde87,0xffa831]),x,y,z+.08,1.04,1.39,.04,0,'pane');
     box(0xffedb4,x,y+.466,z+.111,1.012,.37,.018);
     for(const s of [-1,1])box(oak,x+s*.38,y+.49,z+.133,.032,.5,.036,0,0,s*.47);
     box(timber,x,y,z+.13,.085,1.46,.08);
@@ -159,7 +189,8 @@ export function buildVillage(scene) {
       for(const t of [-1,1]) box(0x549593,x+s*.84,y+t*.48,z+.11,.33,.11,.065);
     }
   }
-  function house(x,z,w,d,floors,turn=0,market=false) {
+  function house(x,z,w,d,floors,turn=0,market=false,roof=kiln.ember) {
+    const tiles=roof.slice(2);
     const eave = 1.5+floors*3.16;
     const rise = w*.336;
     const peak = eave+rise;
@@ -225,19 +256,19 @@ export function buildVillage(scene) {
       const slope=-s*angle;
       const mx=s*length*.5*Math.cos(angle);
       const my=peak-length*.5*Math.sin(angle);
-      box(red,mx,my,0,length,.22,d+1.18,slope);
+      box(roof[0],mx,my,0,length,.22,d+1.18,slope);
       for(const t of [-1,1]) box(timber,mx,my-.09,t*(hd+.6),length+.14,.31,.19,slope);
       const rows=Math.ceil(length/.77), cols=Math.ceil((d+1.25)/1.12);
       const step=length/rows, width=(d+1.25)/cols;
       for(let i=0;i<rows;i++) for(let j=0;j<cols;j++) {
         const a=(i+.5)*step;
         const b=(j+.5-cols/2)*width;
-        box(pick([0xce482b,0xb73523,0xdf532e,0xe66234,0xd64a2c]),
-          s*a*Math.cos(angle),peak+.17-a*Math.sin(angle)+rand()*.04,b,step+.07,.166,width-.009,slope+s*.08);
+        box(pick(tiles),s*a*Math.cos(angle),peak+.17-a*Math.sin(angle)+rand()*.04,b,
+            step+.07,.166,width-.009,slope+s*.08,'tile');
       }
-      box(red,s*(hw+.55),peak-length*Math.sin(angle),0,.26,.32,d+1.31);
+      box(roof[0],s*(hw+.55),peak-length*Math.sin(angle),0,.26,.32,d+1.31);
     }
-    beam(0xe36738,V(0,peak+.17,-hd-.83),V(0,peak+.17,hd+.83),.235,.235,round);
+    beam(roof[1],V(0,peak+.17,-hd-.83),V(0,peak+.17,hd+.83),.235,.235,round);
     dot(brass,0,peak+.17,hd+.85,.18);
     box(cream,-hw*.6,peak-.46,-hd*.47,.7,2.54,.7);
     box(red,-hw*.6,peak+.77,-hd*.47,.9,.28,.9);
@@ -246,7 +277,8 @@ export function buildVillage(scene) {
         post(oak,s*(hw-.2),2.92,hd+1.63,.089,2.84);
         dot(brass,s*(hw-.2),4.43,hd+1.63,.15);
       }
-      for(let i=0;i<9;i++) {
+      if(models)stalls.push([x,z+hd,w]);
+      else for(let i=0;i<9;i++) {
         const u=(i-4)*w/9, c=i%2?cream:ochre;
         box(c,u,4.44,hd+.85,w/9,.09,1.85,new T.Quaternion().setFromAxisAngle(V(1,0,0),.27));
         dot(c,u,4.12,hd+1.73,w/16,.29,.095);
@@ -256,15 +288,20 @@ export function buildVillage(scene) {
     }
     frame.identity();
   }
-  house(-9,-2,7.2,6,1,0,true);
-  house(-17,-7.6,6.2,7.8,2,Math.PI/2);
+  house(-9,-2,7.2,6,1,0,true,kiln.apple);
+  house(-17,-7.6,6.2,7.8,2,Math.PI/2,false,kiln.pear);
   house(-8,-13.7,6.6,6,2);
-  house(-17.7,-18.8,7.8,6.3,3);
+  house(-17.7,-18.8,7.8,6.3,3,0,false,kiln.apple);
   house(-25,-10.6,6.6,6.1,1,0,true);
-  house(-27,-19.5,6.3,6.4,2);
-  house(-1.8,-21.5,7.3,6.4,1);
-  house(15.3,-15,7.4,6.7,2);
-  batch('기와 골목');
+  house(-27,-19.5,6.3,6.4,2,0,false,kiln.plum);
+  house(-1.8,-21.5,7.3,6.4,1,0,false,kiln.pear);
+  house(15.3,-15,7.4,6.7,2,0,false,kiln.plum);
+  // Only the tiny flower heads fall away. Roofs, windows and the green
+  // silhouettes of the boxes stay visible. Keep one material and draw.
+  pieces.sort((a,b)=>Number(!!a.userData.small)-Number(!!b.userData.small));
+  const masonry=pieces.reduce((n,g)=>n+(g.userData.small?0:g.attributes.position.count),0);
+  const houses=batch('기와 골목').geometry;
+  const complete=houses.attributes.position.count;
 
   // Bell loft, with an open belfry and a swallow-tail weather vane.
   frame.makeTranslation(17.55,0,-9.65);
@@ -360,22 +397,22 @@ export function buildVillage(scene) {
       dot(cream,3.42,s*.37,1.29,.075);
     }
     box(0xe69b44,6.24,0,1.12,.15,2.72,.17);
-    const sail = new T.PlaneGeometry(1,1,6,6).toNonIndexed();
-    const pos=sail.attributes.position;
+    const cloth=new T.PlaneGeometry(1,1,8,8);
+    const pos=cloth.attributes.position;
     for(let j=0;j<pos.count;j++) {
       const u=pos.getX(j)+.5,v=2*pos.getY(j);
       pos.setXYZ(j,3.42+2.82*u-.13*u*(1-v*v),v*(.48+.85*u),
         1.13+.41*Math.sin(Math.PI*u)*(1-v*v));
     }
-    sail.computeVertexNormals();
-    part(sail,0xffefc0,0,0,0,1,1,1);
-    for(let j=0;j<pos.count;j+=3) {
-      const a=V().fromBufferAttribute(pos,j);
-      pos.setXYZ(j,pos.getX(j+1),pos.getY(j+1),pos.getZ(j+1));
-      pos.setXYZ(j+1,a.x,a.y,a.z);
+    cloth.computeVertexNormals();
+    part(cloth.toNonIndexed(),0xffefc0,0,0,0,1,1,1,0,'sail');
+    const order=cloth.index.array;
+    for(let j=0;j<order.length;j+=3) {
+      const a=order[j];order[j]=order[j+1];order[j+1]=a;
     }
-    sail.computeVertexNormals();
-    part(sail,cream,0,0,0,1,1,1);
+    const normals=cloth.attributes.normal.array;
+    for(let j=0;j<normals.length;j++)normals[j]*=-1;
+    part(cloth.toNonIndexed(),cream,0,0,0,1,1,1,0,'sail');
   }
   frame.identity();
   hub(oak,.77,-.57,3.86);
@@ -388,9 +425,65 @@ export function buildVillage(scene) {
   const wheel = batch('물돌 여섯 날개');
   wheel.position.set(11,6.62,-2);
   wheel.rotation.z=.095;
+  const billow=fitSeals(scene,wheel,models,stalls);
   let previous;
-  return {blocks,wheel,update(t,active) {
+  return {blocks,wheel,update(t,active,camera) {
+    if(camera){
+      const reach=camera.position.z/camera.projectionMatrix.elements[5];
+      if(reach>63)houses.drawRange.count=masonry;
+      if(reach<58)houses.drawRange.count=complete;
+    }
+    if(billow)billow.value=t;
     if(active && previous!==undefined) wheel.rotation.z+=Math.min(.1,Math.max(0,t-previous))*.48;
     previous=t;
   }};
+}
+
+function fitSeals(port,wheel,models,stalls){
+ if(!models)return;
+ const iron=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true});
+ const set=(geo,x,y,z,s)=>geo.clone().translate(0,-.78,0).scale(s,s,s).translate(x,y,z);
+ const buildings=new T.Mesh(mergeGeometries([
+   set(models.BakerySeal,-9,5.54,1.33,.954),
+   set(models.RoseClock,17.55,9.5,-7.55,1.47)
+ ]),iron);
+ buildings.name='시장 빵집과 종루 시계';buildings.receiveShadow=true;
+ port.add(buildings);
+ // The launch drum projects 1.16 m beyond the quay origin. Its shaft
+ // turns in phase with the wheel at z=-2, even when the cable is slack.
+ const brasswork=new T.Mesh(set(models.WaterRose,0,0,3.23,.83),iron);
+ brasswork.name='여섯 꽃잎의 물빛 중심축';brasswork.receiveShadow=true;
+ wheel.add(brasswork);
+ const linen=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+ const gust={value:0};
+ linen.onBeforeCompile=shader=>{
+   shader.uniforms.gust=gust;
+   shader.vertexShader='uniform float gust; varying vec2 seaming;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+     #include <begin_vertex>
+     float dst=position.z/1.76;
+     float phase=instanceMatrix[3].x*.69+position.x*.49;
+     float flutter=sin(gust*2.2+phase)+.37*sin(gust*4.3-phase);
+     transformed.y+=smoothstep(.04,.99,dst)*flutter*.037;
+     transformed.z+=(1.-smoothstep(.07,.52,position.y))*flutter*.086;
+     seaming=vec2(position.x,position.z-position.y*.45);
+   `);
+   shader.fragmentShader='varying vec2 seaming;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+     #include <color_fragment>
+     float shine=1.-smoothstep(.021,.056,abs(seaming.x));
+     float thread=smoothstep(.44,.484,abs(seaming.x))*(1.-smoothstep(.98,1.,abs(seaming.x*2.)));
+     diffuseColor.rgb=diffuseColor.rgb*(1.+.052*shine-.34*thread)+vec3(.061,.037,.009)*thread;
+   `);
+ };
+ const shade=new T.InstancedMesh(models.SugarScallop,linen,9*stalls.length);
+ const m=new T.Matrix4(),color=new T.Color();
+ stalls.forEach(([x,z,w],k)=>{
+   for(let i=0;i<9;i++){
+     const n=k*9+i;
+     shade.setMatrixAt(n,m.makeScale(w/9+.001,1,1).setPosition(x+(i-4)*w/9,3.78,z));
+     shade.setColorAt(n,color.setHex(i%2?0xfff7da:k?0x38999c:0xffb820));
+   }
+ });
+ shade.name='밀가루빛 시장 차양';shade.castShadow=shade.receiveShadow=true;
+ port.add(shade);
+ return gust;
 }

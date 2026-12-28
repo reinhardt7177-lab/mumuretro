@@ -1,3 +1,4 @@
+import { labelFont } from './Signboard.js';
 import * as THREE from 'three';
 import { SIFT_SANCTUM as D } from '../data/siftSanctum.js';
 import { SIEVE_PALETTE as C, EVAPORATION_PALETTE as P } from '../data/lighting.js';
@@ -31,7 +32,7 @@ export function buildSiftSanctum(scene, seg, rects, g, legacy) {
   function label(text, x, y, z) {
     const canvas = document.createElement('canvas'); canvas.width = 768; canvas.height = 192; const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#' + C.pale.toString(16); ctx.fillRect(0, 0, 768, 192); ctx.strokeStyle = '#' + C.brass.toString(16); ctx.lineWidth = 8; ctx.strokeRect(8, 8, 752, 176);
-    ctx.fillStyle = '#' + C.edge.toString(16); ctx.font = 'bold 43px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 384, 96, 720);
+    ctx.fillStyle = '#' + C.edge.toString(16); labelFont(ctx, text, 690); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 384, 96, 720);
     const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }); material.userData.outlineParameters = { visible: false };
     mesh(new THREE.PlaneGeometry(2.35, .59), material, group, x, y, z);

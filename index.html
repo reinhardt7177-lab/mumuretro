@@ -9,7 +9,18 @@
 <link rel="icon" href="assets/ui/windrose-icon-32.png">
 <link rel="stylesheet" href="assets/v2/play.css">
 <link id="journey-style" rel="stylesheet" href="assets/ui/journey.css">
-<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+<link rel="stylesheet" href="assets/v2/expedition.css">
+<link rel="stylesheet" href="assets/v2/postcards.css">
+<link rel="stylesheet" href="assets/v2/portrait.css">
+<script type="importmap">
+{
+  "imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"},
+  "scopes":{
+    "./src/shrine/":{"three/addons/loaders/GLTFLoader.js":"./src/v2/RoomModelLoader.js"},
+    "./src/core/":{"three/addons/loaders/GLTFLoader.js":"./src/v2/RoomModelLoader.js"}
+  }
+}
+</script>
 </head>
 <body>
 <canvas id="view" aria-label="무무 행성 탐험"></canvas>
@@ -17,19 +28,34 @@
 <div id="hurt" hidden></div>
 <div id="hud">
  <button id="quest" aria-label="목표 방향으로 보기"><span class="compass"><svg id="needle" viewBox="0 0 40 40"><path d="M20 3 31 33 20 27 9 33Z" fill="#ffcc63"/><path d="M20 3 20 27 9 33Z" fill="#ef853c"/></svg></span><span><small id="place">별돛나루</small><strong id="goal">바람고개로</strong></span><span id="metres"></span></button>
- <button id="journal"><svg width="23" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/><path d="M17 4v8l-1.5-1-1.5 1V5" fill="#bc4e26" stroke="none"/></svg>수첩 <kbd>N</kbd></button>
+ <button id="journal" aria-label="여행 수첩 열기" aria-keyshortcuts="N"><svg width="23" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/><path d="M17 4v8l-1.5-1-1.5 1V5" fill="#bc4e26" stroke="none"/></svg>수첩 <kbd>N</kbd></button>
  <button id="hush" aria-label="소리 끄기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/><path class="wave" d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="cut" d="m17 9.500 5 5m0-5-5 5"/></svg></button>
 </div>
 <div id="hint" role="status"></div>
-<div id="controls"><span>WASD 이동</span><span>드래그 시점</span><span>Shift 달리기</span><span>Space 점프 · 길게 활공</span></div>
+<div id="controls"><span class="pad-help">왼 스틱 이동 · 오른 스틱 시점 · Y 조사 · A 점프와 활공 · 보기 지도</span><span><kbd>WASD</kbd> 이동</span><span>드래그 시점</span><span><kbd>M</kbd> 지도</span><span><kbd>Space</kbd> 점프 · 길게 활공</span></div>
 <div id="stick" aria-label="이동 조이스틱"><i></i></div>
 <button id="leap">점프</button>
 <button id="frost" hidden></button><button id="cool" hidden></button><button id="undo" hidden>물 되돌리기</button>
 <div id="chapter" role="status" hidden><small></small><strong></strong></div>
+<button id="earlier" class="turn-page" aria-label="이전 연습" aria-keyshortcuts="[" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></button>
 <button id="use" hidden></button><button id="call" hidden></button>
-<div id="fight" hidden>
- <div id="meter"><span id="hearts"></span><strong id="monster"></strong><progress id="enemy"></progress><span id="tell"></span></div>
- <div id="tech"><button id="dodge">회피</button><button id="strike">달빛검</button><button id="bow">별화살</button><button id="spell">마법</button><button id="art" disabled><i></i><span></span></button></div>
+<button id="later" class="turn-page" aria-label="다음 연습" aria-keyshortcuts="]" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
+<div id="fight" hidden inert>
+ <!-- 로딩 그림 뒤에서 글자 그림자와 채워진 체력 막대도 한 번 그린다.
+      전투에 들어가면 battleHud가 네 칸을 실제 값으로 채운다. -->
+ <div id="meter">
+  <span id="hearts">♥♥♥♥♥♡♡♡</span><strong id="monster">루미라의 겨울잠</strong>
+  <div class="vital"><progress id="enemy" max="54" value="48" aria-labelledby="monster"></progress></div>
+  <span id="tell">별총 · 마법 · 달빛검</span>
+ </div>
+ <div id="tech" role="group" aria-label="전투 기술">
+  <button id="dodge" aria-keyshortcuts="K">회피</button>
+  <button id="strike" aria-keyshortcuts="J">달빛검</button>
+  <button id="gun" aria-keyshortcuts="G" title="길게 눌러 세 발 · 속사가 뜨면 다시 눌러 빠른 장전"><span>별총</span><i aria-hidden="true"></i></button>
+  <button id="spell" aria-keyshortcuts="I" title="길게 모았다가 떼면 발사">마법</button>
+  <button id="bow" aria-keyshortcuts="L">별화살</button>
+  <button id="art" aria-keyshortcuts="U" disabled><i></i><span></span></button>
+ </div>
 </div>
 <dialog id="chat" aria-labelledby="who">
  <div class="head"><span id="who"></span><button id="leave" aria-label="대화 닫기">✕</button></div>
@@ -37,40 +63,122 @@
 </dialog>
 <div id="film" hidden><div id="speech" role="status"><span id="speaker"></span><span id="line"></span></div><button id="skip">건너뛰기</button>
  <div id="card" hidden><small>종장 · 다음 여행자에게</small><strong>무무 행성</strong><ol id="left"></ol><p>보낸 이 　 비워 둔다</p><button id="stay">이 별에 조금 더 머물기</button></div></div>
+<dialog id="scope" aria-labelledby="sight" aria-describedby="lensTips">
+ <div class="eyepiece" aria-hidden="true"></div>
+ <div class="reticle" aria-hidden="true"><i></i></div>
+ <div id="sight"></div>
+ <button id="unfocus" aria-label="관측경 닫기" aria-keyshortcuts="Escape">✕</button>
+ <div id="shutterBar">
+  <p id="lensTips">방향키 또는 드래그로 맞추세요</p>
+  <span id="aiming" role="status"></span>
+  <button id="focusLens" aria-keyshortcuts="F"><kbd>F</kbd> 자동 초점</button>
+  <button id="expose" aria-keyshortcuts="E"><kbd>E</kbd> 찍기</button>
+ </div>
+</dialog>
+<dialog id="portrait" aria-labelledby="portraitName" aria-describedby="turnPilot">
+ <div class="sitter">
+  <div class="portraitCaption">
+   <small id="pilotCoat"></small>
+   <h2 id="portraitName">하늘의 항해사</h2>
+  </div>
+  <button id="posePilot" hidden title="자세 바꾸기 · J 검, G 별총, I 마법" aria-keyshortcuts="J G I">
+   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <path d="M19 8a8 8 0 0 0-14-1M19 3v5h-5M5 16a8 8 0 0 0 14 1M5 21v-5h5"/>
+   </svg><span>탐험</span>
+  </button>
+  <button id="foldPortrait" aria-label="수첩으로 돌아가기" title="수첩으로 돌아가기">
+   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+  </button>
+ </div>
+ <div class="portraitBase">
+  <p id="turnPilot">드래그로 돌려 보기</p>
+  <div role="group" aria-label="항해사 보기">
+   <button data-shot="face" aria-pressed="true">얼굴</button>
+   <button data-shot="body" aria-pressed="false">전신</button>
+   <button data-shot="back" aria-pressed="false">등</button>
+  </div>
+  <button id="printPilot" aria-label="기념사진 저장" title="기념사진 저장">
+   <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4q1 0 1 1v11q0 1-1 1H3q-1 0-1-1V8q0-1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
+  </button>
+ </div>
+ <output id="portraitStatus" aria-live="polite"></output>
+</dialog>
 <dialog id="note" aria-labelledby="title">
  <div class="head"><span id="volume">무무 행성</span><button id="close" aria-label="수첩 닫기">✕</button></div>
+ <nav id="folio" aria-label="수첩에서 바로 찾기">
+  <button data-page="chart">지도</button><button data-page="title">여정</button><button data-page="souvenirs">엽서</button><button data-page="manual">조작</button>
+ </nav>
+ <div id="leaves">
+  <figure id="chart" aria-label="행성 길 안내">
+   <div id="mapPaper">
+    <img id="coastMap" width="1122" height="1402" alt="별돛나루에서 바람고개 너머 물돌마을로 가는 길과 동쪽 돌다리">
+    <div id="ink"></div>
+   </div>
+   <figcaption id="here"></figcaption>
+  </figure>
+  <div id="pages">
+ <button id="seePilot" hidden aria-label="항해사 가까이 보기" aria-haspopup="dialog" aria-controls="portrait">
+  <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M6 26q1-7 10-7t10 7M10 12a6 6 0 1 1 12 0 6 6 0 1 1-12 0Zm-2-1 8-7 8 7Z"/></svg>
+  <span>항해사</span>
+ </button>
  <h1 id="title">물레가 멈춘 날</h1>
  <p class="question">“폭포는 흐르는데 왜 물레는 멈췄을까?”</p>
  <p id="record"></p>
  <p id="errand"></p>
  <section id="lane" aria-label="낡은 수첩에 적힌 것"></section>
+ <section id="souvenirs" aria-labelledby="albumTitle">
+  <h2 id="albumTitle">풍경 엽서</h2>
+  <p id="stampHint"></p>
+  <div id="prints"></div>
+ </section>
  <section id="story" aria-label="지나온 이야기"></section>
  <section id="atlas" aria-labelledby="orbs">
   <h2 id="orbs"></h2>
   <p id="logbook"></p>
   <p id="song"></p>
   <div id="destinations"></div>
-  <p>목적지를 누르면 나침반이 길을 알려 줘요.</p>
+  <p>갈 곳을 누르면 걸어갈 길에 금빛이 켜져요. 다시 누르면 안내를 마칩니다.</p>
  </section>
  <a id="practice" href="?boss">루미라 연습전 · 탐험과 별도</a><button id="retreat" hidden>도전 중단 · 나루로</button>
- <div class="route"><svg viewBox="0 0 320 136" role="img" aria-label="나루에서 고개까지 올라가 물돌마을로 활공하거나 오른쪽 돌다리를 건너는 길">
- <path d="M0 12Q115 50 171 21T320 8V118Q255 81 180 117T0 128Z" fill="#98d4c6"/>
- <path d="M0 0H68L95 44 118 54 132 81 83 122 0 131M320 0H242L213 46 238 84 320 96" fill="#b6bf79"/>
- <path d="M24 63Q59 52 110 65" stroke="#945321" stroke-width="4" fill="none"/>
- <path d="M110 65Q168 12 250 62" fill="none" stroke="#9c3e17" stroke-width="3" stroke-dasharray="6 3"/>
- <path d="M24 63Q87 117 197 115T250 62" stroke="#835d3d" stroke-width="4" fill="none"/>
- <g fill="#143f40"><circle cx="24" cy="63" r="6"/><circle cx="110" cy="65" r="6"/><circle cx="250" cy="62" r="6"/></g>
- <g fill="#153c38" font-size="15" font-weight="bold" text-anchor="middle"><text x="34" y="43">별돛나루</text><text x="113" y="89">바람고개</text><text x="269" y="42">물돌마을</text><text x="183" y="24">활공</text><text x="186" y="106">돌다리</text></g>
- </svg></div>
+ <section id="manual" aria-label="탐험 조작">
+ <div id="resolution" role="group" aria-labelledby="detailTitle" aria-describedby="qualityHint">
+  <h2 id="detailTitle">화면 품질</h2>
+  <output aria-label="그리는 해상도"></output>
+  <div>
+   <button type="button" data-detail="auto" aria-pressed="true">자동</button>
+   <button type="button" data-detail="detail" aria-pressed="false">선명하게</button>
+   <button type="button" data-detail="speed" aria-pressed="false">가볍게</button>
+  </div>
+  <p id="qualityHint"></p>
+ </div>
+ <h2>여행자의 길잡이</h2>
+ <p class="pad-help">게임패드 · 왼 스틱으로 걷거나 달리고, 오른 스틱으로 시점을 돌려요. A 점프와 활공, Y 조사, 오른 스틱 누르기 목표 보기, ↓ 휘파람.</p>
+ <p class="pad-help">X 검 · B 회피 · LT 조준 · RT 별총 · RB 마법 · LB 얼리기 · ← 별화살 · ↑ 필살기. 연습을 시작하기 전에 ← → 로 종목을 골라요.</p>
+ <p class="pad-help">메뉴 버튼은 수첩, 보기 버튼은 지도예요. 방향키로 고르고 A로 결정하거나 B로 돌아와요.</p>
  <p>금빛 깃발을 따라 고개에 오르면 활공막을 챙겨요. 앞으로 뛰며 점프를 길게 누르세요. 물에 빠져도 헤엄쳐 올라갈 수 있어요.</p>
- <p class="keys">WASD·방향키 이동 / Shift 달리기 / 드래그 시점 / Space 점프·활공 / E 조사·건너뛰기 / Q 물 얼리기·녹이기 / F 목표 보기 / H 휘파람 / R 다시 출발</p>
- <p class="touch">왼쪽 스틱으로 걷고 끝까지 밀면 달려요. 화면을 밀어 둘러보고, 왼쪽 위 나침반을 눌러 목적지를 바라보세요.</p>
- <p>적이 나타나면 J 달빛검 3연타 · L 별화살 · I 별빛 마법 · K 회피. 칼이 닿을수록 별빛이 차고, 가득 차면 U로 필살기를 써요. 필살기는 입은 옷마다 달라요. 붉은 원이 차기 직전에 검으로 반격할 수 있어요. F로 적을 바라봐요.</p>
+ <p class="keys"><kbd>WASD</kbd> 이동　<kbd>Shift</kbd> 달리기　<kbd>Space</kbd> 점프·활공<br><kbd>E</kbd> 조사　<kbd>Q</kbd> 물 얼리기·녹이기　<kbd>F</kbd> 목표 보기<br><kbd>M</kbd> 지도　<kbd>N</kbd> 수첩　<kbd>H</kbd> 휘파람　<kbd>R</kbd> 다시 출발</p>
+ <p class="keys">지도에서 목적지를 정하면 금빛 길이 보여요. <kbd>F</kbd>를 누른 채 <kbd>W</kbd>로 걸으면 굽은 길에서 시선도 함께 돌아가요.</p>
+ <p class="touch">왼쪽 스틱으로 걷고 끝까지 밀면 달려요. 화면을 밀어 둘러보세요. 지도로 길을 정한 뒤 나침반을 누른 채 걸으면 금빛 길을 따라 시선이 돌아가요.</p>
+  <p>J 달빛검이 닿아 금빛이 날 때 다시 누르면 더 강하게 베요. F나 나침반을 누르고 있으면 적을 계속 바라봐요. 별빛을 모으면 U로 옷마다 다른 필살기를 써요.</p>
+  <p>G 별총을 길게 눌러 세 발을 맞히세요. 별무늬가 뜨면 J로 파고들거나 I로 마법을 모았다가 떼서 터뜨려요. 날아다니는 깃털이는 L 별화살로 떨어뜨려요.</p>
+  <p>세 발을 쏘고 손을 뗐다가 ‘속사’가 뜰 때 다시 누르면 바로 장전돼요. 첫 탄은 위력이 두 배예요.</p>
+  <p class="keys">마우스 오른쪽을 누른 채 왼쪽을 눌러도 별총을 쏠 수 있어요.</p>
+  <p>방울이의 공격이 닿기 직전, J로 받아치거나 K로 피하세요. 푸른빛이 보일 때 J를 누르면 적에게 파고들어 되베요. 회피 중에도 검을 미리 누를 수 있어요.</p>
+  <a id="spar" href="?spar" target="_blank" rel="noopener">검술 연습 · 새 탭에서 열기</a>
+  <a id="range" href="?spar=arsenal" target="_blank" rel="noopener">별총·마법·검 연습 · 새 탭에서 열기</a>
  <p>쌍봉 우체통에 눈꽃 도장을 찍고 다시 말을 걸면 루미라가 깨어나요. 날개 위 두 결정에는 별화살, 보랏빛 보호막에는 마법을 써 보세요.</p>
+ </section>
+  </div>
+ </div>
  <div class="tools"><button id="start">나루로</button><button id="retry">고개로</button><button id="sound">음악 끄기</button><button id="fx">소리 끄기</button></div>
  <button id="resume">탐험 계속하기</button>
 </dialog>
-<div id="load" role="status">
+<dialog id="proof" aria-labelledby="printTitle">
+ <div class="printMount"><img id="negative" alt=""></div>
+ <div class="inscription"><small id="postmark"></small><h2 id="printTitle"></h2><p id="caption"></p></div>
+ <div class="printTools"><a id="keepsake" download>사진 저장</a><button id="putAway" autofocus>돌아가기</button></div>
+</dialog>
+<div id="load" data-stage="1">
  <picture><source media="(max-aspect-ratio:1/1)" srcset="assets/v2/title-tall.webp"><img src="assets/v2/title-wide.webp" alt="" fetchpriority="high"></picture>
  <svg class="logo" viewBox="0 0 480 130" role="img" aria-label="무무 행성">
   <defs><linearGradient id="gilt" x1="0" y1="0" x2="0" y2="118" gradientUnits="userSpaceOnUse"><stop stop-color="#fffdf0"/><stop offset=".48" stop-color="#ffe9a8"/><stop offset="1" stop-color="#ffb23e"/></linearGradient>
@@ -78,10 +186,16 @@
   <use href="#letters" stroke="#0d2f45" stroke-width="27" class="edge"/><use href="#letters" stroke="url(#gilt)" stroke-width="13"/>
  </svg>
  <b>물레가 멈춘 날</b>
- <p><i></i><small>별돛나루에 닻을 내리는 중…</small></p>
- <div id="recovery" hidden><button type="button">다시 열기</button></div>
- <noscript>브라우저에서 JavaScript를 켜고 다시 열어 주세요.</noscript>
+ <div class="landfall">
+  <i aria-hidden="true"></i>
+  <div class="voyage">
+   <small role="status" aria-atomic="true">여행 지도를 펼치는 중…</small>
+   <span class="course" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span>
+  </div>
+  <div id="recovery" hidden><button type="button">다시 열기</button></div>
+ </div>
+ <noscript><style>#load .landfall{display:none}</style>브라우저에서 JavaScript를 켜고 다시 열어 주세요.</noscript>
 </div>
-<script type="module" src="src/v2/start.js"></script>
+<script type="module" src="src/v2/start.js" onerror="document.querySelector('#load small').textContent='시작 파일을 받지 못했어요. 연결을 확인해 주세요.'; const r=document.getElementById('recovery'); r.hidden=false; r.querySelector('button').onclick=()=>location.reload()"></script>
 <script defer src="https://mumu-visit-counter.reinhardt7177.workers.dev/counter.js" data-app="mumuretro" data-api="https://mumu-visit-counter.reinhardt7177.workers.dev"></script>
 </body></html>

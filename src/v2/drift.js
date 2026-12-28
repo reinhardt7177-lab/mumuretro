@@ -1,10 +1,35 @@
 import * as T from 'three';
 import {noise,palette} from './paint.js';
 import {smooth} from './ground.js';
+import {snowWind} from './snowWind.js';
 import {pillar,sheets,SNOW,TOP} from './gale.js';
 
+function stationery(){
+ const sheet=document.createElement('canvas');sheet.width=192;sheet.height=256;
+ const c=sheet.getContext('2d'),wash=c.createLinearGradient(12,0,161,236);
+ wash.addColorStop(0,'#ffefc7');wash.addColorStop(.54,'#fffde8');wash.addColorStop(1,'#f1c48a');
+ c.fillStyle=wash;c.fillRect(0,0,192,256);
+ c.lineWidth=4;c.strokeStyle='#945032';c.strokeRect(2,2,188,252);
+ c.lineWidth=2;c.strokeStyle='#dc984a';c.strokeRect(9,9,174,238);
+ // The twin peaks and a postmark sit on the flexible page, so the seal
+ // cannot separate from its paper when a gust reverses it.
+ c.beginPath();c.moveTo(47,66);c.lineTo(79,32);c.lineTo(107,66);
+ c.moveTo(92,52);c.lineTo(116,26);c.lineTo(146,66);c.moveTo(34,66);c.lineTo(158,66);
+ c.strokeStyle='#24888b';c.lineWidth=5;c.stroke();
+ c.fillStyle='#825243';
+ for(const [i,w] of [132,101,117,129,85,72].entries())c.fillRect(29,87+20*i,w,5);
+ c.fillStyle='#923125';c.beginPath();c.arc(136,197,31,0,Math.PI*2);c.fill();
+ c.fillStyle='#c03822';c.beginPath();c.arc(136,194,27,0,Math.PI*2);c.fill();
+ c.strokeStyle='#ffbb61';c.lineWidth=2;c.beginPath();c.arc(136,194,23,0,Math.PI*2);c.stroke();
+ c.fillStyle='#ffe699';c.beginPath();
+ for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?8:i%4?13:19;c.lineTo(136+r*Math.cos(a),194+r*Math.sin(a))}
+ c.fill();
+ const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;
+ return new T.MeshBasicMaterial({map,side:T.DoubleSide});
+}
+
 // 눈발·얼음벽·기둥·종이. 규칙은 gale.js에만 있고, 눈발도 그 바람을 그대로 물어서 흐른다.
-export function drift(parent,gale){
+export function drift(parent,gale,rime){
  const rng=noise(733),fixed=palette(parent);
  // 좁고 높은 얼음 기둥. 위는 발이 닿는 높이 그대로 평평하다.
  const {x,z,h}=pillar;
@@ -18,7 +43,18 @@ export function drift(parent,gale){
  for(let i=0;i<9;i++)fixed.put('rock',0xffffff,x+1.25*Math.cos(i*.7),SNOW+.05,z+1.25*Math.sin(i*.7),1,.5,1,0,i);
  fixed.finish();
 
+ const frost=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x122638});
+ function carve(g,kit){
+   const shelf=new T.Mesh(kit.RimeRampart,frost);
+   shelf.castShadow=true;shelf.receiveShadow=true;
+   shelf.name='눈벽 · 별 결정';shelf.layers.enable(3);
+   g.clear().add(shelf);
+ }
  function wall(){
+   if(rime?.RimeRampart){
+     const g=new T.Group();carve(g,rime);parent.add(g);g.visible=false;
+     return {g,grow:0,w:null};
+   }
    const g=new T.Group(),{put,finishLandmark}=palette(g),H=TOP-SNOW;
    put('box',0x66c3ea,0,H/2-.1,0,2.56,H+.12,.66);
    put('box',0xf0fcff,0,H-.03,0,2.62,.09,.78);
@@ -33,18 +69,15 @@ export function drift(parent,gale){
  // 벽 다섯에 녹는 중인 두 장까지.
  const pool=Array.from({length:7},wall);
 
- const paper=new T.MeshBasicMaterial({color:0xfff6dc,side:T.DoubleSide}),wax=new T.MeshBasicMaterial({color:0xd9432c});
+ const paper=stationery();
  const pages=sheets.map((q,i)=>{
-   const g=new T.Group(),leaf=new T.Mesh(new T.PlaneGeometry(.78,1,5,7),paper),seal=new T.Mesh(new T.CircleGeometry(.09,10),wax);
-   leaf.position.y=.5;seal.position.set(.2,.2,.03);g.add(leaf,seal);parent.add(g);
+   const g=new T.Group(),leaf=new T.Mesh(new T.PlaneGeometry(.78,1,7,10),paper);
+   leaf.position.y=.5;g.add(leaf);g.name='흰솔의 답장 '+(i+1);parent.add(g);
    return {g,leaf,rest:leaf.geometry.attributes.position.array.slice(),i};
  });
 
- const COUNT=190,lines=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.72,depthWrite:false}),COUNT);
- lines.frustumCulled=false;parent.add(lines);
- let thick=.028;
- const seeds=Array.from({length:COUNT},()=>({x:0,y:0,z:99,show:0})),dummy=new T.Object3D();
- return (t,dt,p,waiting,film,eye)=>{
+ const wind=snowWind(parent,gale,rng,pool.length);
+ function draw(t,dt,p,waiting,film,eye,still=false){
    for(const w of gale.walls)if(!pool.some(s=>s.w===w)){
      const s=pool.find(s=>!s.w);
      if(s){s.w=w;s.grow=0;s.g.position.set(w.x,SNOW,w.z);s.g.rotation.y=w.x*7%1>.5?Math.PI:0}
@@ -59,37 +92,23 @@ export function drift(parent,gale){
    }
    for(const {g,leaf,rest,i} of pages){
      const q=sheets[i],home=sheets[0];
-     g.visible=waiting&&!gale.found[i];
+     const launch=film?.id==='burst'?film.t-(2.48+i*.28):null;
+     g.visible=waiting&&!gale.found[i]&&(launch==null||launch>0);
      if(!g.visible)continue;
-     const fly=film?.id==='burst'&&i?smooth(2.3+i*.35,4.9+i*.35,film.t):1;
-     g.position.set(home.x+(q.x-home.x)*fly,home.h+(q.h-home.h)*fly+5.5*Math.sin(Math.PI*fly),home.z+(q.z-home.z)*fly+(q.box?.55:0));
-     g.rotation.set(0,fly<1?t*7:.35*Math.sin(t*1.3+i),fly<1?t*5:.12*Math.sin(t*2.1));
-     g.scale.setScalar(q.box?.6:1);
-     const pos=leaf.geometry.attributes.position,k=.05+.12*gale.level;
-     for(let n=0;n<pos.count;n++)pos.setZ(n,k*(rest[n*3+1]+.5)*Math.sin(t*13+rest[n*3+1]*6+rest[n*3]*3));
+     const fly=q.box?0:launch==null?1:smooth(.19,2.55,launch);
+     const out=launch==null?1:smooth(0,.36,launch);
+     const arc=Math.sin(Math.PI*fly),breeze=still?0:t;
+     g.position.set(home.x+(q.x-home.x)*fly,home.h-.361+(q.h-home.h+.361)*fly+5.5*arc,
+       home.z+(q.z-home.z)*fly+(.31*out-.17*(1-out))*(1-fly)+1.28*arc);
+     g.rotation.set(-.17*(1-fly),still?0:.31*Math.sin(breeze*1.3+i)+arc*Math.sin(t*8)*.88,
+       still?0:.115*Math.sin(breeze*2.1)+arc*(i===1?-1:1)*1.1);
+     g.scale.setScalar((.66+.34*fly)*(.58+.42*out));
+     const pos=leaf.geometry.attributes.position,k=still?.036:.048+.103*gale.level;
+     for(let n=0;n<pos.count;n++)pos.setZ(n,k*(rest[n*3+1]+.5)*Math.sin(breeze*10+rest[n*3+1]*6+rest[n*3]*3));
      pos.needsUpdate=true;
    }
-   const level=gale.level;
-   lines.visible=gale.power>.01;
-   thick+=((gale.steady?.storm?.05:.028)-thick)*(1-Math.exp(-dt*3));
-   if(!lines.visible)return;
-   seeds.forEach((s,i)=>{
-     const at=gale.at(s.x,s.z,s.y),hidden=gale.lee(s.x,s.z,s.y);
-     s.z+=(3+23*level)*(at.lift>.02?.12:1)*dt;s.y+=at.lift*13*dt;
-     s.show+=((hidden?0:1)-s.show)*(1-Math.exp(-dt*(hidden?22:7)));
-     if(s.z>4||s.y>13||Math.abs(s.x-p.x)>19){
-       // 앞쪽 가까이를 짙게, 나머지는 벌판 전체에 흩는다.
-       const near=i%3>0;
-       s.x=Math.max(-21,Math.min(21,near?p.x+(rng()-.5)*17:(rng()-.5)*42));s.y=SNOW+.12+3.4*rng()**2;
-       s.z=-23.5+27*rng()*(s.z>90?1:.25);s.show=0;
-     }
-     // 눈앞을 스치는 눈발은 막대처럼 커 보이므로 감춘다.
-     const long=(.25+1.5*level)*s.show*smooth(1.6,4.2,Math.hypot(s.x-eye.x,s.y-eye.y,s.z-eye.z));
-     dummy.position.set(s.x,s.y,s.z);
-     dummy.rotation.x=at.lift>.02?-1.25:0;
-     // 나비춤에서는 눈발이 굵고 길어진다.
-     dummy.scale.set(thick,thick,Math.max(.001,long*thick/.028));dummy.updateMatrix();lines.setMatrixAt(i,dummy.matrix);
-   });
-   lines.instanceMatrix.needsUpdate=true;
- };
+   wind(dt,p,eye,pool);
+ }
+ draw.carve=kit=>{if(kit?.RimeRampart)for(const s of pool)carve(s.g,kit)};
+ return draw;
 }

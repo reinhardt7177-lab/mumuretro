@@ -350,6 +350,9 @@ export class RoomActor {
     }
     const camDist = Math.max(1.4, dist * t);      // 너무 붙으면 캐릭터 안이 보인다
     const desired = _des.copy(target).addScaledVector(dir, camDist);
+    // A room can frame its workbench before the usual collision checks
+    // and camera smoothing. Never change the movement reference (camYaw).
+    this.rects.frameBench?.(this, target, desired, dt);
     const subjectZone=this.rects.cameraSubjectZones?.find(zone=>this.position.x>=zone.x0&&this.position.x<=zone.x1&&this.position.z>=zone.z0&&this.position.z<=zone.z1);
     let cameraMotion=null;
     if(subjectZone?.anticipateMotion){

@@ -5,7 +5,14 @@ import { loadHeritageAsset, fitHeritageHeight } from '../core/HeritageAssets.js'
 import {installStaticRaycastTree} from '../render/StaticRaycastTree.js';
 let source=null;
 export async function loadBalanceTemple(){source=(await new GLTFLoader().loadAsync(D.model)).scene;}
-export function templePart(name){const found=source?.getObjectByName(name);if(!found)return null;const g=found.clone(true);g.traverse(o=>{if(o.isMesh){
+// Same five Blender objects, stripped of the rest of the balance building.
+let waymarks=null;
+export async function loadWaymarks(){
+  if(source||waymarks)return;
+  try{waymarks=(await new GLTFLoader().loadAsync('assets/v2/waymarks.glb')).scene}
+  catch{await loadBalanceTemple()}
+}
+export function templePart(name){const found=(source||waymarks)?.getObjectByName(name);if(!found)return null;const g=found.clone(true);g.traverse(o=>{if(o.isMesh){
   const materials=Array.isArray(o.material)?o.material:[o.material];
   // Dressed surfaces receive shadows; continuous wall backing casts structural shadows.
   o.castShadow=!materials.every(m=>['Balance paving limestone','Balance paving bed','Balance wall ashlar','Balance vault lining'].includes(m.name));o.receiveShadow=true;

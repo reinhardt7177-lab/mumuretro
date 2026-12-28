@@ -3,9 +3,9 @@ import {highlands} from './highlands.js';
 import {cataract} from './cataract.js';
 import * as T from 'three';
 import {V,noise,palette,pennant} from './paint.js';
-import {grass,bridge} from './ground.js';
+import {grass,bridge,paved} from './ground.js';
 
-export function landmarks(scene,blocks,art){
+export function landmarks(scene,blocks,art,kit){
  const {put,beam,finish}=palette(scene),rnd=noise(536),flags=[];
  const ochre=0xf4a216,stone=0xe5cca2,cream=0xffe9bd,oak=0x925127,bark=0x63351c;
  function post(x,y,z,h,w=.16){
@@ -23,6 +23,7 @@ export function landmarks(scene,blocks,art){
  flag(5.67,grass(5.67,47.7),47.7,1.84,1.16);
  for(let i=0;i<6;i++){
    const z=84-i*5.1, x=-2.27+Math.sin((z-49)*.17)*1.15;
+   if(paved(x,z))continue;
    flag(x,grass(x,z),z,1.65,.85);
  }
  // A low rail follows both shoulders except between the take-off pennants.
@@ -62,10 +63,12 @@ export function landmarks(scene,blocks,art){
    }
  }
  for(let i=0;i<2;i++)flag(27.15,bridge(13+i*25),13+i*25,2.86,1.62);
- for(let i=0;i<16;i++)put('box',i%2?0xb47646:0xbc8759,19.2+i*.44,1.39,3,.43,.22,4);
+ // The quay planks end at x=20. Starting earlier produced two coplanar
+ // board surfaces beside the blue doorway.
+ for(let i=0;i<14;i++)put('box',i%2?0xb47646:0xbc8759,20.215+i*.43,1.39,3,.418,.22,4);
  for(const x of [20,22,24,25.7])for(const z of [1.15,4.85])post(x,1.5,z,.74);
  // Split limestone falls and the glacial arch.
- if(art)highlands(scene,art);
+ if(art)highlands(scene,art,kit);
  else crags(scene,put);
  // Arcaded stone channel from the northern plateau to the wooden mill trough.
  const points=[V(-39,18,-53),V(-46,17.7,-30),V(-43,17.1,-16),V(-36,16.4,-10),V(-31,15.9,-11),V(-25,15.4,-18),V(-21,14.7,-24),V(-15,14.4,-25),V(6,12.9,-20)];

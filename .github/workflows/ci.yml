@@ -20,6 +20,10 @@ jobs:
           node tools/check-web-rebuild.cjs
           node tools/check-planet-v2.mjs
           node tools/check-journey.mjs
+          node tools/pack-waymarks.mjs --check
+          node tools/pack-shrine-models.mjs --check
+          node tools/check-wind-post.mjs
+          node --experimental-vm-modules tools/check-scene-ray-query.cjs --tmp
           node tools/check-terrain-corners.mjs
           node tools/check-wind-song.mjs
           node tools/check-frost.mjs
@@ -28,6 +32,17 @@ jobs:
           node tools/check-hidden.mjs
           node tools/check-mane.mjs
           node tools/check-blade.mjs
+          node tools/check-footwork.mjs
+          node tools/check-wind-return.mjs
+          node tools/check-pilot-face.mjs
+          node tools/check-pilot-rig.mjs
+          node tools/check-pilot-lids.mjs
+          node tools/check-pilot-grip.mjs
+          node tools/check-pilot-fittings.mjs
+          node tools/check-arsenal.mjs
+          node tools/check-tern.mjs
+          node tools/check-dispatch.mjs
+          node tools/check-pad.mjs
           node tools/check-gear.mjs
           node tools/check-score.mjs
           node tools/check-foes.mjs
@@ -37,6 +52,9 @@ jobs:
           node tools/check-engine.mjs
           node tools/check-field.mjs
           node tools/check-lumira.mjs
+          node tools/check-crown.mjs
+          node tools/check-plunge.mjs
+          node tools/check-moon-lesson.mjs
           node tools/check-stir.mjs
           node tools/check-layers.mjs
           node tools/check-last.mjs

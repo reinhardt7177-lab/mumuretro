@@ -4,7 +4,7 @@ import {OUTFITS,RACK} from './wardrobe.js';
 
 // 옷마다의 빛깔. robe: 남색 천이 바뀌는 색, scarf: 스카프, blade: 칼빛
 export const LOOKS={
- navy:{robe:null,scarf:0xf55718,blade:0xffffff,glow:0x0b2234},
+ navy:{robe:null,scarf:0xdb371c,blade:0xffffff,glow:0x0b2234},
  frost:{robe:0x5f9fd2,scarf:0xe9fbff,blade:0xb9f1ff,glow:0x1d6f9a},
  swallow:{robe:0x1d3f36,scarf:0xffa326,blade:0xffd08a,glow:0x6b3300},
  moth:{robe:0x4b2a86,scarf:0xffd766,blade:0xd9b4ff,glow:0x4a1f9c}
@@ -118,12 +118,11 @@ function dress(id,bodyParent,headParent){
  return [body,head,cloth(id,body)];
 }
 // 남색 천만 골라 물들인다. 살빛·머리카락·가죽·놋쇠는 붉은 기가 더 많아 그대로 남는다.
-const robe={value:new T.Vector4(0,0,0,0)};
 const DYE=x=>`
 {float navy=robe.a*smoothstep(.0,.022,${x}.b-${x}.r);
  ${x}.rgb=mix(${x}.rgb,robe.rgb*clamp(.42+pow(dot(${x}.rgb,vec3(.28,.42,.30))/.062,.5)*.5,.45,1.25),navy);}
 `;
-function dye(mat,mark,name){
+function dye(mat,mark,name,robe){
  const before=mat.onBeforeCompile,key=mat.customProgramCacheKey?.call(mat)??'';
  mat.onBeforeCompile=(s,r)=>{
    before?.call(mat,s,r);s.uniforms.robe=robe;
@@ -134,6 +133,7 @@ function dye(mat,mark,name){
 export function costume(avatar){
  const nav=avatar.userData.navigator,sets={},drape={};
  if(!nav)return {wear(){},tint(){},sway(){}};
+ const robe={value:new T.Vector4(0,0,0,0)};
  avatar.updateMatrixWorld(true);
  for(const {id} of OUTFITS){
    const groups=dress(id,avatar,avatar);
@@ -142,10 +142,15 @@ export function costume(avatar){
  }
  avatar.traverse(o=>{
    if(!o.isSkinnedMesh)return;
-   if(o.material.map)dye(o.material,'diffuseColor*=base;','base');
-   else{o.material=o.material.clone();dye(o.material,'#include <color_fragment>','diffuse')}
+   // Indigo wool takes dye. Glass, eyes and the face atlas keep their hues.
+   if(avatar.userData.face){
+     if(['MarinerUniform','MarinerCap','MarinerPeak'].includes(o.name))
+       dye(o.material,'#include <color_fragment>','diffuse',robe);
+   }else if(o.material.map)dye(o.material,'diffuseColor*=base;','base',robe);
+   else{o.material=o.material.clone();dye(o.material,'#include <color_fragment>','diffuse',robe)}
  });
  const here=new T.Vector3(),last=new T.Vector3(),scarf=avatar.getObjectByName('별돛 스카프');
+ const kerchief=avatar.getObjectByName('MarinerScarf')?.material;
  let look=LOOKS.navy,blade=null,now='navy',lift=0,beat=0;
  return {
    // 천은 몸이 실제로 움직인 만큼 날린다. 달리면 눕고 떨어지면 떠오른다.
@@ -164,6 +169,10 @@ export function costume(avatar){
      else{const c=new T.Color(look.robe);robe.value.set(c.r,c.g,c.b,1)}
      // 망토가 등을 덮으므로 스카프 꼬리는 접어 넣는다.
      if(scarf){scarf.material.color.setHex(look.scarf);scarf.visible=id!=='frost'}
+     if(kerchief){
+       kerchief.color.setHex(look.scarf);
+       kerchief.emissive.copy(kerchief.color).multiplyScalar(.14);
+     }
      blade=null;
    },
    // 칼은 첫 싸움 때 만들어진다.

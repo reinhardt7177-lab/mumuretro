@@ -68,5 +68,5 @@ async function harbour(browser,base){
   if(!base){server=require('../server/app.cjs').createAppServer({allowReview:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port}
   const browser=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--ignore-gpu-blocklist','--mute-audio']});
   try{if(part!=='harbour')await ship(browser,base);if(part!=='ship')await harbour(browser,base)}
-  finally{await Promise.race([browser.close(),new Promise(r=>setTimeout(r,5000))]);server?.close()}
-})().catch(e=>{console.error(e.stack.slice(0,900));process.exitCode=1}).finally(()=>setTimeout(()=>process.exit(process.exitCode??0),300));
+  finally{try{await require('./end-play.cjs')(browser)}finally{server?.close()}}
+})().catch(e=>{console.error(e.stack.slice(0,900));process.exitCode=1});

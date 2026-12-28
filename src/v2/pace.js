@@ -1,4 +1,4 @@
-// 느린 기기에서 무엇부터 내려놓을지 정한다. 오르내리면 출렁이므로 되돌리지 않는다.
+// 느린 기기에서 무엇부터 내려놓을지 정한다. 회복 여부는 display.js에서 더 길게 본다.
 // 태블릿은 칠하는 일보다 시키는 일(CPU)에서 먼저 막힌다. 그래서 그림을 흐리기 전에 일감부터 줄인다.
 export function pacer(){
  const frames=[],lates=[];let rest=2;
@@ -17,6 +17,23 @@ export function pacer(){
      if(lates.length>1&&late>lates.at(-2)*.93)return '';
      lates.push(late);return 'blur';
    }
+ };
+}
+
+// The light has a fixed heading. Translate its centre only by whole texels
+// in the two axes of the shadow map. A stationary post then covers the same
+// samples even as the player crosses the old three-metre camera grid.
+export function steadySun(lamp,offset){
+ const {mapSize,camera}=lamp.shadow;
+ const dx=(camera.right-camera.left)/mapSize.x,dy=(camera.top-camera.bottom)/mapSize.y;
+ const right=offset.clone().set(offset.z,0,-offset.x).normalize();
+ const top=offset.clone().cross(right).normalize();
+ const align=(v,step)=>Math.round(v/step)*step-v;
+ return ()=>{
+   const center=lamp.target.position;
+   const u=align(center.dot(right),dx),v=align(center.dot(top),dy);
+   center.addScaledVector(right,u).addScaledVector(top,v);
+   lamp.position.copy(center).add(offset);
  };
 }
 // 멀어서 점만 해진 것은 그리지 않는다. 나루에서는 그리기 332번 가운데 130번이 그런 것이었다.

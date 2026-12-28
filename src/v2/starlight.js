@@ -3,6 +3,7 @@ import {joint} from './model.js';
 import {V} from './paint.js';
 import {ground} from './ground.js';
 import {span,glow} from './slash.js';
+import {flightPoint,flightFraction,targetHeight,shotTarget} from './arsenal.js';
 
 const gold=0xffbf3d,light=0xfff5b5,aqua=0x44eaff;
 function radiant(group,amount){
@@ -15,13 +16,17 @@ function ornament(art,id,name,parent){
  mesh.name=name;mesh.visible=false;parent.add(mesh);
  return mesh;
 }
-function relics(avatar,art){
+function relics(avatar,art,arms){
  const {armR,armL}=avatar.userData;
  const gear=avatar.userData.sockets;
  const hand=gear?.right??armR.userData.lower;
  const pivot=gear?V(0,-.3,0):V();
  let blade;
- if(art){
+ if(arms.blade){
+   blade=arms.blade;blade.name='달빛검 · 여울';
+   blade.castShadow=true;hand.add(blade);
+   if(!gear)blade.position.y=-.3;
+ }else if(art){
    const mesh=art.geometry(5);mesh.computeVertexNormals();
    blade=new T.Mesh(mesh,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x0b2234}));
    blade.name='달빛검 · 별돛 결정';blade.position.copy(pivot);blade.castShadow=true;hand.add(blade);
@@ -36,6 +41,20 @@ function relics(avatar,art){
  j.ball(aqua,0,-.21,.23,.128,.13,.143);
  j.box(aqua,0,-.3,1.438,.133,.064,.133,0,.785);
  blade=radiant(j.finish(),0x163757);
+ }
+ // The fallback skeleton has shorter fingers. Lift the blade about its
+ // guard if the finishing wrist would carry the measured tip through ice.
+ const tip=V(),hilt=V(),raise=V(),up=V(0,1,0),axis=new T.Quaternion();
+ function clearSnow(p){
+   blade.getWorldPosition(hilt);blade.localToWorld(tip.set(.124,0,1.53));
+   const floor=p.y+.04;
+   if(tip.y>=floor)return;
+   tip.sub(hilt);
+   const length=tip.length();
+   if(length<.001)return;
+   const delta=Math.asin(T.MathUtils.clamp((floor-hilt.y)/length,-1,1))-Math.asin(tip.y/length);
+   raise.crossVectors(tip,up).normalize().applyQuaternion(hand.getWorldQuaternion(axis).invert());
+   blade.quaternion.premultiply(axis.setFromAxisAngle(raise,delta));
  }
  const left=gear?.left??armL.userData.lower;
  let bow;
@@ -59,11 +78,14 @@ function relics(avatar,art){
  medal.box(gold,0,y,z,.18,.18,.036,0,0,.785);
  medal.box(aqua,0,y,z-.026,.106,.106,.02,0,0,.785);
  const badge=radiant(medal.finish(),0x483426);
- return (a,p,active,t,dt)=>{
-   const holding=active&&a.hp&&(a.foe||a.swing||a.cast)&&(p.grounded||a.trial&&(a.swing||a.cast))&&!p.swim;
-   if(holding&&(a.cast||a.swing))avatar.rotation.y=a.angle;
+ return (a,p,active,t,dt,master)=>{
+   const ranged=a.arm.holding||a.arm.sighting||a.arm.aim;
+   const holding=active&&a.hp&&(a.foe||a.swing||a.cast)&&(p.grounded||a.trial&&(a.swing||a.cast||ranged))&&!p.swim;
+   if(holding&&(a.cast||a.swing||ranged))avatar.rotation.y=a.angle;
    gear?.pose(a,p,active,t,dt);
+   arms.pose(a,p,t,avatar,active,master);
    badge.visible=a.crowned;
+   if(arms.gun.visible||arms.flower.visible||a.cast&&a.art==='spell'){blade.visible=bow.visible=false;return}
    if(gear?.motion){
      const v=gear.motion.joints;
      blade.visible=!!holding&&v[36]>.018;
@@ -78,8 +100,12 @@ function relics(avatar,art){
    if(blade.visible){
      const f=a.swing?1-a.swing/span(a.combo):0;
      if(!gear)armR.rotation.z=-.83-.24*Math.sin(f*Math.PI);
-     blade.rotation.y=gear?(a.swing?(a.combo===2?-1:1)*(f-.5)*2.69:-.68):-.66+(a.swing?2.55*f-.73:0);
+     blade.rotation.y=gear&&arms.blade?0:gear?(a.swing?(a.combo===2?-1:1)*(f-.5)*2.69:-.68):-.66+(a.swing?2.55*f-.73:0);
      blade.rotation.x=gear?0:-.16;
+     if(gear&&arms.blade){
+       blade.rotation.z=0;
+       if(a.dive?.landed)clearSnow(p);
+     }
    }else{
      if(!gear){
        armL.rotation.x=-1.51;armR.rotation.x=-1.17+a.cast*.8;
@@ -89,8 +115,8 @@ function relics(avatar,art){
    }
  };
 }
-const targetHeight=e=>e.y+(e.royal?(e.air?3.5:2):e.boss?1.54:.74);
-function nativeArts(scene,art){
+
+function nativeArts(scene,art,arms){
  const {frame,pose,stream}=art.effects;
  const arrow=ornament(art,10,'별화살',scene),spell=ornament(art,11,'결정화',scene);
  const data=new T.InterleavedBuffer(stream,7).setUsage(T.DynamicDrawUsage);
@@ -105,32 +131,32 @@ function nativeArts(scene,art){
  const base=V(),tip=V();
  let equip,previous,hit=0,age=0,floor=0;
  return {
+   spell,
    burst(e,artId){
      hit=artId==='spell'?(e.royal&&e.storm?3:2):1;age=0;floor=e.y;
-     impact.set(e.x,previous?.e===e?target.y:targetHeight(e),e.z);
+     if(e.contact?.gem)impact.copy(e.contact.gem);
+     else impact.set(e.x,previous?.e===e?target.y:targetHeight(e),e.z);
    },
-   draw(a,p,t,dt,avatar,active,yaw){
-     equip??=relics(avatar,art);equip(a,p,active,t,dt);
+   draw(a,p,t,dt,avatar,active,yaw,master){
+     equip??=relics(avatar,art,arms);equip(a,p,active,t,dt,master);
      arrow.visible=spell.visible=light.visible=false;
      if(!active){hit=0;previous=null;art.effects.contact(0,0,0,0);return}
      const shot=a.hp&&a.shot,kind=shot?(shot.art==='spell'?2:1):0;
-     const flight=avatar.userData.sockets?.motion?.joints[26]??(shot?shot.t/shot.duration:0);
+     const flight=shot?flightFraction(shot):0;
      if(shot){
-       if(previous!==shot||!flight){
-         const socket=avatar.userData.sockets?.[kind===2?'right':'left'];
-         if(socket)socket.getWorldPosition(origin);
-         else origin.set(shot.x,shot.y,shot.z);
-       }
-       target.set(shot.e.x,targetHeight(shot.e),shot.e.z);
+       origin.set(shot.x,shot.y,shot.z);
+       shotTarget(shot,target);
      }
      previous=shot;
      const hand=a.hp&&a.swing&&(p.grounded||a.trial)&&!p.swim&&avatar.userData.sockets?.right;
      let count=shot||hit?frame(flight?kind:0,flight,origin.x,origin.y,origin.z,
-       target.x,target.y,target.z,hit,age,impact.x,impact.y,impact.z,floor,-yaw,quiet.matches):0;
+       target.x,target.y,target.z,hit,age,impact.x,impact.y,impact.z,floor,shot?shot.yaw:-yaw,quiet.matches):0;
      if(hand){
        hand.getWorldPosition(base);
-       hand.localToWorld(tip.set(0,0,1.48));
-       count=art.effects.sweep(count,glow(a.combo,a.swing),
+       if(arms.blade)arms.blade.localToWorld(tip.set(.124,0,1.53));
+       else hand.localToWorld(tip.set(0,0,1.48));
+       // The forged blade supplies its own continuous ribbon at normal motion.
+       if(!arms.blade||quiet.matches)count=art.effects.sweep(count,glow(a.combo,a.swing),
          base.x,base.y,base.z,tip.x,tip.y,tip.z,quiet.matches);
      }
      count=art.effects.feedbackFrame(count,yaw,p.x,p.y,p.z,a.dash,quiet.matches,
@@ -142,7 +168,10 @@ function nativeArts(scene,art){
      if(shot&&flight){
        const model=kind===2?spell:arrow;
        model.visible=true;model.position.fromArray(pose);model.scale.setScalar(pose[7]);
-       if(kind===2)model.rotation.set(.27,pose[6],.36);
+       if(kind===2){
+         model.visible=!arms.ride(shot,model.position,target);
+         model.rotation.set(.27,pose[6],.36);model.scale.multiplyScalar(1+shot.rank*.28);
+       }
        else model.lookAt(pose[3],pose[4],pose[5]);
      }
      geo.setDrawRange(0,count);
@@ -151,8 +180,8 @@ function nativeArts(scene,art){
    }
  };
 }
-export function starArts(scene,art){
- if(art)return nativeArts(scene,art);
+export function starArts(scene,art,arms){
+ if(art)return nativeArts(scene,art,arms);
  const arrowPart=joint(scene);
  arrowPart.box(gold,0,0,-.3,.059,.063,1.27);
  arrowPart.box(light,0,0,.39,.29,.14,.29,0,.785);
@@ -176,9 +205,13 @@ export function starArts(scene,art){
  }
  seal.rotation.x=-Math.PI/2;
  let equip,flash=0;
- return {burst(e){flash=.64;seal.position.set(e.x,e.y+.09,e.z)},
-   draw(a,p,t,dt,avatar,active){
-     equip??=relics(avatar,art);equip(a,p,active,t,dt);
+ return {spell,burst(e){
+     flash=.64;
+     if(e.contact?.gem)seal.position.copy(e.contact.gem);
+     else seal.position.set(e.x,e.y+.09,e.z);
+   },
+   draw(a,p,t,dt,avatar,active,yaw,master){
+     equip??=relics(avatar,art,arms);equip(a,p,active,t,dt,master);
      flash=Math.max(0,flash-dt);
      seal.visible=active&&flash>0;
      if(seal.visible){
@@ -187,13 +220,16 @@ export function starArts(scene,art){
      arrow.visible=spell.visible=path.visible=false;
      const shot=a.shot;
      if(!shot||!active)return;
-     const {x,y,z,e}=shot,f=shot.t/shot.duration;
+     const f=flightFraction(shot);
+     if(!f)return;
      const magic=shot.art==='spell',model=magic?spell:arrow;
-     const h=targetHeight(e);
-     const point=u=>v.set(x+(e.x-x)*u,y+(h-y)*u+Math.sin(u*Math.PI)*(magic?1.25:.55),z+(e.z-z)*u);
+     const point=u=>flightPoint(shot,u,v);
      model.visible=path.visible=true;
      model.position.copy(point(f));
-     if(magic)model.rotation.set(t*5,t*6,t*3);
+     if(magic){
+       model.visible=!arms.ride(shot,model.position,shotTarget(shot,v));
+       model.rotation.set(t*5,t*6,t*3);model.scale.setScalar(1+shot.rank*.28);
+     }
      else model.lookAt(point(f+.01));
      path.material.color.setHex(magic?0xd580ff:0xffda53);
      for(let i=0;i<16;i++){

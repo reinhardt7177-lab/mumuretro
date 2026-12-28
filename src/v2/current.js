@@ -1,13 +1,64 @@
 import * as T from 'three';
 import {noise} from './paint.js';
 
+const noiseGLSL=`
+     float hash(vec2 p){
+       vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
+       q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
+     }
+     float n(vec2 p){
+       vec2 f=fract(p),i=floor(p);
+       f=f*f*(3.-2.*f);
+       return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+              mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+     }
+`;
+
+// The two broad glacial falls get their colour from the same sky as the ice.
+// A slow, continuous undercurrent carries thin broken strands. Ease them out
+// as their spacing falls below a pixel in the distance.
+const cascade=`
+ uniform float clock,dusk,offset;
+ uniform vec2 span;
+ varying vec2 v;
+ ${noiseGLSL}
+ void main(){
+   float time=clock*.71+offset,edge=abs(v.x-.5)*2.;
+   vec2 m=v*span;
+   float k=m.y-time*4.51;
+   float fine=1.-smoothstep(.05,.185,fwidth(m.x));
+   float basin=n(vec2(m.x*.965+offset,k*.136));
+   float shear=n(vec2(m.x*1.65+.3*basin,k*.46+time*.21));
+   float px=m.x+.19*(shear-.5)+.06*sin(k*.4+basin*2.);
+   float vein=n(vec2(px*3.45+.3*shear,k*.31));
+   float thread=n(vec2(px*9.,k*.66));
+   float border=1.-.033*shear-.052*vein;
+   if(edge>border)discard;
+   float crest=1.-smoothstep(.014,.17,v.y+.052*shear);
+   float mist=smoothstep(.73,1.095,v.y+.096*basin);
+   float ribbon=smoothstep(.26,.72,vein)*(.36+.64*shear);
+   float foam=smoothstep(.64,.97,thread*.66+.24*shear+.15*vein)*fine;
+   float rim=smoothstep(border-.055,border-.012,edge);
+   float value=.11+.38*basin+.27*ribbon+.185*shear+.08*v.y;
+   vec3 shade=mix(vec3(.014,.194,.367),vec3(.062,.079,.229),dusk);
+   vec3 light=mix(vec3(.21,.806,.876),vec3(.132,.41,.562),dusk);
+   vec3 spray=mix(vec3(.846,.98,.979),vec3(.473,.59,.812),dusk);
+   vec3 base=mix(shade,light,value);
+   float flecks=.25*smoothstep(.49,.571,vein)*shear+.55*foam+.25*rim+.41*crest+.45*mist;
+   base=mix(base,spray,clamp(flecks*(1.-.35*dusk),0.,1.));
+   // Match the violet air between the two cliffs and the landing.
+   gl_FragColor=vec4(mix(base,vec3(.256,.167,.513),dusk*(.29+.21*mist)),1.);
+   #include <colorspace_fragment>
+ }`;
+
 // A strip is laid out along local +Z. V follows the channel, U spans its banks.
-export function current(host,x,y,z,width,length,drop=0,reach=0){
+export function current(host,x,y,z,width,length,drop=0,reach=0,dusk=null){
  const time={value:0},fill={value:1},bow={value:-10};
  const geom=new T.PlaneGeometry(width,length,12,Math.max(14,Math.ceil(length*7)));
  const material=new T.ShaderMaterial({
    side:T.DoubleSide,
-   uniforms:{clock:time,fill,bow,span:{value:new T.Vector2(width,length)},drop:{value:drop},reach:{value:reach}},
+   uniforms:{clock:time,fill,bow,span:{value:new T.Vector2(width,length)},drop:{value:drop},reach:{value:reach},
+     dusk:dusk??{value:0},offset:{value:x}},
    vertexShader:`
      uniform float clock,fill,drop,reach;
      uniform vec2 span;
@@ -26,20 +77,11 @@ export function current(host,x,y,z,width,length,drop=0,reach=0){
        }
        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
      }`,
-   fragmentShader:`
+   fragmentShader:dusk?cascade:`
      uniform float clock,drop,bow;
      uniform vec2 span;
      varying vec2 v;
-     float hash(vec2 p){
-       vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
-       q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
-     }
-     float n(vec2 p){
-       vec2 f=fract(p),i=floor(p);
-       f=f*f*(3.-2.*f);
-       return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
-              mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
-     }
+     ${noiseGLSL}
      void main(){
        float edge=abs(v.x-.5)*2.;
        vec2 m=v*span;

@@ -43,9 +43,23 @@ for (const name of ['src/v2/play.js','src/v2/navigator.js','assets/v2/horizon.pn
   'assets/ui/journey.css','assets/ui/expedition.css','src/world/WindSong.js',
   'assets/models/adventure/swallow-eaves-v01.glb','assets/models/adventure/windridge-botanics-v01.glb',
   'assets/v2/meadow.png','assets/v2/play.css','assets/v2/navigator.css',
+  'assets/v2/expedition.css','assets/v2/postcards.css',
+  'assets/v2/coast-atlas.webp','assets/v2/wild-atlas.webp','assets/v2/stations.webp',
+  'assets/v2/wind-post.glb','assets/v2/headwaters.glb','assets/v2/chambers.glb','assets/v2/wharf.glb',
+  'assets/v2/waymarks.glb','assets/v2/grove.glb','assets/v2/crossings.glb',
+  'assets/v2/armory.glb','assets/v2/buds.glb','assets/v2/wildlife.glb','assets/v2/rime.glb',
+  'assets/v2/wing-seal.svg','assets/v2/dispatch.glb','assets/v2/tern.glb','assets/v2/duelling-deck.glb','assets/v2/arsenal-fx.mp3','assets/v2/rime-fx.mp3','assets/v2/duelling-fx.mp3',
+  'src/v2/arsenal.js','src/v2/armory.js','src/v2/lessons.js','src/v2/combatLight.js','src/v2/combatSfx.js',
+  'src/v2/rime.js','src/v2/wildlife.js','src/v2/bladeTrail.js','src/v2/tern.js','src/v2/fencing.js',
+  'src/v2/dispatch.js','src/v2/dispatchView.js','src/v2/fencingPaint.js','src/v2/duelView.js','src/v2/duelDeck.js','src/v2/brassDeck.js',
+  'assets/v2/buds.glb','src/v2/bellbud.js','src/v2/counterWind.js',
+  'src/v2/atlas.js','src/v2/postcards.js','src/v2/viewfinder.js','src/v2/pathWorker.js','src/v2/footpath.js',
+  'src/v2/RoomModelLoader.js','src/v2/roomPacks.js','src/v2/nearShadow.js','src/v2/display.js',
   'assets/textures/fieldwork-canopy-v01.png','assets/audio/bgm/planet.mp3']) {
   assert.ok(manifest.files[name], name);
 }
+assert.equal(Object.keys(manifest.files).filter(name=>/^assets\/v2\/rooms\/[^/]+\.bin$/.test(name)).length,28,
+  'six indoor packs with all 28 model payloads');
 const wasm = new WebAssembly.Module(fs.readFileSync(path.join(dist,'assets/v2/landscape.wasm')));
 const api = new WebAssembly.Instance(wasm).exports;
 assert.ok(api.shader_size()>0 && api.grid(3,3)>0 && api.scenery(0)>0);

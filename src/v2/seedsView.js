@@ -2,6 +2,7 @@ import * as T from 'three';
 import {joint} from './model.js';
 import {spots} from './seeds.js';
 import {smooth} from './ground.js';
+import {garland,petalWake} from './wreath.js';
 
 const FAR=70;
 function petals(j,n,r,color,flat=false){
@@ -47,8 +48,15 @@ const build={
    j.ball(0x4d9a3c,0,.47,0,.34,.04,.66);j.beam(0x2f6f2b,new T.Vector3(0,.49,-.3),new T.Vector3(0,.49,.3),.03);j.ball(0x6fae45,.5,.16,.3,.4,.2,.3);j.finish();return()=>{};
  }
 };
-// 별씨 — 잎 돋은 작은 별. 튀어 올라 한 바퀴 돌고 씨앗 하나를 남긴다.
-function sprite(){
+// 별씨는 바람을 타고 옆에서 웃어 보인 다음 씨앗을 건넨다.
+function sprite(model){
+ if(model){
+   const g=new T.Group();
+   const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x281004});
+   const star=new T.Mesh(model,m);
+   star.position.y=-.352;g.add(star);g.visible=false;
+   return g;
+ }
  const g=new T.Group(),j=joint(g);
  for(let i=0;i<5;i++){const a=i/5*Math.PI*2+Math.PI/2;j.lock(0xffd766,[[0,0,0],[Math.cos(a)*.2,Math.sin(a)*.2,0],[Math.cos(a)*.42,Math.sin(a)*.42,0]],.21,.8)}
  j.ball(0xffe596,0,0,.05,.44,.42,.34);
@@ -56,9 +64,14 @@ function sprite(){
  j.ball(0x3b2a20,0,-.06,.22,.09,.04,.03);for(const s of [-1,1])j.ball(0x7cc355,s*.12,.5,0,.26,.05,.13,0,0,s*.6);j.beam(0x5f9b3c,new T.Vector3(0,.3,0),new T.Vector3(0,.48,0),.04);
  j.finish();g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.emissive=new T.Color(0x6b4a10)}});g.visible=false;return g;
 }
-export function seedsView(scene,rules){
- const rows=spots.map(s=>{const g=new T.Group();g.name='별씨 '+s.kind;g.position.set(s.x,s.y,s.z);const move=build[s.kind](g,s);g.visible=false;scene.add(g);return {s,g,move}});
- const star=sprite();scene.add(star);
+export function seedsView(scene,rules,arc,model){
+ const ring=garland(arc)??build.ring,scatter=petalWake(scene);
+ const rows=spots.map(s=>{
+   const g=new T.Group();g.name='별씨 '+s.kind;g.position.set(s.x,s.y,s.z);
+   const move=(s.kind==='ring'?ring:build[s.kind])(g,s);
+   g.visible=false;scene.add(g);return {s,g,move};
+ });
+ const star=sprite(model);star.name='웃는 별씨';scene.add(star);
  const beam=new T.Mesh(new T.CylinderGeometry(1.5,1.5,9,28,1,true),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{left:{value:1}},
    vertexShader:'varying float h;void main(){h=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:'varying float h;uniform float left;void main(){float a=(1.-h)*.62*step(h,left)+.5*smoothstep(.03,0.,abs(h-left));gl_FragColor=vec4(vec3(1.,.8,.32)*a,a);}'}));
@@ -66,18 +79,32 @@ export function seedsView(scene,rules){
  let shown=null;
  return {
    pop(e){shown={...e,age:0}},
-   draw(p,region,t,dt,yaw){
+   draw(p,region,t,dt,yaw,quiet,camera){
      for(const {s,g,move} of rows){
        g.visible=region!=='ice'&&!!s.field===(region==='field')&&!rules.found.has(s.id)&&Math.hypot(s.x-p.x,s.z-p.z)<FAR;
-       if(g.visible){g.userData.dt=dt;move(t,s,s.trail&&rules.at(s))}
+       if(g.visible){g.userData.dt=dt;move(t,s,s.trail&&rules.at(s),p,quiet)}
      }
      const r=rules.race;beam.visible=!!r;
      if(r){beam.position.set(r.spot.to.x,r.spot.to.y+4.3,r.spot.to.z);beam.material.uniforms.left.value=r.left/r.spot.time}
      star.visible=!!shown;
+     scatter(shown,shown?.age,p,quiet);
      if(shown){
-       const a=shown.age+=dt,rise=smooth(0,.35,a),go=smooth(1.35,2.05,a);
-       star.position.set(shown.x+(p.x-shown.x)*go,shown.y+.4+1.5*rise+.1*Math.sin(a*7)*(1-go)+(p.y+1.2-shown.y-1.9)*go,shown.z+(p.z-shown.z)*go);
-       star.rotation.set(0,yaw+(1-smooth(0,.9,a))*13,.22*Math.sin(a*8));star.scale.setScalar(1.25*rise*(1-go*.85));if(a>2.05)shown=null;
+       const a=shown.age+=dt,rise=smooth(0,.31,a),go=smooth(1.31,2.05,a);
+       const bob=quiet?0:.086*Math.sin(a*7);
+       star.position.set(shown.x+(p.x-shown.x)*go,shown.y+.4+1.5*rise+bob*(1-go)+(p.y+1.2-shown.y-1.9)*go,shown.z+(p.z-shown.z)*go);
+       if(shown.spot?.kind==='ring'){
+         // Glide alongside the taut canopy, clear the tip before descending.
+         // Camera right is (+cos,+sin) in the XZ plane, even on the reverse trip.
+         const side=Math.min(1.65,3.84*camera.aspect)*(1-.91*smooth(.38,1,go));
+         const depth=.35+.39*go;
+         star.position.x+=(p.x+side*Math.cos(yaw)-depth*Math.sin(yaw)-star.position.x)*rise;
+         star.position.y+=(p.y+1.17+1.72*(1-smooth(0,.7,go))+bob-star.position.y)*rise;
+         star.position.z+=(p.z+side*Math.sin(yaw)+depth*Math.cos(yaw)-star.position.z)*rise;
+       }
+       star.lookAt(camera.position);
+       if(!quiet){star.rotateZ(.207*Math.sin(a*6.9));star.rotateY(.24*Math.cos(a*4.4))}
+       star.scale.setScalar(1.1*rise*(1-go));
+       if(a>2.05)shown=null;
      }
    }
  };

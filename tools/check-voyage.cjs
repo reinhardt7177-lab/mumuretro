@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright');
 const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journey.v2',part=process.argv[2];
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--ignore-gpu-blocklist','--mute-audio']});
+ try{
  const open=async(state,block)=>{
    const c=await browser.newContext({viewport:{width:1100,height:640}}),p=await c.newPage();p.setDefaultTimeout(25000);p.errors=[];
    p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>m.type()==='error'&&p.errors.push(m.text()));
@@ -11,7 +12,13 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    if(state)await p.addInitScript(([k,v])=>localStorage.getItem(k)||localStorage.setItem(k,v),[KEY,JSON.stringify(state)]);
    await p.goto(base+'/?audit');await ready(p);return p;
  };
- const ready=p=>p.waitForFunction(()=>window.preview&&document.querySelector('#load').hidden);
+ const ready=async p=>{
+   try{await p.waitForFunction(()=>window.preview&&document.querySelector('#load').hidden)}
+   catch(error){
+     const status=await p.locator('#load').textContent({timeout:1500}).catch(()=>'');
+     console.error('Loading',status,p.errors);throw error;
+   }
+ };
  const now=p=>p.evaluate(()=>({ship:!!preview.temple?.ship,film:preview.film?.id}));
  const save=coast=>({version:1,coast,expedition:null,inside:false,door:null,waypoint:null});
  const walker=p=>async(x,z)=>{let held=new Set;for(let i=0;i<110;i++){const a=await p.evaluate(()=>{const q=preview.temple?.actor.position??preview.p;return [q.x,q.z]}),dx=x-a[0],dz=z-a[1],want=new Set;
@@ -97,7 +104,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    assert.deepEqual(await berth(),[12.6,110,true]);
    assert.equal(await p.evaluate(()=>document.body.matches('.inside,.starship,.filming')),false);
    await p.reload();await ready(p);assert.deepEqual(await now(p),{ship:false,film:'dawn'},'한 번 내려왔으면 범선부터 다시 하지 않는다');
-   assert.deepEqual(p.errors,[]);console.log('PASS 몰기: 점화, 별고리 '+got+'개, 물보라 화면의 '+(spray*100).toFixed(0)+'%, 나루까지 실제 키로');
+   assert.deepEqual(p.errors,[]);console.log('PASS 몰기: 점화, 별고리 '+got+'개, 물보라 화면의 '+(spray*100).toFixed(0)+'%, 나루까지 실제 키로');await p.context().close();
  }
  if(!part||part==='saves'){
    // 예전 기록에는 landed가 없다. 하던 여행은 그대로 잇는다.
@@ -105,11 +112,11 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    await p.waitForFunction(()=>preview.scene.getObjectByName('우주 범선'),null,{timeout:15000});await p.context().close();
    p=await open(save({landed:false,deck:{lit:'엉뚱한 값',rings:[99]}}));assert.equal(await p.evaluate(()=>preview.temple.state.lit.some(Boolean)),false,'망가진 기록');assert((await now(p)).ship,'도중에 닫으면 범선에서 다시 연다');
    await p.evaluate(()=>preview.temple.leave());await p.waitForTimeout(300);assert.equal((await now(p)).film,'dawn');assert.deepEqual(p.errors,[]);await p.context().close();
-   p=await open(null,true);assert.deepEqual(await now(p),{ship:false,film:undefined});assert.equal(await p.evaluate(()=>preview.p.z),97.5,'범선을 못 받아도 나루에서 시작한다');
+   p=await open(null,true);assert.deepEqual(await now(p),{ship:false,film:undefined});assert.equal(await p.evaluate(()=>preview.p.z),97.5,'범선을 못 받아도 나루에서 시작한다');await p.context().close();
    // ?chapter=0은 하던 기록을 두고 첫 장면만 다시 본다.
    p=await open(save({kit:true,arrived:true,met:true}));const kept=()=>p.evaluate(k=>localStorage.getItem(k),KEY),mine=await kept();
    await p.goto(base+'/?chapter=0&audit');await ready(p);assert((await now(p)).ship,'첫 장면이 안 열린다');await p.evaluate(()=>preview.temple.leave());await p.waitForTimeout(800);assert.equal(await kept(),mine,'미리보기가 기록을 건드렸다');
-   console.log('PASS 기록: 하던 여행 그대로, 도중에 닫기, 범선을 못 받을 때');
+   console.log('PASS 기록: 하던 여행 그대로, 도중에 닫기, 범선을 못 받을 때');await p.context().close();
  }
  if(!part||part==='board'){
    // 하던 여행에서 범선에 올라 별들판에 내리고, 다시 올라 나루로 돌아온다.
@@ -146,7 +153,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    await path();await land('dock','a');
    assert.deepEqual(await p.evaluate(()=>preview.book.cleared),['balance','water'],'오르내리며 구슬을 잃었다');console.log('선체가 칠한 점',painted_.join(' '));
    await p.keyboard.down('w');await p.waitForTimeout(500);await p.keyboard.up('w');assert(await p.evaluate(()=>preview.p.z)<97,'내린 뒤 걸을 수 있다');
-   assert.deepEqual(p.errors,[]);console.log('PASS 승선: 오르기, 구슬 선반, 갑판에서 이어 하기, 몰아서 별들판, 빙하, 나루로');
+   assert.deepEqual(p.errors,[]);console.log('PASS 승선: 오르기, 구슬 선반, 갑판에서 이어 하기, 몰아서 별들판, 빙하, 나루로');await p.context().close();
  }
  if(!part||part==='board'){
    // 나루에서 시작하는 장은 화면이 열릴 때 이미 범선이 곁에 있어야 한다.
@@ -154,6 +161,5 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    await page.goto(base+'/?chapter=4&audit');await page.waitForFunction(()=>window.preview&&document.querySelector('#load')?.hidden);
    assert(await page.evaluate(()=>preview.scene.getObjectByName('우주 범선')?.visible),'나루에서 시작했는데 범선이 없다');console.log('PASS 나루에서 시작해도 범선이 있다');
  }
- // 크롬이 닫히다 매달리는 일이 있다. 결과는 이미 나왔다.
- await Promise.race([browser.close(),new Promise(done=>setTimeout(done,4000))]);process.exit(0);
-})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});
+ }finally{await require('./end-play.cjs')(browser)}
+})().catch(e=>{console.error('FAIL',e.stack);process.exitCode=1});

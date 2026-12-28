@@ -1,19 +1,32 @@
 import * as T from 'three';
+import {ageStone,cabochon,halo,lightCurtain} from './archLight.js';
 import {palette,V} from './paint.js';
-import {ground} from './ground.js';
+import {ground,gateAxis} from './ground.js';
 import {routes,dock,ridge,canVisit} from '../core/Journey.js';
-import {signboard,starIsle} from './afar.js';
+import {signboard,starIsle,transitDial} from './afar.js';
 
 const PIER=1.5,FLOOR=.13,SPRING=2.86;
 // 물돌마을 문은 나무 바닥 끝에 서 있어 둥근 단을 좁힌다.
 const wide=g=>g.id==='water'?1.96:2.62;
-const pale=[0xd9c9a3,0xcdbb94,0xe3d4b0,0xc4b18c],dark=0x7d7462,trim=0xffc45b,milk=0xffefc4;
+const trim=0xefb557,milk=0xffefc4;
+// Local stone and burnished enamel. The indoor inlays use these same
+// families of slate, sandstone, fired brick, sea glass and shell.
+const quarry={
+  balance:[0xe3cfaa,0xb19d77,0xf4dfb0,0xccb38e,0x635445,0x245650],
+  shadow:[0xb7bddb,0x747eac,0xd4d3ed,0x8b93b6,0x3c4262,0x412865],
+  sift:[0xe9c896,0xc19562,0xffdfaa,0xdfb586,0x74513e,0x2d503d],
+  water:[0xcde8e0,0x86b6b5,0xe5f3eb,0x96cfcf,0x416067,0x06436b],
+  fire:[0xbca18e,0x71646c,0xe3b88f,0x997d76,0x4a3540,0x60211a],
+  strata:[0xbac3bb,0x969587,0xffedcd,0xaaac9e,0x565862,0x543830]
+};
 
-// 둥근 단 위에 돌기둥 둘과 홍예. 문마다 다른 것은 칠 색과 머리 위 문장뿐이다.
-function archway(kit,g,ink){
+function archway(kit,g,ink,relief){
+  const pale=quarry[g.id],dark=pale[4],enamel=pale[5];
   const {put,beam}=kit,R=wide(g)*2,moss=g.ice?[0xf3fbff,0xe2f1fb]:[0x5f8f3a,0x7ea743];
-  put('pole',dark,0,-.42,0,R+.16,.96,R+.16);
+  put('pole',dark,0,-.47,0,R+.16,.97,R+.16);
   put('pole',pale[1],0,-.02,0,R,.24,R);
+  put('pole',enamel,0,.018,0,R+.039,.061,R+.039);
+  put('pole',trim,0,.052,0,R+.047,.018,R+.047);
   put('pole',pale[2],0,FLOOR-.03,0,R*.93,.05,R*.93);
   put('pole',trim,0,FLOOR-.02,0,R*.70,.05,R*.70);
   put('pole',ink,0,FLOOR-.012,0,R*.67,.05,R*.67);
@@ -25,21 +38,36 @@ function archway(kit,g,ink){
   for(const s of [-1,1]){
     const x=s*PIER;
     put('box',dark,x,.24,0,1.06,.34,1.06);
+    put('box',pale[3],x,.248,0,1.091,.108,1.091);
+    put('box',trim,x,.324,0,1.077,.03,1.077);
     put('box',pale[0],x,.47,0,.94,.16,.94);
     put('box',trim,x,.585,0,.86,.07,.86);
-    for(let i=0;i<4;i++)put('box',pale[(i*2+(s>0))%4],x,.62+.25+i*.5,0,.72-(i%2)*.03,.485,.72-(i%2)*.03);
+    put('box',dark,x,1.62,0,.674,2,.674);
+    for(let i=0;i<4;i++)put('box',pale[(i*2+(s>0))%4],x,.62+.25+i*.5,0,.72-(i%2)*.03,.483,.72-(i%2)*.03);
     for(const f of [-1,1]){
-      put('box',trim,x,1.62,f*.352,.42,1.62,.05);
-      put('box',ink,x,1.62,f*.366,.32,1.5,.05);
-      for(const y of [1.16,1.62,2.08])put('box',milk,x,y,f*.385,.13,.13,.04,0,0,.785);
+      put('box',enamel,x,1.62,f*.358,.47,1.79,.047);
+      put('box',trim,x,1.62,f*.376,.403,1.71,.036);
+      put('box',ink,x,1.62,f*.393,.343,1.645,.033);
+      put('box',enamel,x,1.62,f*.416,.025,1.24,.023);
+      for(const y of [1.045,1.62,2.195]){
+        const w=y===1.62?.214:.108;
+        put('box',trim,x,y,f*.422,w,w,.036,0,0,.785);
+        put('box',y===1.62?enamel:milk,x,y,f*.44,w*.71,w*.71,.024,0,0,.785);
+      }
+      put('bud',milk,x,1.62,f*.465,.108,.175,.099);
     }
+    put('box',enamel,x,2.557,0,.798,.121,.798);
     put('box',trim,x,2.655,0,.84,.08,.84);
     put('box',pale[2],x,2.76,0,.98,.15,.98);
     // 바깥쪽에 늘어뜨린 깃발
     beam(trim,V(s*1.9,2.62,0),V(s*2.5,2.74,0),.08);
-    put('box',ink,s*2.24,2.12,0,.46,.98,.05);
-    put('box',trim,s*2.24,1.61,0,.46,.07,.06);
-    put('box',milk,s*2.24,2.2,0,.17,.17,.08,0,0,.785);
+    put('box',enamel,s*2.24,2.12,0,.46,1.075,.05);
+    put('box',ink,s*2.24,2.13,0,.401,1.025,.063);
+    for(const y of [2.51,1.74,1.665])put('box',trim,s*2.24,y,0,.45,.031,.073);
+    put('box',trim,s*2.24,2.2,0,.213,.213,.073,0,0,.785);
+    put('box',enamel,s*2.24,2.2,0,.147,.147,.08,0,0,.785);
+    put('bud',milk,s*2.24,2.2,0,.104,.194,.114);
+    for(const v of [-1,0,1])put('cone',trim,s*2.24+v*.154,1.502+Math.abs(v)*.033,0,.057,.193,.057,Math.PI);
     // 단 앞뒤의 돌등
     if(R>4.5)for(const f of [-1,1]){
       const u=s*1.92,z=f*1.42;
@@ -56,48 +84,47 @@ function archway(kit,g,ink){
     put('box',pale[(i*3)%4],p.x,p.y,0,.485,.62,.7,0,0,angle);
     const q=at(i+.5,PIER-.33),o=at(i+.5,PIER+.33);
     put('box',ink,q.x,q.y,0,.36,.07,.56,0,0,angle);put('box',trim,o.x,o.y,0,.54,.08,.78,0,0,angle);
+    for(const f of [-1,1]){
+      put('box',enamel,p.x,p.y,f*.352,.361,.461,.032,0,0,angle);
+      put('box',i%2===0?ink:pale[1],p.x,p.y,f*.373,.312,.406,.019,0,0,angle);
+      put('box',trim,p.x,p.y,f*.396,.14,.14,.038,0,0,angle+.785);
+      put('bud',milk,p.x,p.y,f*.418,.083,.128,.096,0,0,angle);
+    }
   }
   // 머리 위의 둥근 문장
   const top=SPRING+PIER+.62;
   put('box',pale[0],0,top-.55,0,.9,.4,.8);
-  for(const f of [0,1])put('pole',f?ink:trim,0,top,0,f?1.32:1.52,f?.34:.26,f?1.32:1.52,Math.PI/2,0,0);
-  for(const s of [-1,1])put('peak',trim,s*1.62,SPRING+.42,0,.3,.66,.3,0,0,-s*.12);
-  emblem(kit,g.id,(x,y)=>V(x*.62,top+(y-.52)*.62,0));
+  for(const [r,d,c] of [[1.488,.667,dark],[1.412,.761,trim],[1.299,.842,ink],[1.222,.89,enamel]])
+    put('pole',c,0,top,0,r,d,r,Math.PI/2,0,0);
+  for(const s of [-1,1]){
+    put('peak',trim,s*1.77,SPRING+.396,0,.282,.691,.278,0,0,-s*.144);
+    put('bud',enamel,s*1.795,SPRING+.831,0,.235,.396,.235);
+  }
+  if(!relief)emblem(kit,g.id,(x,y)=>V(x*.62,top+(y-.52)*.62,0));
 }
 function emblem({beam,put},id,to){
-  const bar=(x,y,u,v,w=.085)=>beam(milk,to(x,y),to(u,v),w*.8,.42);
+  const bar=(x,y,u,v,w=.085)=>beam(milk,to(x,y),to(u,v),w*.8,.944);
   if(id==='balance'){
     bar(0,.06,0,.97);bar(-.72,.72,.72,.72);
     for(const s of [-1,1]){bar(.58*s,.72,.58*s,.39);bar(.36*s,.36,.80*s,.36,.13)}
   }else if(id==='shadow'){
     for(let i=0;i<9;i++)bar(Math.sin(i*.42)*.5,.52-Math.cos(i*.42)*.5,Math.sin((i+1)*.42)*.5,.52-Math.cos((i+1)*.42)*.5,.17);
   }else if(id==='sift'){
-    for(let i=-1;i<=1;i++)for(let j=0;j<3;j++){const p=to(i*.4,.12+j*.4);put('bud',milk,p.x,p.y,0,.17,.17,.46)}
+    for(let i=-1;i<=1;i++)for(let j=0;j<3;j++){const p=to(i*.4,.12+j*.4);put('bud',milk,p.x,p.y,0,.2,.2,1.24)}
   }else if(id==='water'){
     for(let i=0;i<3;i++){const a=i*Math.PI/3+Math.PI/6;bar(-.62*Math.cos(a),.52-.62*Math.sin(a),.62*Math.cos(a),.52+.62*Math.sin(a),.12)}
   }else if(id==='fire'){
     for(const s of [-1,1])bar(.68*s,.05,.15*s,.72,.2);
-    const p=to(0,.95);put('bud',trim,p.x,p.y,0,.2,.32,.46);
+    const p=to(0,.95);put('bud',trim,p.x,p.y,0,.2,.32,1.24);
   }else{
     for(const y of [.12,.92])bar(-.5,y,.5,y,.12);
     bar(-.46,.12,.46,.92,.1);bar(-.46,.92,.46,.12,.1);
   }
 }
-// 문 안쪽에 드리운 빛의 막. 위로 갈수록 옅다.
-function veil(ink){
-  const r=PIER-.38,shape=new T.Shape();
-  shape.moveTo(-r,FLOOR);shape.lineTo(-r,SPRING);shape.absarc(0,SPRING,r,Math.PI,0,true);shape.lineTo(r,FLOOR);
-  const geo=new T.ShapeGeometry(shape,10),{position}=geo.attributes,color=new Float32Array(position.count*4),c=new T.Color(ink).lerp(new T.Color(0xffffff),.45);
-  for(let i=0;i<position.count;i++)color.set([c.r,c.g,c.b,position.getY(i)<1?.62:.12],i*4);
-  geo.setAttribute('color',new T.BufferAttribute(color,4));
-  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}));
-  mesh.name='빛의 막';mesh.renderOrder=2;return mesh;
-}
-
 // Keep the path through the centre walkable. Only the piers collide with the traveller.
-export function shrinePaths(port,snow,blocks,iceBlocks,book){
+export function shrinePaths(port,snow,blocks,iceBlocks,book,reliefs,pigment,dial){
   const gold=0xffc45b, stone=0x345452, ivory=0xffe7ae;
-  const markers=[];
+  const markers=[],glass=cabochon(),goldwork=halo();
   const across=new T.Group();across.name='바다 건너 별들판';port.add(across);starIsle(across);
   for(const g of routes){
     const pier=g===dock||g===ridge, group=new T.Group(), kit=palette(group);
@@ -106,46 +133,62 @@ export function shrinePaths(port,snow,blocks,iceBlocks,book){
     group.position.set(g.x,height,g.z);
     (g.ice?snow:port).add(group);
     group.name=g.name;
+    let curtain;
     if(pier){
+      signboard(group,g.name,0,2.9,0);
+      blocks.push({x:g.x,z:g.z,w:.63,d:.63,h:height+1.25});
+      if(g===dock&&dial){
+        markers.push({g,spin:transitDial(group,dial)});
+        continue;
+      }
       put('pole',stone,0,.52,0,.62,1.04,.62);
       put('taper',gold,0,1.05,0,.88,.17,.88);
       put('pole',ink,0,1.16,0,.62,.15,.62);
-      signboard(group,g.name,0,2.9,0);
       if(g===ridge){
         for(const side of [-1,1])for(let i=0;i<4;i++){
           const x=side*(.45+i*.15),y=1.93+i*.08;
           beam(i%2?ivory:gold,V(x,y,0),V(x+side*.52,y+.24+i*.07,0),.11,.14);
         }
       }
-      blocks.push({x:g.x,z:g.z,w:.63,d:.63,h:height+1.25});
     }else{
-      archway(kit,g,ink);
+      archway(kit,g,ink,reliefs?.[g.id]);
       const R=wide(g),into=g.ice?iceBlocks:blocks;
-      for(const side of [-1,1])into.push({x:g.x+side*PIER,z:g.z,w:.86,d:.86,h:height+3.2});
+      const along=gateAxis(g)==='x';
+      if(along)group.rotation.y=Math.PI/2;
+      for(const side of [-1,1])into.push({x:g.x+(along?0:side*PIER),z:g.z+(along?side*PIER:0),w:.86,d:.86,h:height+3.2});
       into.push({x:g.x,z:g.z,w:R*1.45,d:R*1.45,h:height+FLOOR,step:true});
-      group.add(veil(ink));
+      curtain=lightCurtain(ink,FLOOR,SPRING,PIER-.38);
+      group.add(curtain.mesh);
     }
-    kit.finishLandmark();
-    const gem=new T.Mesh(new T.OctahedronGeometry(pier?.27:.33),new T.MeshStandardMaterial({color:ink,emissive:ink,emissiveIntensity:.55}));
-    const ring=new T.Mesh(new T.TorusGeometry(pier?.45:.65,.044,7,32),new T.MeshBasicMaterial({color:gold}));
+    const masonry=kit.finishLandmark(reliefs?.[g.id]);
+    if(!pier)ageStone(masonry,pigment);
+    const gem=new T.Mesh(glass,new T.MeshStandardMaterial({color:ink,vertexColors:true,emissive:ink,
+      emissiveIntensity:.21,metalness:.17,roughness:.21}));
+    const ring=new T.Mesh(goldwork,new T.MeshBasicMaterial({color:gold}));
+    if(pier)gem.scale.set(.8,1.12,.8);
+    else gem.scale.y=1.41;
     ring.position.y=pier?1.96:2.5;
-    group.add(ring,gem);markers.push({g,ring,gem});
+    group.add(ring,gem);markers.push({g,ring,gem,curtain,pier});
   }
   const quiet=matchMedia('(prefers-reduced-motion:reduce)');
   function update(t,ice){
-    for(const {g,gem,ring} of markers){
+    for(const {g,gem,ring,curtain,pier,spin} of markers){
       if(g.ice!==ice)continue;
       const phase=quiet.matches?0:t;
       const selected=book.waypoint===g, cleared=book.cleared.includes(g.id);
+      if(spin){spin(t,selected);continue}
       gem.position.y=ring.position.y+.09*Math.sin(phase*2);
       gem.rotation.y=phase*.93;
-      gem.scale.y=1.41;
-      gem.material.emissiveIntensity=selected?1.3:cleared?.08:.56;
-      gem.material.color.setHex(cleared?0x84edd5:g.color||0x20b9ad);
+      const locked=!cleared&&!canVisit(g.id,book.cleared);
+      curtain?.update(phase,selected,cleared,locked);
+      gem.material.emissiveIntensity=selected?.55:cleared?.12:.21;
+      gem.material.color.setHex(cleared?0x84edd5:locked?0x737991:g.color||0x20b9ad);
+      gem.material.emissive.copy(gem.material.color);
       ring.material.color.setHex(selected?0xfffdbe:cleared?0x75dfbb:canVisit(g.id,book.cleared)?gold:0x827d85);
       // 다섯 지킴이가 깨어난 뒤의 시간의 문.
       if(g.id==='strata')ring.rotation.y=canVisit(g.id,book.cleared)?phase*.8:0;
-      ring.scale.setScalar(selected?1.1+.12*Math.sin(phase*3):1);
+      ring.rotation.z=.11*Math.sin(phase*.86);
+      ring.scale.setScalar((pier?.737:1)*(selected?1.1+.095*Math.sin(phase*3):1));
     }
   }
   function near(p,ice){

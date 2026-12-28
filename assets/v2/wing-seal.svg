@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 110" fill="none" stroke="#a53723" stroke-linecap="round" stroke-linejoin="round">
+  <title>별돛나루 우편 검객의 날개 소인</title>
+  <g transform="rotate(-12 56 56)">
+    <g stroke-width="2.1">
+      <circle cx="55" cy="55" r="51" stroke-dasharray="91 2 5 1 68 3 92 1 28 2 61 2"/>
+      <circle cx="55" cy="55" r="46" stroke-width="1.2"/>
+      <path d="M14 55a41 41 0 0 1 82 0M96 60a41 41 0 0 1-82 0" stroke-width="3" stroke-dasharray="1 4"/>
+      <!-- Bifurcated tail, folded letter, and the keeper's star -->
+      <path d="M16 43q28 3 39 14 16-13 39-14-4 9-24 14l15-1q-4 6-20 8l11 1q-7 6-16 6l4 11-9-5-9 5 4-11q-10 0-16-6l11-1q-16-2-20-8l15 1q-20-5-24-14Z" fill="#a53723" stroke-width="1.1"/>
+      <path fill="#fbebc6" stroke-width="2" d="M36 49h38v23H36z"/>
+      <path d="m37 71 14-12m22 12L59 59M36 49l19 15 19-15"/>
+      <path fill="#a53723" stroke-width="1.1" d="m55 17 3.6 12.4L71 33l-12.4 3.6L55 49l-3.6-12.4L39 33l12.4-3.6Z"/>
+      <path d="M30 38l2-2m42-4 3-3M39 28l-1-2m39 14 2 1M53 85h4"/>
+      <path d="M99 46c10-8 17 5 29-5M100 53c10-8 17 5 29-5M100 60c10-8 17 5 29-5M99 67c10-8 17 5 29-5"/>
+    </g>
+  </g>
+</svg>

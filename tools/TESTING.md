@@ -1,5 +1,23 @@
 # 무무 행성 검사 도구
 
+## 항해사 리그, 표정과 촬영
+
+[블렌더 제작과 다시 열기](../art/sky-navigator/v04/README.md) · [검수 기록](../reports/2026-12-27/NAVIGATOR.md)
+
+```powershell
+node tools/check-pilot-rig.mjs
+node tools/check-pilot-lids.mjs --sweep
+node tools/check-pilot-grip.mjs
+node tools/check-pilot-fittings.mjs
+node tools/play-isolated.cjs tools/check-pilot-portrait.cjs --portrait --poses --expressions --details
+node tools/play-isolated.cjs tools/check-pilot-portrait.cjs --touch --reduce --poses
+node tools/play-isolated.cjs tools/check-pilot-portrait.cjs --quick --pad --mixed --poses
+node tools/play-isolated.cjs tools/check-pilot-portrait.cjs --quick --v03
+node tools/play-isolated.cjs tools/check-wind-play.cjs --inspect --again --order=gji
+```
+
+브라우저 검사는 5512 로컬 서버와 Playwright가 필요하다. 사진 검사는 5가지 화면과 각각의 200% 확대에 해당하는 CSS 크기에서 얼굴·전신·등과 세 무기 자세를 확인한다. `--quick`은 데스크톱만 확인한다. `--v03`은 v04 요청을 404로 처리해 이전 모델로 복구하는지 검사한다. 실제 플레이 도중 선택한 옷은 `--coat=frost`, `--coat=swallow`, `--coat=moth`로 구분한다.
+
 ## 통합판 성능 측정
 
 사당 진입 검사는 `node tools/check-shrine-frames.cjs balance --check`를 실행한다. 사당 ID는 `balance`, `shadow`, `sift`, `water`, `fire`, `strata`다. 전환 안내가 사라질 때부터 90프레임을 빠짐없이 측정하며 로컬 회귀 검사 기준은 최장 250ms 미만이다. `--trace`는 느린 WebGL 호출을 기록한다. `balance --field`는 별들판에서 들어간다. `AUDIT_URL`로 공개 주소를 지정할 수 있고 `--counter-script`를 쓰면 실제 집계 스크립트를 받아 집계 요청만 브라우저에서 대체한다. 모든 검사는 새 브라우저 프로필을 쓴다.
