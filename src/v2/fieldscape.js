@@ -259,7 +259,16 @@ export function buildField(parent,f,art,models,flora,dial){
        const m=single('salt_outcrop');if(m)stand(g,m,0,0,0,i*2.1);else{const p=palette(g);p.put('rock',stone[3],0,.45,0,1.4,1.1,1.3);p.finish()}
        for(let n=0;n<5;n++){const a=n/5*PI*2+.3,k=single('shard_'+c.look)??new T.Mesh(c.look==='cube'?new T.BoxGeometry(.22,.22,.22):c.look==='hex'?new T.CylinderGeometry(.14,.14,.32,6):new T.IcosahedronGeometry(.17),new T.MeshLambertMaterial({color:0xcfe3ea}));
          k.scale.setScalar(1.5);stand(g,k,sin(a)*.98,.17,cos(a)*.98,a);if(c.look!=='cube')k.rotation.set(n*1.3,a,n*2.1)}
-     }else if(!s.cands[1])g.add(legendary(c.look));
+     }else if(!s.cands[1]){
+       const plant=legendary(c.look);g.add(plant);
+       // Keep the light in the field, even when its pickup disappears.
+       if(!v.glow){
+         v.glow=new T.PointLight(0xffffff,0,11,1.7);
+         v.glow.name='채집물 불빛';root.add(v.glow);
+       }
+       v.glow.color.setHex(plant.userData.glow);
+       v.glow.position.copy(g.position);v.glow.position.y+=1.2;
+     }
      else{const m=single(c.look)??plain(c.look);stand(g,m,0,s.kind==='fruit'?c.ok?1.5:2.45+(i%2)*.22:0,0,i*1.7);if(s.kind!=='fruit')m.scale.setScalar(1.25)}
      return g;
    });

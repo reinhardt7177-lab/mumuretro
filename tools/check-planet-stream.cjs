@@ -101,6 +101,12 @@ const rows=[],errors=[],files=new Set(),base=process.env.AUDIT_URL||'http://127.
      await p.waitForFunction(()=>!document.querySelector('#use').hidden&&document.querySelector('#use').textContent.includes('제비깃'));
      await p.keyboard.press('e');
      await p.waitForFunction(()=>preview.wild&&!preview.flight);
+     const lights=await p.evaluate(()=>{
+       const lamps=[];
+       preview.scene.traverseVisible(o=>{if(o.isPointLight&&o.name==='채집물 불빛')lamps.push(o.intensity)});
+       return [lamps.length,preview.field.sites.filter(s=>s.cands&&!s.cands[1]&&s.kind!=='salt').length];
+     });
+     assert.ok(lights[1]>0&&lights[0]===lights[1],'one stable light per rare pickup: '+lights);
      const state=await p.evaluate(()=>({blocks:preview.field.blocks.length,items:preview.field.sites.map(s=>[s.kind,s.seed])}));
      if(pass){assert.deepEqual(state,initial);break}
      initial=state;

@@ -104,10 +104,11 @@ export function purificationScene(camera,avatar,chime){
      ornament.position.add(new T.Vector3(0,3.4,-5.3));scene.add(ornament);
    }
    for(const q of lanes)q.bolt.geometry=missiles[state.id];
-   shrine.add(figure);draw();return true;
+   shrine.add(figure);document.body.classList.add('purifying');draw();return true;
  }
  function exit(){
    if(!state)return;
+   document.body.classList.remove('purifying');
    owner.add(avatar);shrine.remove(figure);camera.zoom=oldZoom;camera.updateProjectionMatrix();
    if(ornament)scene.remove(ornament);
    owner=figure=model=state=ornament=null;
