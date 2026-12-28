@@ -195,7 +195,11 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
    return Math.abs(at.x-RING_X[i])<.85?i:null;
  }
  const order=['첫째','둘째','셋째'];
+ const shortcut=()=>!aboard&&!state.crank&&actor.position.z>8.9&&!page&&!film&&!fly;
+ let stars=0;
  const prompt=()=>{
+   if(drift.now?.intro)return 'E — 갑판으로';
+   if(shortcut())return 'E — 별바람 타고 바로 착륙';
    if(fly)return aboard&&drift.now.t>1&&drift.now.t<drift.now.gate-3?`E — 바로 ${drift.names[to]}에 내려앉기`:null;
    if(film||page||near===null)return null;
    if(near==='winch')return 'E — 손잡이 돌리기  '+state.crank+' / '+CRANKS;
@@ -204,7 +208,7 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
    if(near==='lever')return awake(state)?'E — 엔진 점화':`엔진이 잠들어 있다. 불이 ${FIRES-count(state)}개 모자라다.`;
    return Number.isInteger(near)?`E — ${order[near]} 고리 돌리기 · 지금 ${state.rings[near]}`:room.prompt(near,actor.position,state);
  };
- const goal=()=>fly?drift.now.t>drift.now.gate-3&&drift.now.ports.length>1?'내릴 곳으로 몰기':`별고리 ${drift.now.got} / ${drift.now.rings.length}`:aboard?'점화 손잡이로 떠나기':state.crank<CRANKS?'배 옆에 뜬 상자 건지기':!state.book?'소포 열어 보기':!state.read?'낡은 수첩 펴 보기':
+ const goal=()=>shortcut()?'별고리 '+stars+'개 · 착륙 또는 갑판 탐험':fly?drift.now.t>drift.now.gate-3&&drift.now.ports.length>1?'내릴 곳으로 몰기':`별고리 ${drift.now.got} / ${drift.now.rings.length}`:aboard?'점화 손잡이로 떠나기':state.crank<CRANKS?'배 옆에 뜬 상자 건지기':!state.book?'소포 열어 보기':!state.read?'낡은 수첩 펴 보기':
    awake(state)?'점화 손잡이 당기기':Number.isInteger(near)?'별을 세어 항로 맞추기':room.goal(near,state)??`엔진 불 켜기 ${count(state)} / ${FIRES}`;
  function act(){
    if(near==='winch'){state.crank++;ring('crank');if(state.crank===CRANKS)ring('land');keep()}
@@ -233,9 +237,9 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
    if(id==='ignite')actor.setAt(1.2,-3.4,-1);
  }
  // 점화가 끝나면 배를 조금 멀리서 뒤따르며 직접 몬다.
- function depart(){
-   film=null;fly=true;drift.start(aboard?aboard.ports:['first']);actor.setAt(1.2,-3.4,-1);
-   hull.rotation.set(0,Math.PI,0);hull.scale.setScalar(SMALL);tell(aboard?'':'기울이는 쪽으로 배가 간다. 별고리를 지나 모험의 별로.');
+ function depart(intro=false){
+   film=null;fly=true;drift.start(aboard?aboard.ports:['first'],intro);actor.setAt(1.2,-3.4,-1);
+   hull.rotation.set(0,Math.PI,0);hull.scale.setScalar(SMALL);tell(intro?'별고리를 따라가자! 놓쳐도 괜찮아.':aboard?'':'기울이는 쪽으로 배가 간다. 별고리를 지나 모험의 별로.');
  }
  function cruise(dt,intent){
    const f=drift.now,event=drift.step(-intent.x,intent.y,dt);
@@ -246,6 +250,12 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
    world(V(-6+6*u,4-19*u,-92+42*u),1.05+2*u*u);
    eye.set(f.x*.74,f.y*.62+7,24*tall);aim.set(f.x*.88,f.y*.75+1.2,-20);eye.y+=shake*Math.sin(clock*39);
    camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(aim);
+   if(f.intro&&(intent.action||f.t>=f.end)){
+     stars=f.got;fly=false;drift.stop();hull.scale.setScalar(1);hull.rotation.set(0,0,0);hull.position.set(0,0,0);
+     world(PLANET,1.35);begin('wake');
+     if(intent.action)skip();else{film.t=4.4;shoot()}
+     return;
+   }
    if(f.t>=f.end||aboard&&intent.action&&f.t>1)leave();
  }
  const eye=V(0,0,0),aim=V(0,0,0);
@@ -321,6 +331,7 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
      if(film.t>=span[film.id]){skip();return}
      shoot();return;
    }
+   if(intent.action&&shortcut()){ring('sail');leave();return}
    near=page?null:reach();animate(dt);
    if(!page){if(intent.action)act();if(film){shoot();return}actor.update(dt,intent,camera)}
    actor.updateCamera(camera,look,dt);
@@ -393,7 +404,7 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
    rings.forEach((r,i)=>r.at=state.spun[i]);orbs.forEach((o,i)=>o.visible=!!back?.cleared.includes(gates[i].id));
    home=avatar.parent;size=avatar.scale.x;avatar.position.set(0,0,0);avatar.rotation.set(0,0,0);avatar.scale.setScalar(1);carrier.add(avatar);
    actor.setAt(D.entry.x,START,-1);
-   if(back||state.crank){look.yaw=0;look.camPitch=.3;animate(0);actor.updateCamera(camera,look,0)}else{begin('wake');animate(0);shoot()}
+   if(back||state.crank){look.yaw=0;look.camPitch=.3;animate(0);actor.updateCamera(camera,look,0)}else if(saved){begin('wake');animate(0);shoot()}else{depart(true);cruise(0,{x:0,y:0})}
    renderer.render(scene,camera);
  }
  animate(0);
@@ -406,7 +417,7 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
  }
  await ready(gentle);
  return {enter,ready,leave,other,rehearse,rest,step,skip,look,actor,talk,state,scene,mood:'sail',ship:true,errand,
-   get inside(){return 'ship'},get prompt(){return prompt()},get goal(){return goal()},get name(){return '우주 범선'},
+   get shortcut(){return shortcut()},get inside(){return 'ship'},get prompt(){return prompt()},get goal(){return goal()},get name(){return '우주 범선'},
    get power(){return false},get film(){return film},get flying(){return fly},get voyage(){return drift.now},get mist(){return fly?smooth((drift.now.t-drift.now.end+1.3)/1.2):0},get line(){return line()},get lifted(){return raised},
    // 앞에는 물음 여섯, 뒷장에는 이 별로 오는 길. 답은 어디에도 없다.
    log(){state.read=true;keep();return {title:'물음 여섯',ask:'답은 한 줄도 없다.',pages:[...Object.values(NOTES).map(n=>['q',n.q]),['h2','뒷장 · '+manual.title],['p',manual.lead],...manual.lines(state).map((l,i)=>['b',l+(state.lit[i]?' (켰다)':'')]),...manual.lane.map(l=>['q',l]),['p',manual.mine]]}},

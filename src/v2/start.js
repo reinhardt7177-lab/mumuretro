@@ -2,6 +2,7 @@
 const overlay = document.getElementById('load');
 const recovery = document.getElementById('recovery');
 const message = overlay.querySelector('small');
+document.getElementById('lane').after(overlay.querySelector('.by').cloneNode(true));
 recovery.querySelector('button').addEventListener('click', () => location.reload());
 function explain(text, fatal = false) {
   if (fatal) overlay.dataset.failed = 'true';

@@ -58,8 +58,67 @@ for (const name of ['src/v2/play.js','src/v2/navigator.js','assets/v2/horizon.pn
   'assets/textures/fieldwork-canopy-v01.png','assets/audio/bgm/planet.mp3']) {
   assert.ok(manifest.files[name], name);
 }
-assert.equal(Object.keys(manifest.files).filter(name=>/^assets\/v2\/rooms\/[^/]+\.bin$/.test(name)).length,28,
-  'six indoor packs with all 28 model payloads');
+const packed = Object.keys(manifest.files).filter(name=>/^assets\/v2\/rooms\/[^/]+\.bin$/.test(name));
+const keepers = ['shadow','balance','sift','water','fire','strata'];
+assert.ok(manifest.files['src/v2/keeperCourt.js']);
+for(const id of keepers){
+  const raw='assets/models/keeper-court/'+id+'.glb', bundle='assets/v2/rooms/'+id+'.bin';
+  assert.ok(packed.includes(bundle)&&manifest.files[raw],id+' keeper sculpture and fallback');
+  const glb=fs.readFileSync(path.join(dist,raw));
+  assert.ok(require('node:zlib').gunzipSync(fs.readFileSync(path.join(dist,bundle))).equals(glb),id+' model mismatch');
+  const doc=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
+  const required=['Lantern','Orrery','Pennant','Pavement'];
+  if(id==='shadow'||id==='sift')required.push('Keeper');
+  if(id==='shadow')required.push('Capstan','Cage','Slider','Wheel');
+  for(const part of required){
+    const node=doc.nodes.find(n=>n.name===id+'_'+part);
+    assert.ok(node,id+' '+part);
+    const attributes=doc.meshes[node.mesh].primitives[0].attributes;
+    for(const field of ['POSITION','NORMAL','COLOR_0','TEXCOORD_0'])assert.ok(field in attributes,part+' '+field);
+  }
+}
+const vistas=['gatehouses',...keepers.map(id=>'vista-'+id)];
+assert.ok(manifest.files['src/v2/shrineVista.js']);
+for(const name of vistas){
+  const raw='assets/models/shrine-vistas/'+name+'.glb', bundle='assets/v2/rooms/'+name+'.bin';
+  assert.ok(packed.includes(bundle)&&manifest.files[raw],name+' landscape and fallback');
+  const glb=fs.readFileSync(path.join(dist,raw));
+  const compressed=fs.readFileSync(path.join(dist,bundle));
+  assert.ok(compressed.length<800*1024,name+' scenery transfer budget');
+  assert.ok(require('node:zlib').gunzipSync(compressed).equals(glb),name+' landscape mismatch');
+  const doc=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
+  const parts=name==='gatehouses'?keepers.map(id=>id+'_Gate'):['Court','Vale','Range'].map(layer=>name.slice(6)+'_'+layer);
+  for(const part of parts){
+    const node=doc.nodes.find(n=>n.name===part);
+    assert.ok(node,part);
+    const mesh=doc.meshes[node.mesh];
+    assert.equal(mesh.primitives.length,1,part+' should draw in one batch');
+    for(const key of ['POSITION','NORMAL','COLOR_0','TEXCOORD_0'])assert.ok(key in mesh.primitives[0].attributes,part+' '+key);
+  }
+}
+const editions=fs.readFileSync(path.join(dist,'src/v2/keeperEditions.js'),'utf8');
+const approved=JSON.parse(editions.match(/export const approved=([\s\S]+);/)[1]);
+assert.deepEqual(Object.keys(approved).sort(),[...keepers].sort());
+for(const id of keepers){
+  const name='assets/models/keeper-figures/'+id+'.glb';
+  assert.ok(manifest.files[name],name);
+  const bytes=fs.readFileSync(path.join(dist,name));
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),approved[id],name);
+}
+assert.ok(manifest.files['assets/models/keeper-figures/shadow.json']);
+assert.ok(manifest.files['assets/models/guardian-regalia/glaze.jpg']);
+for(const id of keepers){
+  const raw='assets/models/guardian-regalia/dress-'+id+'.glb', bundle='assets/v2/rooms/dress-'+id+'.bin';
+  const bytes=fs.readFileSync(path.join(dist,raw));
+  assert.ok(packed.includes(bundle)&&manifest.files[raw]);
+  assert.ok(require('node:zlib').gunzipSync(fs.readFileSync(path.join(dist,bundle))).equals(bytes));
+  const doc=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
+  const node=doc.nodes.find(n=>n.name==='dress-'+id);
+  assert.ok(node);
+  const mesh=doc.meshes[node.mesh].primitives[0];
+  for(const attr of ['POSITION','NORMAL','TEXCOORD_0','TEXCOORD_1','COLOR_0'])assert.ok(attr in mesh.attributes);
+}
+assert.equal(packed.length-2*keepers.length-vistas.length,28,'original 28 indoor model payloads');
 const wasm = new WebAssembly.Module(fs.readFileSync(path.join(dist,'assets/v2/landscape.wasm')));
 const api = new WebAssembly.Instance(wasm).exports;
 assert.ok(api.shader_size()>0 && api.grid(3,3)>0 && api.scenery(0)>0);

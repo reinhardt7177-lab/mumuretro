@@ -85,10 +85,31 @@
 #load.failed{flex-direction:column;gap:18px;padding:28px;text-align:center;letter-spacing:0;line-height:1.7}#load.failed p{max-width:460px;font-size:14px}#load button{border:0;border-radius:28px;padding:14px 28px;background:#17695f;color:white;font:inherit;cursor:pointer}#save-status{position:fixed;left:16px;top:14px;z-index:25;background:#f4faf0e8;color:#27453e;padding:6px 12px;border-radius:18px;font-size:11px;pointer-events:none}#save-status[hidden]{display:none}body.titling #save-status{display:none}
 </style>
 <link rel="stylesheet" href="assets/ui/field-hud-v01.css">
+<link rel="stylesheet" href="assets/ui/mumuclass.css">
 </head>
 <body>
   <canvas id="c"></canvas>
-  <div id="load" role="status" aria-live="polite"><img src="assets/ui/navigation-rose.webp" width="76" height="76" alt=""><span>행성을 빚는 중…</span></div>
+<div id="load" class="starlight">
+ <picture><source media="(max-aspect-ratio:1/1)" srcset="assets/ui/starlight-tall.webp"><img src="assets/ui/starlight-wide.webp" alt="" fetchpriority="high"></picture>
+ <div class="publisher" aria-label="무무클래스">
+  <svg viewBox="0 0 48 40" fill="currentColor" aria-hidden="true">
+   <path d="M24 0q1 9 10 11-9 2-10 11-1-9-10-11Q23 9 24 0M37 2q.7 4 5 5-4 1-5 5-1-4-5-5 4-1 5-5"/>
+   <path d="M7 13q10 2 15.5 13v10Q17 27 7 26zm34 0Q31 15 25.5 26v10Q31 27 41 26zM2 19l3 1v8q9 1 15 9-8-5-18-5zm44 0-3 1v8q-9 1-15 9 8-5 18-5z"/>
+  </svg>
+  MUMUCLASS
+ </div>
+ <div class="classic-name">무무 행성</div>
+ <div class="landfall"><i aria-hidden="true"></i><span role="status">행성을 빚는 중…</span></div>
+ <nav class="by" aria-label="무무클래스">
+  <a href="https://mumuclass.kr/" target="_blank" rel="noopener noreferrer" aria-label="무무클래스 홈페이지 (새 탭)">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 2l10 9m-18-1v11h6v-7h4v7h6V10"/></svg>무무클래스
+  </a>
+  <a href="https://www.instagram.com/mumuclass/" target="_blank" rel="noopener noreferrer" aria-label="인스타그램 @mumuclass (새 탭)">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.5"/><circle cx="18" cy="6" r=".65"/></svg>@mumuclass
+  </a>
+  <span>Made by <strong>불곰코끼리</strong></span>
+ </nav>
+</div>
   <div id="prompt"></div>
   <div id="note"></div>
   <div id="hint"></div>

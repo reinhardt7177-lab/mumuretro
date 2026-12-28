@@ -1,6 +1,13 @@
 // Large models used by the six interiors. Source GLBs remain available
 // for classic.html, unsupported browsers and interrupted transfers.
 export const roomPacks=[
+  'guardian-regalia/dress-balance','guardian-regalia/dress-water','guardian-regalia/dress-shadow',
+  'guardian-regalia/dress-fire','guardian-regalia/dress-strata','guardian-regalia/dress-sift',
+  'shrine-vistas/gatehouses',
+  'shrine-vistas/vista-balance','shrine-vistas/vista-water','shrine-vistas/vista-shadow',
+  'shrine-vistas/vista-fire','shrine-vistas/vista-strata','shrine-vistas/vista-sift',
+  'keeper-court/shadow','keeper-court/sift','keeper-court/strata',
+  'keeper-court/fire','keeper-court/balance','keeper-court/water',
   'balance-temple-v08','heritage/balance-deity',
   'adventure/balance-mechanisms-v01','adventure/balance-onboarding-v01',
   'adventure/twin-shadow-v02','adventure/moon-sanctum-v01','adventure/moon-courts-v03',

@@ -51,8 +51,7 @@ const CSS = `
 #title :is(button,a):focus-visible{outline:3px solid #fff5bf;outline-offset:3px}
 #title .confirm-row{display:flex;flex-wrap:wrap;gap:8px}
 #title .confirm-row button{flex:1 1 112px}
-#title .by{font-size:12px;color:#cdd4c8;margin:0 0 auto;display:flex;align-items:center;gap:5px}
-#title .by a{color:#f1dfa7;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:3px}
+#title .by{margin:0 0 auto;justify-content:flex-start}
 #title [hidden]{display:none!important}
 body.titling #hint,body.titling #prompt,body.titling #touchUI{display:none!important}
 @media (max-width:680px){
@@ -79,17 +78,28 @@ body.titling #hint,body.titling #prompt,body.titling #touchUI{display:none!impor
   #title .t{font-size:33px}
   #title .rose{width:33px}
 }
+@media (max-width:270px){
+  #title .wordmark{flex-wrap:wrap}
+  #title .t{font-size:27px;word-break:keep-all}
+}
 @media (prefers-reduced-motion:reduce){#title.out{transition:none}}
 `;
 
-const SITE = 'https://mumuclass.kr';
+
 export function buildTitle(onStart, { save = null, saveStatus = 'empty', onNew = () => true, onTogether = () => {} } = {}) {
   const style = document.createElement('style'); style.textContent=CSS; document.head.appendChild(style);
   const el = document.createElement('div'); el.id = 'title';
   const wordmark='<div class="wordmark"><img class="rose" src="assets/ui/navigation-rose.webp" width="160" height="160" alt=""><h1 class="t">무무 행성</h1></div>';
   el.innerHTML = '<div class="menu"><div class="lock">'+wordmark+'<div class="rule"></div><p class="s1">작은 별을 걸어서</p><p class="s2">사당 여섯 · 수첩 한 권</p></div>'
     + '<div class="actions"><p class="save-info"></p><button class="go" type="button">탐사 시작</button><button class="together" type="button">같이 하기 · 최대 3명</button><button class="secondary new" type="button" hidden>새 탐사 시작</button><p class="save-detail">이 브라우저에 자동 저장된다.</p><div class="confirm-row" hidden><button class="secondary cancel" type="button">이어갈 기록 유지</button><button class="secondary confirm" type="button">새로 시작</button></div></div>'
-    + '<div class="by">made by <a href="'+SITE+'" target="_blank" rel="noopener">mumuclass.kr</a></div></div>';
+    + '</div>';
+  // The shared planet also mounts this module without a title or loading screen.
+  const credits = document.querySelector('#load .by')?.cloneNode(true);
+  if (credits) {
+    credits.addEventListener('pointerdown', e => e.stopPropagation());
+    credits.addEventListener('click', e => e.stopPropagation());
+    el.querySelector('.menu').append(credits);
+  }
   document.body.appendChild(el);
   let live = false, going = false, ending = false, confirming = false;
   const go = el.querySelector('.go'), info = el.querySelector('.save-info');
@@ -116,9 +126,7 @@ export function buildTitle(onStart, { save = null, saveStatus = 'empty', onNew =
     setTimeout(() => { if (!ending) el.classList.remove('on','out'); }, 430);
     onStart(resume);
   };
-  const link = el.querySelector('.by a');
-  link.addEventListener('pointerdown', e => e.stopPropagation());
-  link.addEventListener('click', e => e.stopPropagation());
+
   go.addEventListener('click', () => { if (ending) location.reload(); else start(); });
   fresh.addEventListener('click', () => {
     confirming = true; together.hidden=true; go.hidden = fresh.hidden = true; confirmRow.hidden = false;

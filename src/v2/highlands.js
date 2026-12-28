@@ -33,6 +33,7 @@ export function highlands(parent,art,kit){
    g.setIndex(art.grid(nx,ny));g.computeVertexNormals();
    if(layer===1)shelf=g.attributes.position;
    add(name,g,material('range',layer));
+   parent.children.at(-1).userData.landscapeSurface=true;
  });
  const firs=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
  const trees=art.geometry(0),bridge=art.geometry(1).setIndex(art.grid(14,62));

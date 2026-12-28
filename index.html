@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="assets/v2/expedition.css">
 <link rel="stylesheet" href="assets/v2/postcards.css">
 <link rel="stylesheet" href="assets/v2/portrait.css">
+<link rel="stylesheet" href="assets/ui/mumuclass.css">
 <script type="importmap">
 {
   "imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"},
@@ -178,8 +179,15 @@
  <div class="inscription"><small id="postmark"></small><h2 id="printTitle"></h2><p id="caption"></p></div>
  <div class="printTools"><a id="keepsake" download>사진 저장</a><button id="putAway" autofocus>돌아가기</button></div>
 </dialog>
-<div id="load" data-stage="1">
- <picture><source media="(max-aspect-ratio:1/1)" srcset="assets/v2/title-tall.webp"><img src="assets/v2/title-wide.webp" alt="" fetchpriority="high"></picture>
+<div id="load" class="starlight" data-stage="1">
+ <picture><source media="(max-aspect-ratio:1/1)" srcset="assets/ui/starlight-tall.webp"><img src="assets/ui/starlight-wide.webp" alt="" fetchpriority="high"></picture>
+ <div class="publisher" aria-label="무무클래스">
+  <svg viewBox="0 0 48 40" fill="currentColor" aria-hidden="true">
+   <path d="M24 0q1 9 10 11-9 2-10 11-1-9-10-11Q23 9 24 0M37 2q.7 4 5 5-4 1-5 5-1-4-5-5 4-1 5-5"/>
+   <path d="M7 13q10 2 15.5 13v10Q17 27 7 26zm34 0Q31 15 25.5 26v10Q31 27 41 26zM2 19l3 1v8q9 1 15 9-8-5-18-5zm44 0-3 1v8q-9 1-15 9 8-5 18-5z"/>
+  </svg>
+  MUMUCLASS
+ </div>
  <svg class="logo" viewBox="0 0 480 130" role="img" aria-label="무무 행성">
   <defs><linearGradient id="gilt" x1="0" y1="0" x2="0" y2="118" gradientUnits="userSpaceOnUse"><stop stop-color="#fffdf0"/><stop offset=".48" stop-color="#ffe9a8"/><stop offset="1" stop-color="#ffb23e"/></linearGradient>
   <g id="letters" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 14H78V52H22ZM4 72H96M50 72V102" transform="translate(20 0)"/><path d="M22 14H78V52H22ZM4 72H96M50 72V102" transform="translate(128 0)"/><path d="M20 10H46M8 27H58M33 34a11 11 0 1 0 .01 0M72 10V62M72 36H90M90 6V66M54 76a15 15 0 1 0 .01 0" transform="translate(256 0)"/><path d="M32 10Q30 36 8 56M32 24Q38 44 56 54M62 32H88M88 6V66" transform="translate(362 0)"/><circle cx="416" cy="91" r="15"/><path d="M389 102Q412 104 443 80" stroke-width="7"/></g></defs>
@@ -195,6 +203,15 @@
   <div id="recovery" hidden><button type="button">다시 열기</button></div>
  </div>
  <noscript><style>#load .landfall{display:none}</style>브라우저에서 JavaScript를 켜고 다시 열어 주세요.</noscript>
+ <nav class="by" aria-label="무무클래스">
+  <a href="https://mumuclass.kr/" target="_blank" rel="noopener noreferrer" aria-label="무무클래스 홈페이지 (새 탭)">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 2l10 9m-18-1v11h6v-7h4v7h6V10"/></svg>무무클래스
+  </a>
+  <a href="https://www.instagram.com/mumuclass/" target="_blank" rel="noopener noreferrer" aria-label="인스타그램 @mumuclass (새 탭)">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.5"/><circle cx="18" cy="6" r=".65"/></svg>@mumuclass
+  </a>
+  <span>Made by <strong>불곰코끼리</strong></span>
+ </nav>
 </div>
 <script type="module" src="src/v2/start.js" onerror="document.querySelector('#load small').textContent='시작 파일을 받지 못했어요. 연결을 확인해 주세요.'; const r=document.getElementById('recovery'); r.hidden=false; r.querySelector('button').onclick=()=>location.reload()"></script>
 <script defer src="https://mumu-visit-counter.reinhardt7177.workers.dev/counter.js" data-app="mumuretro" data-api="https://mumu-visit-counter.reinhardt7177.workers.dev"></script>

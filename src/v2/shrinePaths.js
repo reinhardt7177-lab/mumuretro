@@ -1,3 +1,4 @@
+import {gatehouse} from './shrineVista.js';
 import * as T from 'three';
 import {ageStone,cabochon,halo,lightCurtain} from './archLight.js';
 import {palette,V} from './paint.js';
@@ -122,7 +123,7 @@ function emblem({beam,put},id,to){
   }
 }
 // Keep the path through the centre walkable. Only the piers collide with the traveller.
-export function shrinePaths(port,snow,blocks,iceBlocks,book,reliefs,pigment,dial){
+export function shrinePaths(port,snow,blocks,iceBlocks,book,reliefs,pigment,dial,wings){
   const gold=0xffc45b, stone=0x345452, ivory=0xffe7ae;
   const markers=[],glass=cabochon(),goldwork=halo();
   const across=new T.Group();across.name='바다 건너 별들판';port.add(across);starIsle(across);
@@ -153,6 +154,7 @@ export function shrinePaths(port,snow,blocks,iceBlocks,book,reliefs,pigment,dial
     }else{
       archway(kit,g,ink,reliefs?.[g.id]);
       const R=wide(g),into=g.ice?iceBlocks:blocks;
+      gatehouse(wings,group,g,into);
       const along=gateAxis(g)==='x';
       if(along)group.rotation.y=Math.PI/2;
       for(const side of [-1,1])into.push({x:g.x+(along?0:side*PIER),z:g.z+(along?side*PIER:0),w:.86,d:.86,h:height+3.2});

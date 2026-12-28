@@ -1,3 +1,4 @@
+import {rollingGrass} from './terrainDetail.js';
 import * as T from 'three';
 import {noise} from './paint.js';
 import {paved} from './ground.js';
@@ -116,12 +117,14 @@ export function grassBed(parent,terrain,clearing){
  };
  const patch=new T.Mesh(geometry,mat);
  patch.name='바람을 따라 눕는 풀이삭';patch.frustumCulled=false;patch.receiveShadow=true;
+ geometry.addEventListener('dispose',()=>map.dispose());
  parent.add(patch);
+ const submit=rollingGrass(geometry,map,pick);
  let last;
- return (t,p,light,hit)=>{
+ return (t,p,light,hit,camera)=>{
    patch.visible=!!clearing||p.z>-10&&p.z<104;
    if(!patch.visible){last=undefined;return}
-   geometry.instanceCount=light?count*.5:count;
+   submit(camera,p,light?count*.5:count);
    time.value=t;
    if(hit&&t-hit.at<.52)wake.set(hit.x,hit.z,(t-hit.at)/.52,hit.power);
    else wake.w=0;

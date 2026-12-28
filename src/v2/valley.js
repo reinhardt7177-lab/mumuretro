@@ -50,7 +50,10 @@ export function tiles(scene,terrain,mat,cols,rows,cw,ch){
      }
    }
    patch.setIndex(triangles);patch.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
-   const floor=new T.Mesh(patch,mat);floor.receiveShadow=true;scene.add(floor);
+   patch.boundingBox=bounds;
+   const floor=new T.Mesh(patch,mat);
+   floor.userData.groundTile={first:row*(cols+1)+col,stride:cols+1,width:cw,height:ch,box:bounds};
+   floor.receiveShadow=true;scene.add(floor);
  }
 }
 export function valley(scene,blocks,art,flowers){
@@ -167,8 +170,8 @@ export function valley(scene,blocks,art,flowers){
   tree(x,y-.31,z,.72+random()*.95,random()<.43);
  }
  if(woods){
-   for(const [x,z,h] of [[-9.4,83,7.4],[-7.6,77,5.9],[-10,72,8.4],[7.4,82,7.1],
-     [8.4,71,6.3],[-8,62,6],[11.9,55,7.8],[-8.2,52,6.5],[-10,48,7]]){
+   for(const [x,z,h] of [[-11.6,83,7.4],[-9.2,77,5.9],[-10,72,8.4],[7.4,82,7.1],
+     [8.4,71,6.3],[-8,62,6],[14.1,54.5,7.8],[-8.2,52,6.5],[-10,48,7]]){
      if(road(x,z)>3.6){
        const y=grass(x,z)-.12;
        shadeRoot(x,z,2.9);woods.add(0,x,y,z,h,true);blocks.push({x,z,w:.46,d:.46,h:y+h*.58});
@@ -193,7 +196,7 @@ export function valley(scene,blocks,art,flowers){
  finish();
  bushes(scene,flowers,clumps);
  const bend=windField(scene),blossom=flowers&&border(scene,flowers),sward=grassBed(scene,terrain);
- sky.userData.windField=(t,p,light,hit)=>{bend(t,p);blossom?.(t,p);sward(t,p,light,hit)};
+ sky.userData.windField=(t,p,light,hit,camera)=>{bend(t,p);blossom?.(t,p);sward(t,p,light,hit,camera)};
  // Scatter the flowers independently of the moving grass.
  for(let i=0;i<4400;i++){
    const x=random()*70-32,z=40+random()*51,y=grass(x,z);
@@ -236,7 +239,8 @@ export function lake(scene,renderer,camera,art,sky){
  map.isXRRenderTarget=true;map.texture.colorSpace=T.SRGBColorSpace;
  const mirror=new T.PerspectiveCamera(),dir=V(0,0,0),vp=new T.Matrix4();
  mirror.layers.set(3);mirror.up.set(0,-1,0);
- let stamp=-1;
+ let stamp=-1,delayed=false;
+ const priorEye=V(0,0,0),priorTurn=new T.Quaternion(),priorLens=new T.Matrix4();
  const sea=new T.PlaneGeometry(500,500);sea.rotateX(-Math.PI/2);
  const {breeze:clock,twilight}=sky.material.uniforms;
  const coast={value:1},swimmer={value:new T.Vector4()};
@@ -328,14 +332,20 @@ export function lake(scene,renderer,camera,art,sky){
    }`
  }));
  scene.add(water);
- return (t,onHill,p,light,bay)=>{
+ return (t,onHill,p,light,bay,prepareMirror,fullShadow)=>{
    clock.value=t;coast.value=bay?1:0;
    if(p?.swim){
      const strength=1+Math.min(1,Math.hypot(p.vx,p.vz)/4);
      swimmer.value.set(p.x,p.z,Math.sin(p.face)*strength,Math.cos(p.face)*strength);
    }else swimmer.value.setScalar(0);
-   if(t-stamp<(onHill?.19:light?.16:.06))return;
-   stamp=t;
+   const cut=stamp<0||priorEye.distanceToSquared(camera.position)>9||
+     Math.abs(camera.quaternion.dot(priorTurn))<.98||!priorLens.equals(camera.projectionMatrix);
+   if(!cut&&t-stamp<(onHill?.19:light?.16:.06))return;
+   // Don't pay for a full 2048px depth pass and the reflected village
+   // in the same frame. Camera cuts always win, defer at most one tick.
+   if(!cut&&fullShadow&&!delayed){delayed=true;return}
+   priorEye.copy(camera.position);priorTurn.copy(camera.quaternion);priorLens.copy(camera.projectionMatrix);
+   stamp=t;delayed=false;
    mirror.position.copy(camera.position);mirror.position.y*=-1;
    camera.getWorldDirection(dir);dir.y*=-1;
    mirror.lookAt(dir.add(mirror.position));
@@ -345,6 +355,7 @@ export function lake(scene,renderer,camera,art,sky){
    const bg=scene.background,auto=renderer.shadowMap.autoUpdate,alpha=renderer.getClearAlpha();
    scene.background=null;renderer.setClearAlpha(0);renderer.shadowMap.autoUpdate=false;
    try{
+     prepareMirror?.(mirror);
      renderer.setRenderTarget(map);renderer.render(scene,mirror);
    }finally{
      renderer.setRenderTarget(null);renderer.setClearAlpha(alpha);

@@ -86,6 +86,14 @@ export function voyage(ports){
    rings:path.slice(0,n).map(([x,y],i)=>({t:2.8+i*gap,x,y,hit:null})),
    rocks:stones.slice(0,n-1).map(([x,y],i)=>({t:2.8+(i+.5)*gap,x,y}))};
 }
+// A drift into the planet's current. The first ring catches a motionless
+// ship. Missing all three still takes the player safely to the deck.
+export function firstCurrent(){
+ const f=voyage(['first']);
+ f.rings=[[0,0],[7,1],[-6,-1]].map(([x,y],i)=>({x,y,t:2.1+i*2.5,hit:null}));
+ f.rocks=[];f.gate=9;f.end=9.55;f.intro=true;
+ return f;
+}
 export const lights=n=>n<2?[0]:n<3?[-9,9]:[-13,0,13];
 export const nearest=f=>lights(f.ports.length).reduce((best,x,i,all)=>Math.abs(f.x-x)<Math.abs(f.x-all[best])?i:best,0);
 export function sail(f,x,y,dt){

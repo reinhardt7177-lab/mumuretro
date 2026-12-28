@@ -1,0 +1,115 @@
+/* Both entry points paint this before the 3D modules arrive. */
+#load.starlight:not(.failed){
+  display:flex;flex-flow:column nowrap;align-items:center;justify-content:flex-start;
+  gap:0;isolation:isolate;overflow:auto;touch-action:pan-y pinch-zoom;
+  padding:max(5vh,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(1.4vh,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  background:linear-gradient(#03133e,#164c91 50%,#090f22);color:#fff8e5;
+  text-align:center;text-shadow:0 1px 6px #030b20;letter-spacing:0;
+  transition:opacity .36s,visibility .36s;
+}
+.starlight>*{flex:none}
+#load.starlight picture,#load.starlight::after{
+  content:"";position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1;
+}
+#load.starlight picture img{
+  width:100%;height:100%;object-fit:cover;object-position:50% 40%;animation:approach 16s ease-out both;
+}
+#load.starlight::after{background:linear-gradient(transparent 60%,#030b210d 68%,#030b21cd 87%,#040b1dfc)}
+.publisher{
+  position:relative;display:flex;align-items:center;gap:.6em;color:#ffe6a4;
+  font:700 clamp(12px,min(2.15vh,2vw),19px)/1 system-ui,sans-serif;letter-spacing:.28em;
+  margin-bottom:clamp(9px,2.1vh,26px);
+}
+.publisher svg{width:2.15em;filter:drop-shadow(0 0 6px #ffd67677)}
+.publisher::before,.publisher::after{
+  content:"";position:absolute;top:55%;left:-26%;width:6px;height:6px;
+  border-radius:50%;background:#fffcee;box-shadow:0 0 8px 3px #ffcd62ad;animation:glimmer 3s ease-in-out infinite alternate;
+}
+.publisher::after{left:124%;animation-delay:-2.4s}
+.starlight .logo{width:min(78vw,56vh,580px);overflow:visible}
+.starlight .edge{filter:drop-shadow(0 5px 0 #0b2536a0)}
+.starlight .classic-name{font:bold clamp(30px,8vmin,92px) Georgia,Batang,serif;letter-spacing:.04em;color:#ffe5a4}
+.starlight>b{
+  display:flex;align-items:center;gap:.8em;margin-top:1vh;letter-spacing:.24em;
+  font:700 clamp(14px,min(4vw,2.65vh),24px)/1.4 Batang,serif;
+}
+.starlight>b::before,.starlight>b::after{
+  content:"";height:1px;width:min(10vw,80px);background:linear-gradient(90deg,transparent,#ffdb82);
+}
+.starlight>b::after{rotate:180deg}
+.starlight .landfall,.starlight noscript{
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  margin:auto 0 clamp(3px,1vh,18px);width:304px;max-width:100%;
+}
+.starlight noscript{width:380px}
+.starlight .landfall i{
+  flex:none;width:44px;height:44px;border-radius:50%;background:url(windrose-icon-180.png) center/128%;
+  animation:steer 6s ease-in-out infinite;
+}
+.starlight .voyage{min-width:0;flex:1}
+.starlight small,.starlight .landfall>span{display:block;text-wrap:balance;word-break:keep-all;font:600 clamp(15px,1.25vw,17px)/1.45 system-ui,"Malgun Gothic",sans-serif}
+#load .landfall:has(#recovery:not([hidden])){
+  border-radius:16px;border:1px solid #daaf6e88;background:#061733eb;gap:8px;
+}
+.by{
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:clamp(14px,2vw,30px);
+  max-width:100%;font:500 14px/1.5 system-ui,"Malgun Gothic",sans-serif;letter-spacing:0;color:#fff9e8;
+}
+.by a{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:44px;color:inherit;text-decoration:none;touch-action:manipulation;
+}
+.by svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+.by span{color:#d5dbeb}
+.by strong,.by a:is(:hover,:focus-visible){color:#ffe2a1}
+.by a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px}
+.by a:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+#pages .by{margin:16px 0;padding-block:6px 10px;border-block:1px solid #bb946a80;color:#154d54}
+#pages .by :is(strong,span,a:hover,a:focus-visible){color:#784313}
+@keyframes approach{from{transform:scale(1.04)}}
+@keyframes glimmer{to{opacity:.35;transform:translateY(-5px) scale(.6)}}
+@keyframes steer{0%,100%{transform:rotate(-24deg)}30%{transform:rotate(200deg)}55%{transform:rotate(150deg)}80%{transform:rotate(385deg)}}
+#load[hidden].starlight *{animation-play-state:paused!important}
+@media (max-aspect-ratio:1/1){
+  #load.starlight:not(.failed){padding-top:max(7vh,env(safe-area-inset-top));padding-bottom:max(3vh,env(safe-area-inset-bottom))}
+  #load.starlight picture img{object-position:50% 66%}
+  .starlight .logo{width:min(78vw,52vh)}
+  .publisher{font-size:clamp(12px,3.6vw,18px)}
+}
+@media (max-width:560px){
+  .by span{flex-basis:100%}
+  .starlight .by{column-gap:20px}
+}
+@media (max-width:335px){
+  .starlight .landfall i,.publisher::before,.publisher::after{display:none}
+  .starlight .landfall{width:100%}
+  .starlight .by{column-gap:10px}
+}
+@media (max-height:510px){
+  #load.starlight:not(.failed){padding-block:max(3vh,env(safe-area-inset-top)) max(4px,env(safe-area-inset-bottom))}
+  #load.starlight::after{background:linear-gradient(transparent 45%,#030b21d6 80%,#040b1d)}
+  .starlight .landfall{margin-bottom:0}
+  .starlight .landfall i{width:36px;height:36px}
+  .starlight .logo{width:min(68vw,48vh)}
+  .publisher{margin-bottom:6px}
+  .starlight:has(#recovery:not([hidden]))>b{display:none}
+}
+@media (max-height:310px),(max-width:270px){
+  .starlight>b,.starlight .landfall i{display:none}
+  .starlight:has(#recovery:not([hidden])) :is(.logo,.publisher){display:none}
+  #load.starlight .landfall:has(#recovery:not([hidden])){padding:6px}
+}
+@media (max-width:270px) and (orientation:portrait){
+  #load.starlight picture{bottom:29%}
+  #load.starlight::after{background:linear-gradient(transparent 43%,#030b21 69%)}
+}
+@media (min-width:380px) and (max-height:270px){
+  #load.starlight:not(.failed):not(:has(#recovery:not([hidden]))){padding-right:38%}
+  #load.starlight:not(:has(#recovery:not([hidden]))) picture{left:58%}
+  #load.starlight:not(:has(#recovery:not([hidden])))::after{background:linear-gradient(90deg,#030b21 58%,transparent 75%)}
+  .publisher::before,.publisher::after{display:none}
+  .starlight .by{column-gap:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  #load.starlight,#load.starlight *,#load.starlight *::before,#load.starlight *::after{animation:none!important;transition:none!important}
+}

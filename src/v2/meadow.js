@@ -58,7 +58,7 @@ export function meadow(scene,plan=null){
    groups.get(k).push([obj.matrix.clone(),color.clone()]);
  }
  for(const batch of groups.values()){
-   const m=new T.InstancedMesh(geo,mat,batch.length);m.name='바람고개 풀밭';
+   const m=new T.InstancedMesh(geo,mat,batch.length);m.name='바람고개 풀밭';m.userData.bed=true;
    batch.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)});
    m.receiveShadow=true;scene.add(m);
  }

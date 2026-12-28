@@ -261,7 +261,7 @@ function drawWater(g,st,open){
    flag(t);lid(open('water'),dt);
  };
 }
-function drawFire(g,st,open){
+function drawFire(g,st,open,light){
  const rng=noise(63),{put,finishLandmark}=palette(g),y=forge.y,h=forge.h,DARK=[0x4d454b,0x625659,0x3c373e,0x756563];
  // 앞마당. 용암이 앉을 자리는 비워 둔다.
  put('box',0x5b5455,29,y-1.05,60,4.9,2,4.9);
@@ -296,7 +296,7 @@ function drawFire(g,st,open){
  const f=palette(g);for(const e of [-1,1])f.put('box',0x8f8076,32.9,h+.55,60+e*.58,.36,1.3,.18);f.put('box',GOLD,32.9,h+1.2,60,.4,.12,1.36);
  f.put('pole',0x7c4b32,gate.x,h+.35,gate.z+.45,.12,.8,.12);f.put('box',GOLD,gate.x,h+.76,gate.z+.45,.5,.1,.14);f.finishLandmark();
  const smoke=plume(g,34.1,h+.3,60,20,0x8f8285,.5),lid=chest(g,sites.fire.box.x+.02,y,60,-Math.PI/2,ink.fire);
- const light=new T.PointLight(0xff6a20,0,11,1.7);light.position.set(29.4,y+1.4,60);light.layers.enable(3);g.add(light);
+
  let fall=st.forge.open?1:0;
  return (t,dt)=>{
    fall+=((st.forge.open?1:0)-fall)*(1-Math.exp(-dt*4));
@@ -310,6 +310,8 @@ function drawFire(g,st,open){
 const drawers={balance:drawLever,shadow:drawShadow,sift:drawSift,water:drawWater,fire:drawFire};
 export function stirred(parent,places){
  const built={},open=id=>places.found.has(id);
+ const forgeLight=new T.PointLight(0xff6a20,0,11,1.7);
+ forgeLight.position.set(29.4,forge.y+1.4,60);forgeLight.layers.enable(3);parent.add(forgeLight);
  // 물에 비친 활공막의 그림자. 물결 셰이더는 그림자를 받지 않는다.
  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,2,32,32,31);
  r.addColorStop(0,'#fff');r.addColorStop(.6,'#ffffffb0');r.addColorStop(1,'#ffffff00');x.fillStyle=r;x.fillRect(0,0,64,64);
@@ -325,12 +327,16 @@ export function stirred(parent,places){
    const showing=film?.id==='stir'?film.site:null;
    for(const id of order){
      if(!places.woken.has(id))continue;
-     if(!built[id]){const g=new T.Group();parent.add(g);built[id]={g,draw:drawers[id](g,places.state,open)}}
+     if(!built[id]){const g=new T.Group();parent.add(g);built[id]={g,draw:drawers[id](g,places.state,open,forgeLight)}}
      const {g,draw}=built[id];
      // 아직 제 장면이 안 나온 자리는 땅속에 있다.
      const up=showing===id?smooth(1,3.4,film.t):film?.next?.includes(id)?0:1;
      g.visible=up>0;g.position.y=(up-1)*(id==='water'?9:3.4);
      if(g.visible)draw(t,dt,p,yaw,places.pull);
+     if(id==='fire'){
+       forgeLight.position.y=forge.y+1.4+g.position.y;
+       if(!g.visible)forgeLight.intensity=0;
+     }
    }
    pillar.visible=!!showing&&film.t<4.6;
    if(pillar.visible){const s=sites[showing];pillar.position.set(s.x,s.y-2,s.z);beamLight.tint.value.setHex(ink[showing]).lerp(new T.Color(0xfff1c4),.5);beamLight.power.value=.55*smooth(.2,1.2,film.t)*smooth(4.6,2.6,film.t)}

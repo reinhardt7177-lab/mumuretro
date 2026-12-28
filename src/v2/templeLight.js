@@ -147,6 +147,16 @@ export function dress(room,{sky,art,actor,ornaments}){
    else if(o.isPointLight||o.isSpotLight)o.intensity*=.45;
  });
  for(const o of drop)o.removeFromParent();
+ // Keep the number of lights constant across reveal, restore and pickup.
+ // Changing NUM_POINT_LIGHTS at the last seal relinks every lit material.
+ const reward=room.prize?.group;
+ const beacon=reward?.children.find(o=>o.isPointLight);
+ const power=beacon?.intensity;
+ if(beacon){
+   scene.add(beacon);
+   beacon.position.copy(reward.position);
+   beacon.intensity=reward.visible?power:0;
+ }
  const dome=new T.Mesh(sky.geometry,sky.material);dome.renderOrder=-100;dome.frustumCulled=false;dome.scale.copy(sky.scale);dome.userData.sky=true;
  scene.add(dome);
  scene.background=scene.fog=null;scene.environment=null;
@@ -168,6 +178,10 @@ export function dress(room,{sky,art,actor,ornaments}){
  let clock=0;
  return {twilight:mood.dusk,suns,update(at,dt,camera){
    near.value.set(camera.position.distanceTo(at)-1.1,camera.position.y-at.y);
+   if(beacon){
+     beacon.position.copy(reward.position);
+     beacon.intensity=reward.visible?power:0;
+   }
    clock+=dt;sway?.(clock,at);details(at,dt);
    dome.position.copy(at);
    // 그림자는 주인공 둘레만 또렷하게 그린다. 4유닛씩 끊어 옮겨 가장자리가 떨리지 않는다.

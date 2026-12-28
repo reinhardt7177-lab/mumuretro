@@ -120,7 +120,7 @@ dialog#note .tools button:enabled:is(:hover,:focus-visible){background:#e5ce98}
 body.starship #note[open] #leaves{display:block;overflow-y:auto}
 body:is(.starship,.rehearsal) #note[open]{width:min(650px,95vw)}
 body:is(.starship,.rehearsal) #note #leaves{grid-template-columns:1fr}
-body:is(.starship,.rehearsal) #note :is(#chart,#folio),.starship #pages>:not(h1,.question,#lane),.inside #manual{display:none}
+body:is(.starship,.rehearsal) #note :is(#chart,#folio),.starship #pages>:not(h1,.question,#lane,.by),.inside #manual{display:none}
 body.inside #folio [data-page=manual]{display:none}
 body.starship #pages{padding-bottom:20px;overflow:visible}
 body.starship #pages #lane{counter-reset:question}
@@ -163,6 +163,7 @@ body.starship #note #resume{font-size:0}
 @media(max-width:300px),(max-height:300px){
  dialog#note[open]{display:block;overflow-y:auto}
  #note #leaves{overflow:visible}
+ body.inside #note .tools{position:static;margin:0;padding:6px}
  #note #resume{width:calc(100% - 16px);max-width:none;margin:4px 8px 8px}
  dialog#note .head{position:sticky;top:0;z-index:4}
  #note #folio{display:none}

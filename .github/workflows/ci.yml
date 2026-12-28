@@ -25,6 +25,8 @@ jobs:
           node tools/check-wind-post.mjs
           node --experimental-vm-modules tools/check-scene-ray-query.cjs --tmp
           node tools/check-terrain-corners.mjs
+          node tools/check-world-stream.mjs
+          node tools/check-current.mjs
           node tools/check-wind-song.mjs
           node tools/check-frost.mjs
           node tools/check-chapters.mjs

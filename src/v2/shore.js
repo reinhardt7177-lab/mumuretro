@@ -12,7 +12,7 @@ function group(parent,mesh,items,name,material){
    const c=.97+.072*Math.sin(54*x+z*.3);
    layer.setColorAt(i,new T.Color(c,.93+.053*Math.cos(x+z),1.87-c));
  }
- layer.name=name;layer.receiveShadow=true;parent.add(layer);return layer;
+ layer.name=name;layer.userData.bed=true;layer.receiveShadow=true;parent.add(layer);return layer;
 }
 export function bushes(root,models,clumps){
  if(!models)return;

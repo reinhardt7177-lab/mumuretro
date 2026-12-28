@@ -4,6 +4,15 @@ import { SANCTUM_PALETTE as C } from '../data/lighting.js';
 import { godEyes } from './GodEyes.js';
 import { projectStatue, shadowBoundary, sanctumProgress } from './SanctumOptics.js';
 
+function measuredOutline(statue,bounds,lamp){
+  const table=statue.userData?.outlines;
+  if(!table||statue.position.x||statue.position.y||statue.position.z!==table.centre
+      ||statue.scale.toArray().some((n,i)=>n!==table.scale[i])
+      ||Object.keys(bounds).some(k=>bounds[k]!==table.bounds[k]))return;
+  const row=table.targets.find(t=>['x','y','z'].every(k=>Math.abs(t.lamp[k]-lamp[k])<1e-9));
+  return row?.edges.map(([x,z,X,Z])=>[{x,z},{x:X,z:Z}]);
+}
+
 export function buildShadowSanctum(scene, seg, rects, g, legacyCodec) {
   const group = new THREE.Group(); group.name = '방향과 높이의 신전'; scene.add(group);
   const cameraOccluders = [], obstacles = [], batches = new Map(), cube = new THREE.BoxGeometry(1, 1, 1);
@@ -95,8 +104,9 @@ export function buildShadowSanctum(scene, seg, rects, g, legacyCodec) {
     const positions = []; for (const p of polygons) for (let i = 1; i < p.length - 1; i++) for (const v of [p[0], p[i], p[i + 1]]) positions.push(v.x, D.shadowY, v.z);
     g.shadow.geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); g.shadow.geometry.computeBoundingSphere();
   };
-  const drawMark = () => {
-    const positions = [], edgeList = shadowBoundary(polygonsAt(g.answer.a, g.answer.h));
+  const drawMark = (caster=statue) => {
+    const positions = [], edgeList = measuredOutline(caster,bounds,lampAt(g.answer.a,g.answer.h))
+      ?? shadowBoundary(polygonsAt(g.answer.a, g.answer.h));
     for (const [a, b] of edgeList) {
       const dx = b.x - a.x, dz = b.z - a.z, k = D.markWidth / (2 * Math.hypot(dx, dz)), x = dz * k, z = -dx * k;
       const corners = [[a.x + x, a.z + z], [a.x - x, a.z - z], [b.x - x, b.z - z], [b.x + x, b.z + z]];
@@ -130,7 +140,7 @@ export function buildShadowSanctum(scene, seg, rects, g, legacyCodec) {
   const api = {
     group, statue, casterMeshes, parts, bounds, obstacles, cameraOccluders, lampAt, polygonsAt, wheel, heightRail,artSlots, legacyCompleted: false,
     replaceOptics(nextStatue,nextParts,nextMeshes){
-      this.statue=nextStatue;parts.splice(0,parts.length,...nextParts);casterMeshes.splice(0,casterMeshes.length,...nextMeshes);cache.clear();this.targetEdges=drawMark();this.apply();
+      this.statue=nextStatue;parts.splice(0,parts.length,...nextParts);casterMeshes.splice(0,casterMeshes.length,...nextMeshes);cache.clear();this.targetEdges=drawMark(nextStatue);this.apply();
     },
     targetEdges: drawMark(),
     lengthAt(a, h) { const d = g._dir(a); return Math.max(...polygonsAt(a, h).flat().map(p => p.x * d.x + (p.z - cz) * d.z)); },

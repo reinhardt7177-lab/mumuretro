@@ -70,7 +70,7 @@ export function buried(eye,c,radius,peak,land){
 // 돌려 놓은 상자의 가장 높은 곳
 const peak=(m,[lo,hi])=>m[13]+Math.max(m[1]*lo[0],m[1]*hi[0])+Math.max(m[5]*lo[1],m[5]*hi[1])+Math.max(m[9]*lo[2],m[9]*hi[2]);
 export function thin(){
- const rows=[];let turn=0,seen=null,at=null;
+ const rows=[];let turn=0,seen=null,at=null,zoom=1;
  return {
    add(root,height){
      const land=height&&relief(height);
@@ -80,16 +80,24 @@ export function thin(){
        if(!g.boundingSphere)g.computeBoundingSphere();
        if(!g.boundingBox)g.computeBoundingBox();
        const box=g.boundingBox,tall=[box.min.toArray(),box.max.toArray()];
-       rows.push([o,g.boundingSphere.center.clone(),g.boundingSphere.radius,land,o.layers.isEnabled(3),tall]);
+       rows.push([o,g.boundingSphere.center.clone(),g.boundingSphere.radius,land,o.layers.isEnabled(3),tall,root]);
      });
      return land;
    },
+   remove(root){
+     let n=0;
+     for(const row of rows)if(row[6]!==root)rows[n++]=row;
+     rows.length=n;seen=null;
+   },
    look(camera,least){
      // 프레임마다 여덟에 하나씩 본다. 장면이 바뀌어 카메라가 건너뛰면 한꺼번에 본다.
-     const eye=camera.position,all=!seen||seen.distanceToSquared(eye)>9;
+     const eye=camera.position,all=!seen||seen.distanceToSquared(eye)>9||zoom!==camera.zoom;
+     zoom=camera.zoom;least/=Math.max(1,zoom);
      (seen??=eye.clone()).copy(eye);at??=eye.clone();turn=(turn+1)%8;
      for(let i=all?0:turn;i<rows.length;i+=all?1:8){
-       const [o,center,radius,land,mirrored,tall]=rows[i],size=radius*o.matrixWorld.getMaxScaleOnAxis(),far=at.copy(center).applyMatrix4(o.matrixWorld).distanceTo(eye);
+       const [o,center,radius,land,mirrored,tall,root]=rows[i];
+       if(!root.visible)continue;
+       const size=radius*o.matrixWorld.getMaxScaleOnAxis(),far=at.copy(center).applyMatrix4(o.matrixWorld).distanceTo(eye);
        // 크기가 0인 것은 이제 막 자라날 것이다. 미리 켜 둔다.
        const shut=size&&land&&buried(eye,at,size,peak(o.matrixWorld.elements,tall),land);
        if(shut||size&&size<far*least)o.layers.disable(0);else o.layers.enable(0);

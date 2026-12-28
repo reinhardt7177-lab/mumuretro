@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {voyage,sail,lights,nearest} from './engine.js';
+import {firstCurrent,voyage,sail,lights,nearest} from './engine.js';
 import {hoops,trail} from './starhoop.js';
 // 별바다를 직접 모는 구간. 규칙은 engine.js, 여기서는 고리와 돌과 내릴 곳의 불빛을 그린다.
 const SPEED=24,BURST=.95,names={first:'모험의 별',dock:'별돛나루',field:'별들판',ice:'쌍봉 빙하'},hues={first:0xffd06a,dock:0xff9a4a,field:0x9be06a,ice:0x8fdcff};
@@ -25,7 +25,7 @@ export function starflight(scene){
  let f=null;
  return {
   get now(){return f},names,
-  start(ports){f=voyage(ports);root.visible=true;path.userData.lay([[.5,0,0],...f.rings.map(r=>[r.t,r.x,r.y]),[f.gate,0,0]],SPEED);return f},
+  start(ports,intro=false){f=intro?firstCurrent():voyage(ports);root.visible=true;path.userData.lay([[.5,0,0],...f.rings.map(r=>[r.t,r.x,r.y]),[f.gate,0,0]],SPEED);return f},
   stop(){f=null;root.visible=false},
   step(x,y,dt){return sail(f,x,y,dt)},
   update(clock){

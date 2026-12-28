@@ -28,7 +28,7 @@ export function fieldModels(){
    .then(([specimens,kitchen,eaves,swallow,plants])=>({specimens,kitchen,eaves,swallow,plants}));
 }
 // 1.0 모형의 꼭짓점 색은 그대로 쓰고, 빛을 받는 방식만 해안과 맞춘다.
-const coats=new Map();
+const coats=new WeakMap();
 function repaint(root){
  root?.traverse(o=>{
    if(!o.isMesh||o.material.isMeshLambertMaterial||o.material.isMeshBasicMaterial)return;
@@ -42,7 +42,7 @@ function repaint(root){
 export function buildField(parent,f,art,models,flora,dial){
  const root=new T.Group();root.name='별들판';parent.add(root);
  const random=noise(7741),{put,beam,finish}=palette(root),{specimens,kitchen,eaves,swallow,plants}=models;
- const blocks=f.blocks,near=(x,z,r)=>f.sites.some(s=>hypot(s.x-x,s.z-z)<(s.trap?r+2.4:r));
+ const blocks=[],near=(x,z,r)=>f.sites.some(s=>hypot(s.x-x,s.z-z)<(s.trap?r+2.4:r));
  // 별씨가 숨은 빈터와, 우주 범선에서 내려서는 자리는 비운다.
  const {foot,step}=BERTHS.field,clearing=(x,z,r=0)=>grove(x,z,r)||hypot(x-foot.x,z-foot.z)<r+5||hypot(x-step.x,z-step.z)<r+7.5;
  const open=(x,z,r)=>trail(x,z)>r&&!near(x,z,r+3)&&hypot(x-PORT.x,z-PORT.z)>r+4&&hypot(x-TREE.x,z-TREE.z)>r+6&&hypot(x-FIRE.x,z-FIRE.z)>r*2.4+4&&hypot(x-BELL.x,z-BELL.z)>r*2.4+2;
@@ -218,7 +218,7 @@ export function buildField(parent,f,art,models,flora,dial){
      else q.put('cone',glow,r*sin(a),.86,r*cos(a),.2,.75-.04*i,.2,cos(a)*.6,0,-sin(a)*.6)}
    const before=g.children.length;q.finish(false);
    for(const m of g.children.slice(before))m.material=new T.MeshBasicMaterial();
-   const light=new T.PointLight(glow,9,11,1.7);light.position.y=1.2;g.add(light);return g;
+   g.userData.glow=glow;return g;
  }
  function crate(s){
    const g=new T.Group(),lid=new T.Group(),p=palette(g),q=palette(lid);
@@ -286,9 +286,15 @@ export function buildField(parent,f,art,models,flora,dial){
  if(art)dapple(root,art);
 
  let served=null;
+ f.blocks.push(...blocks);
  return {root,get views(){return views},
+   detach(){
+     const own=new Set(blocks);
+     for(let i=f.blocks.length-1;i>=0;i--)if(own.has(f.blocks[i]))f.blocks.splice(i,1);
+     waiting=null;
+   },
    update(t,dt,p,light,camera,hit){
-     sward(t,p,light,hit);
+     sward(t,p,light,hit,camera);
      swayFlowers?.(t,p);
      // Fold the dial into the post when it comes between the lens and the pilot.
      if(spin){
@@ -311,6 +317,7 @@ export function buildField(parent,f,art,models,flora,dial){
          const hide=!s.cands[1]&&!f.open();v.g.visible=!hide;
          if(v.rev!==s.rev||!v.picks)deal(v);
          s.cands.forEach((c,i)=>{v.picks[i].visible=!(c.ok&&s.rest)});
+         if(v.glow)v.glow.intensity=!hide&&v.picks[0].visible?9:0;
          continue;
        }
        const q=s.trap,k=f.coming(s);

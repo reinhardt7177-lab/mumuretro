@@ -19,7 +19,14 @@ function examine(){
  };
  const selector='#hud button,#meter,#tech button,#hint,#controls,#use,.turn-page,#stick,#leap,#call,#frost,#cool,#undo,#chapter,#skip,#speech';
  const landing=!document.querySelector('#load').hidden;
- const items=[...(landing?document.querySelectorAll('#load .logo,#load>b,#load .voyage,#recovery button'):modal?modal.querySelectorAll('button,a,#sight,#lensTips,#aiming,.reticle'):document.querySelectorAll(selector))].filter(visible);
+ const items=[...(landing?document.querySelectorAll('#load .publisher,#load .logo,#load .by a,#load .by span,#load>b,#load .voyage,#recovery button'):modal?modal.querySelectorAll('button,a,#sight,#lensTips,#aiming,.reticle'):document.querySelectorAll(selector))].filter(visible);
+ const by=landing?document.querySelector('#load .by'):modal?.querySelector('.by');
+ if(landing||modal?.id==='note'){
+   const links=[...by.querySelectorAll('a')];
+   if(links.map(a=>a.href).join(' ')!=='https://mumuclass.kr/ https://www.instagram.com/mumuclass/'||
+      links.some(a=>!visible(a)||a.target!=='_blank'||!a.relList.contains('noopener')||a.offsetHeight<44)||
+      !by.textContent.includes('Made by 불곰코끼리'))problems.push('publisher links or credit');
+ }
  const boxes=[],problems=[];
  for(const o of items){
    const r=o.getBoundingClientRect(),id=o.id||o.dataset.page||o.dataset.gate||o.className||o.textContent.slice(0,8);

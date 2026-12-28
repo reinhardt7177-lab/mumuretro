@@ -1,3 +1,9 @@
+import {purificationScene} from './purificationScene.js';
+import {courtVisibility} from './courtVisibility.js';
+import {retireKeys} from './streamPolicy.js';
+import {releaseRoom} from './roomLifetime.js';
+import {visibleBeds} from './visibleBeds.js';
+import {loadVista,dressVista} from './shrineVista.js';
 import * as T from 'three';
 import {SHRINES,ENTRY_Z,EXIT_Z} from '../shrine/layouts.js';
 import {KEEPERS,ENDING_COAST} from '../shrine/dialogue.js';
@@ -13,6 +19,7 @@ import {sfx,startAudio,sceneBgm,setMuted} from '../core/Audio.js';
 import {loadNavigator} from '../sphere/Navigator.js';
 import {loadChambers} from './chamberArt.js';
 import {dress} from './templeLight.js';
+import {loadCourt,dressCourt,frameCourt} from './keeperCourt.js';
 
 // 사당 여섯의 규칙과 저장은 그대로 두고, 해안의 엔진 안에서 돌린다.
 // 화면을 갈아 끼우지 않으므로 주인공·카메라·렌더러·수첩이 하나다.
@@ -37,8 +44,17 @@ export function prefetch(key='balance'){
  return libraries.get(load);
 }
 
-export function temples({renderer,camera,sky,art,oats,book,avatar,say,onLeave,openChat}){
+export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,onLeave,openChat,chime}){
  const carrier=new T.Group(),actor=new RoomActor(carrier,avatar,0,[]);
+ const arena=purificationScene(camera,avatar,chime);
+ let returnFromBattle=null,primed=null;
+ function challenge(after=null){
+   if(!room||talk.active||arena.state||!arena.enter(room))return false;
+   returnFromBattle=after;
+   avatar.userData.carrying=false;
+   if(art)art.veil.value=60;
+   return true;
+ }
  const hands=new CarryPresentation(),rooms=new Map();
  const look={yaw:0,camPitch:.42,camDist:9,consumeYaw(){const d=this.yaw;this.yaw=0;return d}};
  let room=null,id=null,cleared=false,prompt=null,segment=null,bracelet=null,home=null,size=1,goal='';
@@ -81,10 +97,29 @@ export function temples({renderer,camera,sky,art,oats,book,avatar,say,onLeave,op
      made=key==='water'?buildRoom(spec):Number.isInteger(old.seed)&&old.seed>=0?buildRoom(spec,old.seed):null;
      if(made&&!made.importState(old)){book.archive();made=null}
    }
-   made??=buildRoom(spec);rooms.set(key,made);return made;
+   made??=buildRoom(spec);made.stored=!!made.hasProgress;rooms.set(key,made);return made;
  }
  // 문에 다가가는 동안 방을 다 지어 둔다. 문을 열 때는 기다릴 것이 없다.
  const pending=new Map();
+  // Keep the last two fully prepared rooms. A speculative load, a live
+  // actor and a checkpoint that did not make it into the book are pinned.
+  const recent=new Set(),entering=new Set();
+  function remember(key){
+    recent.delete(key);recent.add(key);
+    const pinned=new Set([id,key,...entering]);
+    for(const k of recent){
+      const r=rooms.get(k);
+      if(!r.hasProgress)continue;
+      const snapshot=k==='water'?book.progress?.waterRoom:book.progress?.shrineRuns?.rooms?.[k];
+      if(!snapshot||!book.ok||!r.stored)pinned.add(k);
+    }
+    for(const k of retireKeys([...recent],pinned)){
+      const old=rooms.get(k);
+      recent.delete(k);rooms.delete(k);pending.delete(k);
+      releaseRoom(old,[outside,...Array.from(rooms.values(),r=>r.scene)]);
+    }
+  }
+
  // compileAsync links shaders but defers vertex buffers, textures, the
  // shadow pass and per-object callbacks until a real draw. Prime the exact
  // entry view behind the passage mist, without touching the front buffer.
@@ -121,8 +156,9 @@ export function temples({renderer,camera,sky,art,oats,book,avatar,say,onLeave,op
    }finally{gl.deleteSync(sync)}
  }
  function prepare(key){
+   if(recent.has(key))remember(key);
    if(!pending.has(key))pending.set(key,(async()=>{
-     const ornaments=loadChambers();
+     const ornaments=loadChambers(),court=loadCourt(key),vista=loadVista('vista-'+key);
      await prefetch(key);
      const next=build(key);
      await next.ready;if(next.error)throw next.error;
@@ -130,26 +166,36 @@ export function temples({renderer,camera,sky,art,oats,book,avatar,say,onLeave,op
      // dress() supplies the coastal sky and its own lighting, and explicitly
      // clears scene.environment. Do not bake a PMREM that no frame will use.
      await Promise.all([next.final?.heritagePromise,next.dungeon?.heritagePromise]);
-     // Upload the original deity texture before compiling the full room.
-     // Its three detail levels share it. A deferred image upload in the
-     // shadow pass can otherwise stall all earlier work in the draw queue.
-     if(key==='water'&&next.final?.deity){
-       await new Promise(requestAnimationFrame);
-       next.final.deity.traverse(o=>{
-         if(o.material?.map)renderer.initTexture(o.material.map);
-       });
-     }
      const forms=new Map(await ornaments);
      if(oats)forms.set('Oats',oats);
      next.dressed=dress(next,{sky,art,actor,ornaments:forms});
+     dressCourt(next,await court);
+     dressVista(next,await vista);
+     const beds=visibleBeds(next.scene),before=next.scene.onBeforeRender;
+     next.scene.onBeforeRender=function(renderer,scene,camera,...rest){
+       before.call(this,renderer,scene,camera,...rest);
+       beds(camera);
+     };
+     next.occlusion=courtVisibility(next,renderer);
      await new Promise(requestAnimationFrame);
+     // Upload only what survived the full-body replacement.
+     const keeper=next.shrineJewels?.root.getObjectByName('Keeper');
+     const ink=keeper?.material?.uniforms?.ink?.value;
+     if(ink)renderer.initTexture(ink);
+     else if(key==='water')next.final?.deity?.traverse(o=>{if(o.material?.map)renderer.initTexture(o.material.map)});
      await renderer.compileAsync(next.scene,camera);
+     primed??=Promise.all([renderer.compileAsync(arena.scene,camera),renderer.compileAsync(avatar,camera,arena.scene)]);
+     await primed;
+     remember(key);
      return next;
    })().catch(error=>{pending.delete(key);rooms.delete(key);throw error}));
    return pending.get(key);
  }
  async function enter(key){
-   const next=await prepare(key);
+   entering.add(key);
+   let next;
+   try{next=await prepare(key)}finally{entering.delete(key)}
+   next.stored=false;
    id=key;room=next;cleared=book.cleared.includes(key);segment=null;goal='';
    room.applyTier(room.hasProgress?room.runTier:Math.min(5,book.cleared.length));
    if(!cleared){if(!room.hasProgress)room.restart()}
@@ -172,6 +218,7 @@ export function temples({renderer,camera,sky,art,oats,book,avatar,say,onLeave,op
      // The hero and its equipment are the only new materials here.
      await renderer.compileAsync(carrier,camera,room.scene);
      actor.updateCamera(camera,look,0);
+     frameCourt(camera,actor,room,look.camPitch,0);
      if(!room.warmed){await firstView();room.warmed=true}
    }
    catch(error){goHome();throw error}
@@ -183,14 +230,18 @@ export function temples({renderer,camera,sky,art,oats,book,avatar,say,onLeave,op
  // 주인공을 해안으로 돌려보낸다. 들어가다 실패했을 때도 같은 길로 나온다.
  function goHome(){
    room.scene.remove(carrier);home.add(avatar);avatar.scale.setScalar(size);
+   if(id==='strata'){camera.zoom=1;camera.updateProjectionMatrix()}
    id=null;room=null;prompt=null;delete actor._in;
  }
  function leave(){
    if(!id)return;
+   arena.exit();returnFromBattle=null;
    const from=id,done=cleared;
    room.captureCheckpoint?.(actor);hands.clear?.(actor);bracelet?.hide();syncSeparationHands(actor,null,true);
    if(page){page=null;openChat(null)}
-   const active=id;id=null;save();id=active;goHome();
+   const active=id;id=null;save();id=active;
+   room.stored=book.ok;
+   goHome();remember(from);
    Object.assign(avatar.userData,{carrying:false,carryTargets:null,workTargets:null,workContact:null,inspectMagnet:false,actionTargetWorld:null});
    sceneBgm(null);onLeave(from,done);
  }
@@ -204,7 +255,11 @@ export function temples({renderer,camera,sky,art,oats,book,avatar,say,onLeave,op
  }
  // 구슬을 얻으면 지킴이의 말을 듣고 밖으로 나온다. 왔던 길을 되짚어 걷지 않는다.
  function finish(){
+   // The learning reward is durable before the optional combat epilogue.
    save();
+   if(!challenge(conclude))conclude();
+ }
+ function conclude(){
    const last=SHRINES.every(s=>s.id===id||book.cleared.includes(s.id)),k=KEEPERS[id];
    const out=()=>last?ending():leave();
    if(won[id]){say(won[id],5);out()}
@@ -293,10 +348,19 @@ export function temples({renderer,camera,sky,art,oats,book,avatar,say,onLeave,op
  }
  function step(dt,intent){
    if(!room||talk.active){if(room)bracelet?.update(dt,room,actor,camera,true);return}
+   if(arena.state){
+     if(arena.step(dt,intent)){
+       const done=returnFromBattle;arena.exit();returnFromBattle=null;
+       actor._camPlaced=false;actor.updateCamera(camera,look,0);
+       if(done)done();else say('여신의 빛을 되찾았어요.',3);
+     }
+     return;
+   }
    avatar.userData.carrying=!!carriedItem(room);
    const before=room;
    if(room.fireAdventure)stepFire(dt,intent);else stepRoom(dt,intent);
-   if(room!==before)return;
+   if(room!==before||arena.state)return;
+   frameCourt(camera,actor,room,look.camPitch,dt);
    hands.update(actor,room,dt);syncSeparationHands(actor,room);
    syncInteriorScene(room.scene,dt);bracelet?.update(dt,room,actor,camera,talk.active);
    room.dressed.update(actor.position,dt,camera);
@@ -304,8 +368,9 @@ export function temples({renderer,camera,sky,art,oats,book,avatar,say,onLeave,op
    if(intent.action||intent.power)save();
  }
  return {
-   enter,prepare,leave,step,save,look,actor,talk,rooms,
-   get inside(){return id},get room(){return room},get scene(){return room.scene},get prompt(){return prompt},
+   enter,prepare,leave,step,save,look,actor,talk,rooms,challenge,
+   get battle(){return arena.state},get battleHud(){return arena.hud()},
+   get inside(){return id},get room(){return room},get scene(){return arena.state?arena.scene:room.scene},get prompt(){return prompt},
    get goal(){return goal},get name(){return room.dungeon?.segmentAt?.(actor.position.z)?.name??room.spec.name},
    get power(){return !!room?.waterAdventure&&!!room.bracelet},get cleared(){return cleared},
    dusk(){return room.dressed.twilight},

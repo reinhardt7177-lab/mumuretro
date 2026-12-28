@@ -24,10 +24,53 @@ export const preciseShadowContains = (polygons,x,z,tolerance=1e-8) => polygons.s
 // 겹친 부품의 안쪽 선을 버려, 바닥 표적에는 석상 그림자의 바깥 윤곽만 남긴다.
 export function shadowBoundary(polygons) {
   const edges = polygons.flatMap(p => p.map((a, i) => [a, p[(i + 1) % p.length]])), out = [], seen = new Set();
+  // Hundreds of curved enamel segments. Reject distant pairs before the
+  // intersection test, retaining the existing endpoint and parallel tolerances.
+  const boxes=edges.map(([c,d])=>({
+    c,d,minX:Math.min(c.x,d.x),maxX:Math.max(c.x,d.x),
+    minZ:Math.min(c.z,d.z),maxZ:Math.max(c.z,d.z)
+  }));
+  // A grid keeps intersections local even for hundreds of feather sections.
+  // Each query visits a long edge only once, regardless of cell count.
+  const buckets=new Map(), cell=x=>Math.floor(x*3);
+  for(const box of boxes){
+    box.visit=0;
+    for(let x=cell(box.minX);x<=cell(box.maxX);x++)for(let z=cell(box.minZ);z<=cell(box.maxZ);z++){
+      const key=x*1024+z;
+      if(!buckets.has(key))buckets.set(key,[]);
+      buckets.get(key).push(box);
+    }
+  }
+  let visit=0;
+  // If both endpoints are strictly inside one convex piece, the entire
+  // edge and the 0.1 micron outward probe are covered. Never discard seams.
+  const cover=polygons.map(p=>({
+    minX:Math.min(...p.map(v=>v.x)),maxX:Math.max(...p.map(v=>v.x)),
+    minZ:Math.min(...p.map(v=>v.z)),maxZ:Math.max(...p.map(v=>v.z)),
+    planes:p.map((v,i)=>{
+      const q=p[(i+1)%p.length],dx=q.x-v.x,dz=q.z-v.z;
+      return {x:v.x,z:v.z,dx,dz,pad:2e-7*Math.hypot(dx,dz)};
+    })
+  }));
+  const buried=(a,b)=>cover.some(p=>a.x>p.minX&&a.x<p.maxX&&a.z>p.minZ&&a.z<p.maxZ
+    &&b.x>p.minX&&b.x<p.maxX&&b.z>p.minZ&&b.z<p.maxZ
+    &&p.planes.every(h=>cross(h.dx,h.dz,a.x-h.x,a.z-h.z)>h.pad&&cross(h.dx,h.dz,b.x-h.x,b.z-h.z)>h.pad));
+  const span=edges.reduce((n,[p,q])=>Math.max(n,Math.hypot(q.x-p.x,q.z-p.z)),0);
   for (const [a, b] of edges) {
     const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz); if (length < 1e-8) continue;
+    if(buried(a,b))continue;
     const cuts = [0, 1];
-    for (const [c, d] of edges) {
+    const pad=1.2e-8/length+span*1e-8;
+    const minX=Math.min(a.x,b.x)-pad,maxX=Math.max(a.x,b.x)+pad;
+    const minZ=Math.min(a.z,b.z)-pad,maxZ=Math.max(a.z,b.z)+pad;
+    visit++;
+    for(let x=cell(minX);x<=cell(maxX);x++)for(let z=cell(minZ);z<=cell(maxZ);z++)
+    for(const box of buckets.get(x*1024+z)??[]){
+      if(box.visit===visit)continue;
+      box.visit=visit;
+      if(box.minX>maxX)continue;
+      if(box.maxX<minX||box.maxZ<minZ||box.minZ>maxZ)continue;
+      const {c,d}=box;
       const ex = d.x - c.x, ez = d.z - c.z, den = cross(dx, dz, ex, ez), cx = c.x - a.x, cz = c.z - a.z;
       if (Math.abs(den) > 1e-9) {
         const t = cross(cx, cz, ex, ez) / den, u = cross(cx, cz, dx, dz) / den;

@@ -1,5 +1,31 @@
 # 무무 행성 검사 도구
 
+## 첫 항해와 여신 정화
+
+아래 검사는 개인 저장과 분리한 브라우저에서 실행한다. 테스트가 방문자 통계에 포함되지 않도록 집계 스크립트를 차단한다.
+
+```powershell
+node tools/check-current.mjs
+node tools/play-isolated.cjs tools/check-purification.cjs
+node tools/play-isolated.cjs tools/check-voyage.cjs play
+node tools/play-isolated.cjs tools/check-keeper-courts.cjs strata
+```
+
+새 항해에서 별고리를 놓쳐도 도착하는지, 조타 후 갑판에서 바로 착륙하거나 소포를 건질 수 있는지 확인한다. 사당에서는 수첩의 여신 정화 연습과 보상 획득 경로를 나눠 검사한다. 연습은 실제 키 입력과 시뮬레이션을 함께 쓰며, 시간 사당은 제단에 구슬 다섯 개를 올린 뒤 원래 8초 제한으로 각성을 확인하고 실제 상호작용 키로 보상을 받는다. `tools/check-planet-stream.cjs` 실행 시 `LONG_SAMPLE=1`을 설정하면 지점별 표본이 180프레임으로 늘어난다.
+
+## 웹 2.0 시야와 지역 로딩
+
+서버를 5512 포트에 띄운 뒤 Playwright가 준비된 환경에서 실행한다. 개인 저장과 방문자 집계를 쓰지 않는다.
+
+```powershell
+node tools/check-world-stream.mjs
+node tools/play-isolated.cjs tools/check-planet-stream.cjs approach
+node tools/play-isolated.cjs tools/check-planet-stream.cjs roundtrip
+node tools/play-isolated.cjs tools/check-planet-stream.cjs
+```
+
+기본 실행은 빙하, 나루, 고개, 별들판과 사당 세 곳을 돌고 첫 사당에 재입장한다. 결과는 `tmp/stream-*/metrics.json`과 같은 폴더의 화면에 남는다. `eye`는 주 카메라의 25프레임 삼각형 수 중앙값이며 `ms`와 `p95`는 브라우저 프레임 간격이다. 그림자와 반사까지 포함한 한 프레임의 `tris`는 부가 정보다. 비교할 때만 환경 변수 `FIX_DETAIL=1`로 자동 경량 전환을 막고 `size`와 `light`를 대조한다. `PLANET_BASE`에 이전 `src/`의 상위 폴더를 지정하면 동일한 서버에서 이전 소스로 비교할 수 있다. 두 변수는 테스트 프로세스에만 설정한다.
+
 ## 항해사 리그, 표정과 촬영
 
 [블렌더 제작과 다시 열기](../art/sky-navigator/v04/README.md) · [검수 기록](../reports/2026-12-27/NAVIGATOR.md)

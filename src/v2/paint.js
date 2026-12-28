@@ -58,7 +58,9 @@ export function palette(parent){
    for(const [key,items] of sets){
      const m=new T.InstancedMesh(shapes[key],key==='boulder'?mossy:mat,items.length);
      items.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)});
-     m.receiveShadow=true;m.castShadow=shadow;parent.add(m);
+     m.receiveShadow=true;m.castShadow=shadow;
+     if(!apart&&!shadow&&items.length>=60)m.userData.bed=true;
+     parent.add(m);
    }
    sets.clear();
  }

@@ -60,7 +60,7 @@ const KEY = 'mumuplanet.progress.v1', BACKUP = 'mumuplanet.progress.previous.v1'
     const { c, p } = await makeContext();
     await boot(p);
     check('External hosts blocked: local engine boots', await p.evaluate(() => game.mode === 'title'));
-    await p.locator('#title .by a').dispatchEvent('pointerdown');
+    for (const link of await p.locator('#title .by a').all()) await link.dispatchEvent('pointerdown');
     check('Author link does not start game', await p.evaluate(() => game.mode === 'title'));
     await p.locator('#title .go').click();
     await p.waitForTimeout(1400);

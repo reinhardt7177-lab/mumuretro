@@ -1,14 +1,16 @@
 import * as T from 'three';
+import {buried} from './pace.js';
 
 // A clump of ferns can cover both sides of a hill. Keep a single draw for
 // the species but only submit the instances inside a padded camera frustum.
-// Only static, unreflected and non-shadow-casting batches opt in.
-export function visibleBeds(root){
+// Only static non-casters opt in. Snow also refreshes for the mirror lens.
+export function visibleBeds(root,{snow=false}={}){
  const view=new T.Frustum(),clip=new T.Matrix4(),matrix=new T.Matrix4(),world=new T.Matrix4();
  const last=new T.Vector3(Infinity,0,0),turn=new T.Quaternion(),lens=new T.Matrix4();
- const beds=[];
+ const beds=[],surfaces=[];
  root.traverse(mesh=>{
-   if(!mesh.userData.bed||!mesh.isInstancedMesh||mesh.castShadow||mesh.layers.isEnabled(3))return;
+   if(mesh.userData.landscapeSurface&&!mesh.castShadow&&!mesh.layers.isEnabled(3))surfaces.push(clusterSurface(mesh));
+   if(!mesh.userData.bed||!mesh.isInstancedMesh||mesh.castShadow||(!snow&&mesh.layers.isEnabled(3)))return;
    const n=mesh.count,geometry=mesh.geometry;
    if(n<16)return;
    mesh.updateWorldMatrix(true,false);
@@ -23,13 +25,23 @@ export function visibleBeds(root){
      sphere.radius+=.85; // blade flex and the shift caused by passing boots
      circles.push(sphere);
    }
+   // Group nearby plants for terrain tests rather than marching one
+   // ray per grass blade. The padded sphere encloses every member.
+   const cells=new Map(),groups=[];
+   if(!snow&&root.isGroup)for(const sphere of circles){
+     const {x,z}=sphere.center,k=Math.floor(x/4)*1024+Math.floor(z/4);
+     if(!cells.has(k))cells.set(k,sphere.clone());
+     else cells.get(k).union(sphere);
+     groups.push(cells.get(k));
+   }
    const matrices=mesh.instanceMatrix,colors=mesh.instanceColor;
    matrices.setUsage(T.DynamicDrawUsage);colors?.setUsage(T.DynamicDrawUsage);
    const ids=new Int32Array(n).fill(-1);
-   beds.push({mesh,matrices,colors,ids,circles,
+   beds.push({mesh,matrices,colors,ids,circles,groups,
       pose:matrices.array.slice(),tone:colors?.array.slice()});
  });
- return camera=>{
+ let stamp=0;
+ return (camera,land)=>{
    if(!root.visible)return;
    // A change in zoom, aspect or the telescope's bearing matters even
    // when the pilot stands still. A camera roll counts as a turn.
@@ -38,7 +50,9 @@ export function visibleBeds(root){
    last.copy(eye);turn.copy(camera.quaternion);lens.copy(camera.projectionMatrix);
    camera.updateMatrixWorld(true);
    view.setFromProjectionMatrix(clip.multiplyMatrices(lens,camera.matrixWorldInverse));
-   for(const {mesh,matrices,colors,ids,circles,pose,tone} of beds){
+   for(const submit of surfaces)submit(view,eye);
+   stamp++;
+   for(const {mesh,matrices,colors,ids,circles,pose,tone,groups} of beds){
      let actual=0,changed=false;
      for(let i=0;i<circles.length;i++){
        const b=circles[i];
@@ -47,6 +61,14 @@ export function visibleBeds(root){
        let visible=true;
        for(let k=0;k<6;k++)if(view.planes[k].distanceToPoint(b.center)<-margin){visible=false;break}
        if(!visible)continue;
+       if(land&&groups.length){
+         const cell=groups[i];
+         if(cell.visit!==stamp){
+           cell.visit=stamp;
+           cell.hidden=buried(eye,cell.center,cell.radius+.9,cell.center.y+cell.radius+.8,land);
+         }
+         if(cell.hidden)continue;
+       }
        if(ids[actual]!==i){
          for(let j=0;j<16;j++)matrices.array[actual*16+j]=pose[16*i+j];
          if(colors)for(let j=0;j<3;j++)colors.array[actual*3+j]=tone[3*i+j];
@@ -60,5 +82,42 @@ export function visibleBeds(root){
        if(colors)colors.needsUpdate=true;
      }
    }
+ };
+}
+
+// Authored ridges and distant shrine scenery have one draw per layer.
+// Keep the draw and its ordering, but skip contiguous clusters outside the
+// lens. Each bound encloses every referenced vertex, including long faces.
+function clusterSurface(mesh){
+ const g=mesh.geometry,p=g.attributes.position;
+ const size=g.index?.count??p.count;
+ const src=g.index?g.index.array.slice():Uint32Array.from({length:size},(_,i)=>i);
+ const indices=new T.BufferAttribute(src.slice(),1).setUsage(T.DynamicDrawUsage);
+ const groups=[],v=new T.Vector3(),box=new T.Box3();
+ mesh.updateWorldMatrix(true,false);
+ for(let i=0;i<size;i+=96){
+   box.makeEmpty();
+   const end=Math.min(i+96,size);
+   for(let k=i;k<end;k++)box.expandByPoint(v.fromBufferAttribute(p,src[k]));
+   const sphere=box.getBoundingSphere(new T.Sphere()).applyMatrix4(mesh.matrixWorld);
+   groups.push({i,end,sphere,show:true});
+ }
+ g.setIndex(indices);
+ return (view,eye)=>{
+   let changed=false;
+   for(const cell of groups){
+     const {center,radius}=cell.sphere;
+     const edge=-radius-.86-eye.distanceTo(center)*.071;
+     let show=true;
+     for(const plane of view.planes)if(plane.distanceToPoint(center)<edge){show=false;break}
+     if(show!==cell.show){changed=true;cell.show=show}
+   }
+   if(!changed)return;
+   let n=0;
+   for(const cell of groups)if(cell.show){
+     for(let i=cell.i;i<cell.end;i++)indices.array[n++]=src[i];
+   }
+   g.setDrawRange(0,n);
+   if(n)indices.needsUpdate=true;
  };
 }

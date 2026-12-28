@@ -269,8 +269,8 @@ class WaterAudience{
     bowl(scene,0,0,seg.z1-4,2.5,2.5);crest(scene,0,2.6,seg.z0+.5,1.8);
     this.fallback=new T.Mesh(new T.IcosahedronGeometry(1.4,1),C.glass);this.fallback.position.set(0,2.8,seg.z0+4);scene.add(this.fallback);
     this.heritagePromise=Promise.all(['water-deity','water-deity-halo-v03','water-deity-droplet-v03'].map(loadHeritageAsset)).then(()=>{
-      const deity=fitHeritageHeight('water-deity',4.7);if(!deity)return;deity.position.set(0,0,seg.z0+4);scene.add(deity);this.deity=deity;this.fallback.visible=false;
-      for(const id of ['water-deity-halo-v03','water-deity-droplet-v03']){const g=heritagePart(id);if(g){g.scale.setScalar(4.7/3.3);g.rotation.y=Math.PI;g.position.copy(deity.position);scene.add(g);}}
+      const deity=fitHeritageHeight('water-deity',4.7);if(!deity)return;deity.position.set(0,0,seg.z0+4);scene.add(deity);this.deity=deity;this.fallback.visible=false;this.trimmings=[];
+      for(const id of ['water-deity-halo-v03','water-deity-droplet-v03']){const g=heritagePart(id);if(g){g.scale.setScalar(4.7/3.3);g.rotation.y=Math.PI;g.position.copy(deity.position);scene.add(g);this.trimmings.push(g);}}
       this.detail=addWaterDeityDetail(deity);return this.detail.ready;
     });
   }

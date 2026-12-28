@@ -68,7 +68,7 @@ function ornaments(root,forms){
        };
      }
      const mesh=new T.InstancedMesh(forms.get(name),material,items.length);
-     mesh.name=name;
+     mesh.name=name;mesh.userData.bed=true;
      items.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
      mesh.receiveShadow=!name.startsWith('Hoodoo')&&name!=='BasaltSpur';
      root.add(mesh);
