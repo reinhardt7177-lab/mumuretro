@@ -22,7 +22,11 @@ function warn(s){
  set(s,'warn',s.turn===0?2.25:s.id==='strata'?1.28:1.4);
 }
 export function advance(s,dt,x,action){
- if(s.freeze>0){s.freeze-=dt;return}
+ if(s.freeze>0){
+   // The counter button is already visible during a successful deflection.
+   if(s.phase==='open'&&action)s.buffer=.12;
+   s.freeze-=dt;return;
+ }
  s.lock-=dt;s.buffer-=dt;
  s.elapsed+=dt;s.left-=dt;s.hold-=dt;s.grace-=dt;
  if(s.phase==='free')return;

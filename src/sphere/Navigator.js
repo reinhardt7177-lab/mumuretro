@@ -108,7 +108,8 @@ export function buildNavigator(glider,prepareFlight){
   const restBodyY=body.position.y;
   // Restore the authored pose before sampling: procedural offsets must not
   // accumulate on bones whose idle tracks are constant or absent.
-  const authoredRotations=Object.entries(bones).map(([name,b])=>[b,b.quaternion.clone()]);
+  const animatedBones=Object.values(bones);
+  const authoredRotations=animatedBones.map(b=>b.quaternion.clone());
   let locomotion=0,runBlend=0,carrying=0,working=0,air=0,time=0,wasAirborne=false,landing=0,tuck=0,travelJump=false;
   const world=new T.Vector3(),at=new T.Vector3(),parentQ=new T.Quaternion(),q=new T.Quaternion();
   function aim(name,child,target,weight){const b=bones[name],c=bones[child];if(!b||!c||weight<.001)return;k.updateMatrixWorld(true);b.getWorldPosition(at);const dir=c.getWorldPosition(new T.Vector3()).sub(at).normalize();world.copy(target);k.localToWorld(world);world.sub(at).normalize();q.setFromUnitVectors(dir,world);b.getWorldQuaternion(parentQ);q.multiply(parentQ);b.parent.getWorldQuaternion(parentQ).invert();q.premultiply(parentQ);b.quaternion.slerp(q,weight);}
@@ -169,14 +170,14 @@ export function buildNavigator(glider,prepareFlight){
     locomotion=T.MathUtils.lerp(locomotion,amount,f);runBlend=T.MathUtils.lerp(runBlend,pose.runBlend??T.MathUtils.smoothstep(speed,1.8,3.4),f);
     carrying=T.MathUtils.lerp(carrying,u.carrying&&!pose.gliding?1:0,f);air=T.MathUtils.lerp(air,pose.airborne?1:0,f);
     working=T.MathUtils.lerp(working,u.workContact&&!pose.reading&&!pose.airborne?1:0,f);
-    for(const [bone,rotation] of authoredRotations)bone.quaternion.copy(rotation);
+    for(let i=0;i<animatedBones.length;i++)animatedBones[i].quaternion.copy(authoredRotations[i]);
     actions.idle.setEffectiveWeight(1-locomotion);actions.walk.setEffectiveWeight(locomotion*(1-runBlend));actions.run.setEffectiveWeight(locomotion*runBlend);
     // Median backward toe speed while both samples are below .055m at 120Hz:
     // walk 1.2073, run 4.0315 m/s. Measured from our current asset, not Zelda.
     actions.walk.setEffectiveTimeScale(T.MathUtils.clamp(speed/1.2073,.2,3.2)*(pose.reverse?-1:1));
     actions.run.setEffectiveTimeScale(T.MathUtils.clamp(speed/4.0315,.2,1.36)*(pose.reverse?-1:1));
     mixer.update(dt);u.gait={speed,runBlend,walkRate:actions.walk.getEffectiveTimeScale(),runRate:actions.run.getEffectiveTimeScale()};
-    for(const [bone,rotation] of authoredRotations)rotation.copy(bone.quaternion);
+    for(let i=0;i<animatedBones.length;i++)authoredRotations[i].copy(animatedBones[i].quaternion);
     // Velocity distinguishes takeoff/apex/descent without delaying the actual jump.
     tuck=T.MathUtils.lerp(tuck,pose.airborne&&!pose.gliding?T.MathUtils.smoothstep(pose.vy||0,-3,3):0,f);
     body.position.y=restBodyY-Math.max(.085*landing,.10*working);

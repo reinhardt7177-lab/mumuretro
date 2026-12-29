@@ -101,9 +101,10 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
  }
  // 문에 다가가는 동안 방을 다 지어 둔다. 문을 열 때는 기다릴 것이 없다.
  const pending=new Map();
-  // Keep the last two fully prepared rooms. A speculative load, a live
+  // Keep one prepared room on touch devices, two elsewhere. A load, a live
   // actor and a checkpoint that did not make it into the book are pinned.
   const recent=new Set(),entering=new Set();
+  const roomLimit=matchMedia('(pointer: coarse)').matches?1:2;
   function remember(key){
     recent.delete(key);recent.add(key);
     const pinned=new Set([id,key,...entering]);
@@ -113,7 +114,7 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
       const snapshot=k==='water'?book.progress?.waterRoom:book.progress?.shrineRuns?.rooms?.[k];
       if(!snapshot||!book.ok||!r.stored)pinned.add(k);
     }
-    for(const k of retireKeys([...recent],pinned)){
+    for(const k of retireKeys([...recent],pinned,roomLimit)){
       const old=rooms.get(k);
       recent.delete(k);rooms.delete(k);pending.delete(k);
       releaseRoom(old,[outside,...Array.from(rooms.values(),r=>r.scene)]);
@@ -129,12 +130,19 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
    const old=renderer.getRenderTarget(),auto=renderer.shadowMap.autoUpdate;
    const night=sky.material.uniforms.twilight;
    const before=night.value;
-   primer??=new T.WebGLRenderTarget(88,64);
+   // Warm the multisampled path used by the real canvas as well as the
+   // shaders. A single-sample target can miss the first antialiased draw.
+   if(!primer){
+     const gl=renderer.getContext();
+     const samples=renderer.capabilities.isWebGL2&&old===null?gl.getParameter(gl.SAMPLES):0;
+     primer=new T.WebGLRenderTarget(88,64,{samples});
+   }
    primer.isXRRenderTarget=true;
    primer.texture.colorSpace=renderer.outputColorSpace;
    try{
      renderer.setRenderTarget(primer);
      night.value=room.dressed.twilight;
+     arena.prime(renderer,room);
      renderer.shadowMap.autoUpdate=true;
      renderer.render(room.scene,camera);
    }finally{
@@ -185,7 +193,14 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
      else if(key==='water')next.final?.deity?.traverse(o=>{if(o.material?.map)renderer.initTexture(o.material.map)});
      await renderer.compileAsync(next.scene,camera);
      primed??=arena.ready.then(()=>Promise.all([renderer.compileAsync(arena.scene,camera),renderer.compileAsync(avatar,camera,arena.scene)]));
-     await primed;
+     // The stage normally has no keeper. Link the room-specific programs
+     // under its lights asynchronously, before the first offscreen draw.
+     const pieces=new T.Group();
+     for(const name of ['Keeper','Orrery']){
+       const part=next.shrineJewels?.root.getObjectByName(name);
+       if(part?.isMesh)pieces.add(new T.Mesh(part.geometry,part.material));
+     }
+     await Promise.all([primed,renderer.compileAsync(pieces,camera,arena.scene)]);
      remember(key);
      return next;
    })().catch(error=>{pending.delete(key);rooms.delete(key);throw error}));

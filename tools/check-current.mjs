@@ -27,6 +27,12 @@ for(const id of Object.keys(forms)){
  let impacts=0;
  for(let i=0;i<50;i++)if(step(block)==='impact')impacts++;
  assert.equal(impacts,1);
+ const held=encounter(id);
+ held.lane=[0,1,2].find(n=>!held.safe.includes(n));
+ held.left=.14;assert.equal(step(held,0,true),'parry');
+ step(held,0,true);
+ for(let i=0;i<8;i++)step(held);
+ assert.equal(held.hits,1,'counter on the first visible frame');
  const early=encounter(id);
  early.lane=[0,1,2].find(n=>!early.safe.includes(n));
  early.left=.29;step(early,0,true);

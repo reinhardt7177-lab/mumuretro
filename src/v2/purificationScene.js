@@ -34,7 +34,9 @@ export function purificationScene(camera,avatar,chime){
     #include <colorspace_fragment>
     }`
  }));
- scene.add(sky);
+ // The sky shader is expensive on a phone. Opaque figures, arches and
+ // platforms can reject its hidden fragments before transparency is drawn.
+ sky.renderOrder=100;scene.add(sky);
  function mesh(parent,g,color,x,y,z,lit=false){
    const m=new T.Mesh(g,lit?new T.MeshLambertMaterial({color}):new T.MeshBasicMaterial({color}));
    m.position.set(x,y,z);parent.add(m);return m;
@@ -143,12 +145,17 @@ export function purificationScene(camera,avatar,chime){
    balance:new T.CylinderGeometry(.29,.51,.55,8),sift:new T.OctahedronGeometry(.38)
  };
  const origin=new T.Vector3(),destination=new T.Vector3();
- function enter(room){
+ const roomOffset=new T.Vector3(),roomRotation=new T.Quaternion();
+ function enter(room,priming=false){
    const keeper=room.shrineJewels?.root.getObjectByName('Keeper');
    if(!keeper)return false;
    state=encounter(room.spec.id);tone.setHex(forms[state.id].ink);
    oldZoom=camera.zoom;camera.zoom=1;camera.updateProjectionMatrix();
-   model=room;owner=avatar.parent;hero.add(avatar);
+   // Room offsets belong to the puzzle carrier. Start the traveller at
+   // the centre of the battle rig, even during a walk or camera transition.
+   model=room;owner=avatar.parent;
+   roomOffset.copy(avatar.position);roomRotation.copy(avatar.quaternion);
+   avatar.position.set(0,0,0);avatar.quaternion.identity();hero.add(avatar);
    figure=new T.Mesh(keeper.geometry,keeper.material);figure.scale.setScalar(3.05);
    const decoration=room.shrineJewels.root.getObjectByName('Orrery');
    if(decoration){
@@ -161,16 +168,41 @@ export function purificationScene(camera,avatar,chime){
    if(regalia)regalia.equip(state.id);
    else for(const q of lanes)q.bolt.geometry=missiles[state.id];
    for(const q of lanes)q.pillar.material.uniforms.kind.value=['balance','shadow','sift','water','fire','strata'].indexOf(state.id);
-   shrine.add(figure);document.body.classList.add('purifying');draw();return true;
+   shrine.add(figure);
+   if(!priming)document.body.classList.add('purifying');
+   draw();return true;
  }
- function exit(){
+ function exit(priming=false){
    if(!state)return;
-   document.body.classList.remove('purifying');
-   figure.material.uniforms.duel.value.set(0,0);
-   avatar.userData.navigator?.update(0,false,false);
-   owner.add(avatar);shrine.remove(figure);camera.zoom=oldZoom;camera.updateProjectionMatrix();
+   if(!priming){
+     document.body.classList.remove('purifying');
+     avatar.userData.navigator?.update(0,false,false);
+   }
+   figure.material.uniforms?.duel?.value.set(0,0);
+   owner.add(avatar);avatar.position.copy(roomOffset);avatar.quaternion.copy(roomRotation);
+   shrine.remove(figure);camera.zoom=oldZoom;camera.updateProjectionMatrix();
    if(ornament)scene.remove(ornament);
    owner=figure=model=state=ornament=null;
+ }
+ // The real combat light set and the attached enamel are missing from
+ // the empty stage at compile time. Prime their exact combination using
+ // the room's tiny render target before returning the camera to the puzzle.
+ function prime(renderer,room){
+   if(state||!room.shrineJewels?.root.getObjectByName('Keeper'))return;
+   const view=camera.clone(),flow=room.mood.flow.value;
+   try{
+     enter(room,true);
+     // The first safe lane has no warning ring until the next cast.
+     // Include it and the counter's instanced shards in the upload pass.
+     for(const q of lanes){
+       q.sweep.visible=q.bolt.visible=q.trail.visible=q.pillar.visible=true;
+     }
+     shards.visible=dart.visible=burst.visible=guard.visible=true;
+     renderer.render(scene,camera);
+   }finally{
+     exit(true);room.mood.flow.value=flow;
+     camera.copy(view);
+   }
  }
  function draw(){
    const s=state,t=s.elapsed,phase=s.phase,u=T.MathUtils.clamp(1-s.left/s.span,0,1);
@@ -181,7 +213,7 @@ export function purificationScene(camera,avatar,chime){
    const kick=hit&&s.landed?Math.pow(1-u,2)*3.85:0;
    const charge=phase==='warn'?Math.sin(u*Math.PI):0;
    skyTime.value=reduced.matches?0:t;
-   figure.material.uniforms.duel.value.set((3-s.hits)*.32,kick);
+   figure.material.uniforms?.duel?.value.set((3-s.hits)*.32,kick);
    regalia?.move(s,u,kick);
    halo.rotation.z=(rewind?-1:1)*t*(open?.7:.17);halo.scale.setScalar(1+.025*Math.sin(t*3)+.12*kick);
    stars.rotation.y=t*.019;
@@ -262,7 +294,8 @@ export function purificationScene(camera,avatar,chime){
  function step(dt,input){
    const event=advance(state,dt,-input.x,input.action);
    if(event)chime(event);
-   avatar.userData.navigator?.update(state.freeze>0?0:dt,Math.abs(state.x-state.lane)>.08,false);
+   if(input.battlePoseDt===0)return false;
+   avatar.userData.navigator?.update(state.freeze>0?0:input.battlePoseDt??dt,Math.abs(state.x-state.lane)>.08,false);
    if(state.phase==='strike'||state.phase==='open')avatar.userData.sockets?.reach(
      state.phase==='open'?.46:Math.min(1,state.left*4));
    draw();return state.phase==='free'&&state.left<=0;
@@ -276,5 +309,5 @@ export function purificationScene(camera,avatar,chime){
     phase==='lost'?'퍼즐 기록은 그대로예요':phase==='open'?'지금 반격하세요':f.move+' · '+f.hint;
    return {name:f.name+'의 여신  '+'♥'.repeat(s.hearts),goal:'정화 '+s.hits+' / 3',clue,prompt};
  }
- return {scene,ready,enter,exit,step,hud,get state(){return state}};
+ return {scene,ready,enter,exit,prime,step,hud,get state(){return state}};
 }

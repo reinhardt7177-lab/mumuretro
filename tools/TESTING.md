@@ -26,6 +26,25 @@ $env:EXPECTED_REVISION=git rev-parse HEAD
 node tools/play-isolated.cjs tools/check-published-deck.cjs
 ```
 
+### 모바일 터치 검사
+
+새 저장으로 사당에 들어갈 때 모바일은 현재 방만 유지하는지 확인한다. 저장이 실패했거나 아직 사용 중인 방은 정리 대상에서 제외한다. 전투가 시작된 뒤에는 새 WebGL 프로그램 연결과 버퍼 생성이 모두 0회여야 한다. 구간별 `summary.json`에서 `gap`은 프레임 간격의 중앙값·95백분위·최댓값(ms), `slow`는 33.4ms 초과 횟수다. 사당 진입 시간은 별도로 출력한다.
+
+Chrome의 터치 에뮬레이션과 실제 게임 시계를 사용한다. USB 휴대폰이나 실제 모바일 GPU에서 측정한 결과와 구분한다. 개인 저장을 사용하지 않으며 방문자 집계를 차단한다. 아래 명령은 루트에서 로컬 서버를 실행한 상태로 별도 PowerShell에서 사용한다.
+
+```powershell
+$env:AUDIT_URL='http://127.0.0.1:5512'
+$env:CONTINUOUS='1'
+node tools/play-isolated.cjs tools/check-touch-voyage.cjs
+$env:NO_SHOTS='1'
+$env:HORIZONTAL='1'
+node tools/play-isolated.cjs tools/check-touch-voyage.cjs
+```
+
+첫 검사는 세로부터 시작하고 두 번째는 가로부터 시작한다. 첫 항해에서 갑판을 왕복하고 지름길로 착륙한다. `CONTINUOUS`는 착륙 후 같은 세션에서 별돛나루를 걷는다. 사당 사이만 `preview.visit`로 건너뛴다. 전투마다 수첩을 열고 연습을 선택해 조이스틱으로 피하고 반격 버튼을 세 번 누른다. 두 번째 반격은 조이스틱에 손가락을 올린 채 누른다. 전투 상태와 게임 시계는 검사 코드에서 바꾸지 않는다.
+
+검사할 구간만 명령 뒤에 지정할 수 있다. 예를 들어 `ship shadow strata`는 첫 항해와 그림자·시간 전투를 검사한다. 새 셸에서 `CHECK_LAYOUT=1`로 실행하면 첫 전투에서 재도전 상태의 조작 영역을 10개 크기로 확인한다. `ROTATE=1`은 첫 반격 직후 화면을 회전한다. 결과는 실행별로 `tmp/touch-voyage-*/`에 남는다. 화면 캡처, 회전, 재도전 검사는 성능 측정 실행과 구분한다.
+
 새 항해에서 별고리를 놓쳐도 도착하는지, 조타 후 갑판에서 바로 착륙하거나 소포를 건질 수 있는지 확인한다. 사당에서는 수첩의 여신 정화 연습과 보상 획득 경로를 나눠 검사한다. 연습은 실제 키 입력과 시뮬레이션을 함께 쓰며, 시간 사당은 제단에 구슬 다섯 개를 올린 뒤 원래 8초 제한으로 각성을 확인하고 실제 상호작용 키로 보상을 받는다. `tools/check-planet-stream.cjs` 실행 시 `LONG_SAMPLE=1`을 설정하면 지점별 표본이 180프레임으로 늘어난다.
 
 ## 웹 2.0 시야와 지역 로딩

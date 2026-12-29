@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {clothNormals} from './clothNormals.js';
 
 // The eyes span several UV islands. Use the bind-space surface for the
 // lids and the original tilted atlas for the lips and brow.
@@ -55,6 +56,8 @@ function ribbons(socket,silk){
  }
  const attr=new T.BufferAttribute(new Float32Array(uv.length/2*3),3).setUsage(T.DynamicDrawUsage);
  geo.setAttribute('position',attr);geo.setIndex(idx);
+ const normals=new T.BufferAttribute(new Float32Array(attr.array.length),3).setUsage(T.DynamicDrawUsage);
+ geo.setAttribute('normal',normals);
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  const mat=new T.MeshLambertMaterial({side:T.DoubleSide,color:0xdb371c,emissive:0x300801});
  mat.defines={USE_UV:''};
@@ -103,7 +106,8 @@ function ribbons(socket,silk){
    const delta=(last??p.face)-p.face;last=p.face;
    turn+=(T.MathUtils.clamp(Math.sin(delta)*4,-.7,.7)-turn)*(1-Math.exp(-dt*10));
    attr.array.set(silk(t,lift,turn,quiet?.06:.52+.42*lift));
-   attr.needsUpdate=true;geo.computeVertexNormals();
+   clothNormals(attr.array,geo.index.array,normals.array);
+   attr.needsUpdate=normals.needsUpdate=true;
  };
 }
 

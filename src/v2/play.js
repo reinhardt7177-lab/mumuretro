@@ -362,6 +362,7 @@ function stepTemple(dt){
  // need one sample for the image we present. Keep interaction order intact.
  const walking=n>1&&temple.ship&&!temple.flying&&!temple.film&&!chat.open&&!now.action;
  for(let i=0;i<n&&temple;i++)temple.step(dt/n,{x:-move.x,y:-move.z,run:move.run,
+   battlePoseDt:temple.battle?(i===n-1?dt:0):undefined,
    deckPoseDt:walking?(i===n-1?dt:0):undefined,jump:i===0&&move.jump,...(i===0?now:{})});
 }
 // Repeated hidden/disabled writes still invalidate element styles in Chrome.
@@ -1619,6 +1620,12 @@ for(const [id,fn] of Object.entries({dodge,strike,bow,spell,gun,frost:freeze,art
  };
  button.onclick=e=>{button.blur();if(e.detail===0&&fn()&&sustained)releaseArt(id)};
 }
+// Native clicks can be delayed until release or suppressed entirely while
+// the other thumb is holding the stick. Consume the touch once, on contact.
+$('use').addEventListener('touchstart',e=>{
+ if(!e.cancelable||(!temple?.battle&&!temple?.ship)||$('use').disabled)return;
+ e.preventDefault();action();
+},{passive:false});
 for(const [id,fn] of Object.entries({quest:centre,journal:toggle,close:toggle,resume:toggle,retry:()=>{if(!temple){reset();return}if(temple.room&&!temple.battle){note.close();controls.clear();pressed={};temple.challenge()}},use:action,skip:action,stay:action,call:whistle,
  retreat:()=>{note.close();if(combat.fencer.active)leaveDuel();else respawn()},
  fx:hushAll,hush:hushAll,
@@ -1631,13 +1638,21 @@ let hills=null;
 let tall=innerHeight,beat=false,lastDepth=-1;
 const depthFocus=new T.Vector3(Infinity,Infinity,Infinity);
 const depthEye=depthFocus.clone(),depthTurn=new T.Quaternion();
+const viewSize=new T.Vector2();
 function keepPace(seconds){
  if(pace.feed(seconds,innerWidth,tall,devicePixelRatio))resize();
 }
 function resize(){
  const width=innerWidth,height=tall=innerHeight;
  renderer.debug.checkShaderErrors=params.has("audit");
- renderer.setDrawingBufferSize(width,height,pace.ratio(width,height,devicePixelRatio));report();
+ // Returning from a ship or shrine also restores the camera. Rewriting
+ // identical canvas dimensions discards the multisampled drawing buffer.
+ const ratio=pace.ratio(width,height,devicePixelRatio);
+ renderer.getSize(viewSize);
+ if(viewSize.x!==width||viewSize.y!==height||renderer.getPixelRatio()!==ratio){
+   renderer.setDrawingBufferSize(width,height,ratio);
+ }
+ report();
  camera.aspect=width/height;
  camera.fov=camera.aspect<.8?69:58;camera.updateProjectionMatrix();
 }

@@ -87,7 +87,8 @@ function heavens(nebula){
    c+=texture2D(nebula,u).rgb*vec3(1.9,1.5,1.7);gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
   }`}));
- dome.renderOrder=-10;dome.frustumCulled=false;return dome;
+ // Render behind the ship after the hull has filled the depth buffer.
+ dome.renderOrder=100;dome.frustumCulled=false;return dome;
 }
 const halfWidth=z=>{
  for(let i=1;i<D.profile.length;i++){const [a,wa]=D.profile[i-1],[b,wb]=D.profile[i];if(z<=b)return wa+(wb-wa)*(z-a)/(b-a)}

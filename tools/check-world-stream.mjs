@@ -16,6 +16,9 @@ assert.equal(detailLevel(34,2),0);
 assert.deepEqual(retireKeys(['a','b','c'],new Set(['a'])),['b']);
 assert.deepEqual(retireKeys(['a','b','c'],new Set(['a','b','c'])),[]);
 assert.deepEqual(retireKeys(['a','b','c','d'],new Set(['d'])),['a','b']);
+assert.deepEqual(retireKeys(['a','b'],new Set(['b']),1),['a']);
+assert.deepEqual(retireKeys(['a','b','c'],new Set(['a','c']),1),['b']);
+assert.deepEqual(retireKeys(['a','b'],new Set(['a','b']),1),[]);
 // Adjacent tiles can switch independently. Every outer edge must retain its
 // unit-length segments. Check winding, area, manifold edges and slope limits.
 for(const [w,h] of [[50,64],[40,40],[8,8]]){

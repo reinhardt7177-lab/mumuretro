@@ -252,6 +252,15 @@ body.navigator #use:is(:focus-visible,:hover){background:#fff3a6}
 /* Leave the centre platform visible at large text zoom and on short phones.
    During a counter the action itself carries the instruction. */
 body.inside.purifying #hint.over{display:none}
+@media(pointer:coarse){
+ body.inside.purifying #use:not([hidden]){
+   left:auto;right:max(22px,env(safe-area-inset-right));
+   bottom:max(34px,calc(env(safe-area-inset-bottom) + 20px));
+   transform:none;min-height:54px;min-width:min(132px,42vw);
+   touch-action:none;white-space:normal;word-break:keep-all;
+ }
+ body.inside.starship #use{touch-action:none}
+}
 @media(max-height:680px) and (max-width:760px), (max-width:350px){
  body.inside.purifying #hint:not(.over),body.inside.purifying #use:not([hidden]){
   left:auto;right:max(8px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));

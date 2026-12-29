@@ -47,6 +47,6 @@ export function pickApproach(gates,p,ice,allowed){
  }
  return goal;
 }
-export function retireKeys(order,pinned){
- return order.filter(k=>!pinned.has(k)).slice(0,Math.max(0,order.length-2));
+export function retireKeys(order,pinned,limit=2){
+ return order.filter(k=>!pinned.has(k)).slice(0,Math.max(0,order.length-limit));
 }

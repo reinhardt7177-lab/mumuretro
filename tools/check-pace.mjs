@@ -4,6 +4,20 @@ import {pacer,thin,steadySun} from '../src/v2/pace.js';
 import {blocked} from '../src/v2/travel.js';
 import * as T from '../vendor/three/build/three.module.js';
 import {displayScale} from '../src/v2/display.js';
+import {clothNormals} from '../src/v2/clothNormals.js';
+{
+ // Repeated deformation, including a collapsed frame, must preserve
+ // Three's area-weighted normals without carrying light across frames.
+ const cloth=new T.PlaneGeometry(1,2,4,18),p=cloth.attributes.position.array;
+ const normals=new Float32Array(p.length);
+ for(let step=0;step<8;step++){
+   for(let i=0;i<p.length;i+=3)p[i+2]=.3*Math.sin(i*.12+step);
+   if(step===7)p.fill(0);
+   cloth.computeVertexNormals();
+   clothNormals(p,cloth.index.array,normals);
+   assert.ok(normals.every((v,i)=>Math.abs(v-cloth.attributes.normal.array[i])<1e-6));
+ }
+}
 {
  const lamp=new T.DirectionalLight(),offset=new T.Vector3(-39,57,29);
  lamp.shadow.mapSize.set(2048,2048);
