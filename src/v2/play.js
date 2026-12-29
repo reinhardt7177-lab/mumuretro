@@ -170,6 +170,7 @@ let hung=Number.isInteger(data.hung)?data.hung:1,saddle=0;
 const walls=()=>wild?field.blocks:ice?iceBlocks:blocks,floorAt=(x,z)=>wild?meadowY(x,z):ice?1.5:coastFloor(x,z);
 if(ice)up=false;
 const $=id=>document.getElementById(id);
+const coarsePointer=matchMedia('(pointer:coarse)');
 const renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'});
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(53,1,.08,480);
 scene.background=new T.Color(0xb8efff);scene.fog=new T.FogExp2(0xb7e2ef,.0061);
@@ -305,7 +306,12 @@ const post=viewfinder({camera,renderer,ids:data.postcards,preview:visiting,save,
 });
 const TOUCH_KEYS=/(^|· |\/ )[EQR] (— )?/g;
 const loadTemple=()=>temples??=import('./temple.js').then(m=>{return m.temples({renderer,outside:scene,camera,sky,art:landscapeArt,oats:atlasModels?.Oats,book,avatar,say,
- chime:event=>fx.start(({strike:'spell',hurt:'snap',free:'ride',evade:'stir'})[event]),
+ chime:event=>{
+   const sound=({strike:'spell',parry:'deflect',impact:'counter',perfect:'dash'})[event];
+   if(event==='impact')fx.fight(sound,true,1,'spell',{rank:temple?.battle?.focus?2:1});
+   else if(sound)fx.fight(sound);
+   else fx.start(({hurt:'snap',free:'ride',evade:'stir'})[event]);
+ },
  onLeave(from,done){
    temple=null;document.body.classList.remove('inside');text('start','나루로');
    flight={mist:1,landed:true};previous=0;resize();book.returnHome();stopMoving();
@@ -348,16 +354,29 @@ async function visit(id){
  previous=0;pressed={};flight.landed=true;
 }
 function stepTemple(dt){
- const move=controls.read(0,dt),n=Math.max(1,Math.ceil(dt*60)),now=pressed;pressed={};
- for(let i=0;i<n&&temple;i++)temple.step(dt/n,{x:-move.x,y:-move.z,run:move.run,jump:i===0&&move.jump,...(i===0?now:{})});
+ // A 60 Hz display alternates between 16.6 and 16.7 ms. Don't sample the
+ // deck, rig, sails and camera twice for that 0.03 ms rounding error.
+ // Keep the puzzle physics and timed dodge steps at their original limit.
+ const move=controls.read(0,dt),n=Math.max(1,Math.ceil(dt*(temple.ship?55:60))),now=pressed;pressed={};
+ // Integrate collisions in short steps. Rigging, deck signs and sails only
+ // need one sample for the image we present. Keep interaction order intact.
+ const walking=n>1&&temple.ship&&!temple.flying&&!temple.film&&!chat.open&&!now.action;
+ for(let i=0;i<n&&temple;i++)temple.step(dt/n,{x:-move.x,y:-move.z,run:move.run,
+   deckPoseDt:walking?(i===n-1?dt:0):undefined,jump:i===0&&move.jump,...(i===0?now:{})});
+}
+// Repeated hidden/disabled writes still invalidate element styles in Chrome.
+// Read the live property so closing another overlay cannot stale a HUD cache.
+function setHidden(id,hidden){
+ const el=$(id);
+ if(el.hidden!==hidden)el.hidden=hidden;
 }
 function templeHud(){
  if(temple.battle){
    const {name,goal,clue,prompt}=temple.battleHud;
    text('place',name);text('goal',innerWidth<300?goal+' '+temple.battle.hearts+'♥':goal);text('metres','');
-   $('needle').style.transform='';$('use').hidden=!prompt;
+   $('needle').style.transform='';setHidden('use',!prompt);
    if(prompt)text('use',keyName('E　')+prompt.slice(4));
-   $('leap').hidden=$('frost').hidden=$('cool').hidden=$('undo').hidden=true;
+   setHidden('leap',true);setHidden('frost',true);setHidden('cool',true);setHidden('undo',true);
    $('hint').classList.toggle('over',!!prompt);
    const brief=innerWidth<500||innerHeight<420;
    text('hint',(prompt?'':touching()?'좌우 · ':'A D · ')+(brief?clue.split(' · ').at(-1):clue));
@@ -366,32 +385,36 @@ function templeHud(){
  // toggle(token, undefined) inverts on every frame. Always pass a boolean
  // even in the stretches of deck where there is no interaction prompt.
  const {prompt,power}=temple,offer=!!prompt?.startsWith('E —')&&!chat.open;
- const words=touching()?prompt?.replace(TOUCH_KEYS,'$1'):prompt;
+ const touch=touching(),words=touch?prompt?.replace(TOUCH_KEYS,'$1'):prompt;
  const mark=temple.errand?.(),at=temple.actor.position;
  const angle=mark?Math.atan2(mark.x-at.x,at.z-mark.z):0;
  text('place',temple.name);text('goal',temple.goal);
  text('metres',mark?Math.ceil(Math.hypot(mark.x-at.x,mark.z-at.z))+'m':'');
  $('needle').style.transform='rotate('+(angle+temple.actor.camYaw)+'rad)';
- $('use').hidden=!offer;
+ setHidden('use',!offer);
  // 단추에는 지금 할 일 하나만 적는다. 나머지 설명은 안내 줄로 보낸다.
  const [act,...rest]=(words||'').split(' · ');
- if(offer)text('use',keyName('E　')+act.replace(/^E — /,''));
- $('leap').hidden=!!temple.flying;text('leap','점프');
- $('frost').hidden=$('cool').hidden=$('undo').hidden=!power;$('frost').disabled=false;
- text('frost',keyName('Q　')+'데우기');text('cool',keyName('R　')+'식히기');
+ if(offer)text('use',(touch?'':deviceLine('E　'))+act.replace(/^E — /,''));
+ setHidden('leap',!!temple.flying);text('leap','점프');
+ setHidden('frost',!power);setHidden('cool',!power);setHidden('undo',!power);
+ if(power){
+   if($('frost').disabled)$('frost').disabled=false;
+   text('frost',(touch?'':deviceLine('Q　'))+'데우기');text('cool',(touch?'':deviceLine('R　'))+'식히기');
+ }
  const more=offer?rest.join(' · '):words||'';
  const learning=temple.ship&&!temple.film&&!temple.flying&&!temple.state.book&&temple.state.crank===0;
- const line=temple.voyage?.intro?(touching()?'왼쪽 스틱으로 별고리를 따라가요':'WASD로 별고리를 따라가요'):
-   temple.shortcut?(touching()?'갑판을 둘러보려면 앞으로 걸어가세요':'W로 갑판 탐험 · 난간에서 소포 건지기'):
+ const line=temple.voyage?.intro?(touch?'왼쪽 스틱으로 별고리를 따라가요':'WASD로 별고리를 따라가요'):
+   temple.shortcut?(touch?'갑판을 둘러보려면 앞으로 걸어가세요':'W로 갑판 탐험 · 난간에서 소포 건지기'):
    learning?offer?'':at.z>6.5?
-   (touching()?'왼쪽 스틱으로 금빛 길을 따라가세요':'WASD로 금빛 길을 따라가세요'):
+   (touch?'왼쪽 스틱으로 금빛 길을 따라가세요':'WASD로 금빛 길을 따라가세요'):
    '난간 옆 금빛 손잡이로 다가가세요':clock<until?notice:more;
  $('hint').classList.toggle('over',!!line&&offer);text('hint',chat.open?'':line);
  if(!temple.ship)return;
  // 범선의 짧은 장면은 해안의 장면과 같은 자막 창을 쓴다. 수첩은 소포를 연 뒤에야 생긴다.
- document.body.classList.toggle('filming',!!temple.film);$('film').hidden=!temple.film;
- document.body.classList.toggle('logged',temple.state.book);
- $('speech').hidden=!temple.line;text('speaker','');text('line',temple.line);
+ document.body.classList.toggle('filming',!!temple.film);setHidden('film',!temple.film);
+ document.body.classList.toggle('logged',!!temple.state.book);
+ const speech=temple.line||'';
+ setHidden('speech',!speech);text('speaker','');text('line',speech);
 }
 const chime={crank:()=>fx.start('set'),land:()=>fx.start('snap'),open:()=>fx.start('freeze'),click:()=>fx.start('set'),route:()=>fx.start('stir'),sail:()=>fx.start('ride'),ring:()=>fx.start('stir'),bump:()=>fx.start('snap')};
 // 범선을 못 불러와도 여행은 시작된다. 그때는 나루에 선 채로 연다.
@@ -1209,7 +1232,7 @@ function battleHud(){
 }
 function deviceLine(line){return controls.pad.active?padText(line):line}
 function keyName(key){return touching()?'':deviceLine(key)}
-function touching(){return matchMedia('(pointer:coarse)').matches||innerWidth<761}
+function touching(){return coarsePointer.matches||innerWidth<761}
 function waterHud(){
  text('place','우편배 · '+(ship.returning?'물돌마을행':'쌍봉 빙하행'));
  text('goal',ship.arrived?'나루 도착':ship.auto?'자동 운항 중':'항로 따라가기');
@@ -1986,11 +2009,11 @@ function simulate(dt,shown=true){
  tail[1].rotation.x+=.13*Math.sin(clock*5);
  avatar.position.y+=avatar.userData.bob||0;
 }
-function tick(ms){
+function tick(ms,boot=false){
  if(!combat.trial)moonView.release(camera);
  controls.pad.poll();
  if($('portrait').open)portraitView?.frame(ms,controls.pad);
- if(note.open||post.viewing||document.hidden){previous=0;requestAnimationFrame(tick);return}
+ if(note.open||post.viewing||document.hidden){previous=0;if(!boot)requestAnimationFrame(tick);return}
  if(previous)keepPace((ms-previous)/1000);
  // 느린 기기에서는 그림자를 한 프레임 걸러 다시 그린다.
  renderer.shadowMap.autoUpdate=!pace.light||(beat=!beat);
@@ -2008,7 +2031,7 @@ function tick(ms){
  // the hidden coast also steered the shared camera back out of the room.
  if(flight?.room&&!flight.landed&&flight.mist>.97&&!temple){
    $('mist').style.opacity=1;
-   requestAnimationFrame(tick);return;
+   if(!boot)requestAnimationFrame(tick);return;
  }
  if(temple){
    $('mist').style.opacity=flight?.mist??temple.mist??0;
@@ -2024,7 +2047,7 @@ function tick(ms){
    templeHud();sky.material.uniforms.twilight.value=temple.dusk();
    if(!temple.battle&&temple.room?.occlusion)temple.room.occlusion.draw(camera);
    else renderer.render(temple.scene,camera);
-   requestAnimationFrame(tick);return;
+   if(!boot)requestAnimationFrame(tick);return;
  }
  if(cue&&!film&&!chat.open&&ice&&(cue.wait-=dt)<=0){const {id}=cue;cue=null;play(id)}
  // 마지막 장면의 끝에서 루미라가 날아오른다.
@@ -2041,7 +2064,7 @@ function tick(ms){
    // 별이 가득한 밤이 하얗게 걷히고 다른 배가 나타난다.
    if(film?.far){
      $('mist').style.opacity=smooth(MORNING+1.1,MORNING,film.t);$('card').hidden=film.t<CARD;$('skip').hidden=!$('card').hidden;
-     faraway.other(film.t-MORNING,dt);speak();renderer.render(faraway.scene,camera);requestAnimationFrame(tick);return;
+     faraway.other(film.t-MORNING,dt);speak();renderer.render(faraway.scene,camera);if(!boot)requestAnimationFrame(tick);return;
    }
    $('card').hidden=film?.id!=='send'||film.t<CARD;$('skip').hidden=!$('card').hidden;
  }
@@ -2109,7 +2132,7 @@ function tick(ms){
  const snowy=film?.id==='hours'||(route?.ice??ice);
  // The guardian is an ice encounter. Leave it out of the first harbour,
  // then dress it while the pilot takes the boat across.
- if(!coastReady&&!snowy)coastReady=wildlifeArt().then(kit=>battle.dressCoast(kit));
+ if(!boot&&!coastReady&&!snowy)coastReady=wildlifeArt().then(kit=>battle.dressCoast(kit));
  const approachingIce=snowy||ship.aboard||(!wild&&mill.sent&&Math.hypot(p.x-4.65,p.z-4.1)<17);
  if(!lodgeReady&&approachingIce)lodgeReady=lodgeArt().then(glacier.furnish);
  if(!thawReady&&approachingIce)thawReady=thawArt().then(dressThaw);
@@ -2212,7 +2235,7 @@ function tick(ms){
  renderer.render(scene,camera);
  if(hidePilot)avatar.visible=true;
  if(post.active)post.afterFrame();
- requestAnimationFrame(tick);
+ if(!boot)requestAnimationFrame(tick);
 }
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 if(spar){
@@ -2259,10 +2282,35 @@ function rehearse(){
 tidy(scene);dimReflection(port);dimReflection(snow);soundLabels();
 // 셰이더를 하나씩 기다리면 첫 화면이 몇 초 굳는다. 한꺼번에 맡겨 두고 다 되면 그린다.
 preparing(5,fresh?'우주 범선에 불을 밝히는 중':summit?'바람고개에 빛을 비추는 중':ice?'빙하에 빛을 비추는 중':'별돛나루에 빛을 비추는 중');
-const [deckhouse]=await Promise.all([boarding,Promise.resolve(mooring).then(()=>renderer.compileAsync(scene,camera))]);
+const [deckhouse]=await Promise.all([boarding,Promise.all([mooring,avatar.userData.fitForLaunch?.()]).then(()=>renderer.compileAsync(scene,camera))]);
 if(early||fresh&&!deckhouse)arrive();
-tick(0);rehearse();hills=specks.add(town,ground);specks.add(snow);fx.open();
+tick(0,true);rehearse();hills=specks.add(town,ground);specks.add(snow);fx.open();
 if(deckhouse){deckhouse.enter(adrift?cabinFor():null,data.deck);numbers=deckhouse.state.set;temple=deckhouse;document.body.classList.add('inside','starship');text('start',adrift?'별로 내려가기':'건너뛰고 별로 내려가기');templeHud()}
+if(deckhouse){
+ lightPilot('sail');avatar.userData.breeze?.(passenger,relaxed,0,clock,reducedMotion.matches);
+ await deckhouse.primeEntry();
+ // Present the real HUD and the still ship before starting the timed
+ // crossing. A GL fence alone doesn't include the browser's first paint.
+ const veil=$('mist');
+ if(!landing.dataset.failed){
+   veil.style.background='#10172d';veil.style.opacity='.91';
+   landing.hidden=true;
+ }
+ const deadline=performance.now()+1100;
+ let stable=0,lastFrame=performance.now();
+ while(stable<4&&!document.hidden&&performance.now()<deadline){
+   await new Promise(requestAnimationFrame);
+   const now=performance.now();
+   stable=now-lastFrame<42?stable+1:0;lastFrame=now;
+   renderer.render(deckhouse.scene,camera);
+ }
+ if(!landing.dataset.failed){
+   if(!reducedMotion.matches)veil.animate(
+     [{opacity:.91,background:'#10172d'},{opacity:0,background:'#10172d'}],{duration:280,easing:'ease-out'});
+   veil.style.background='';veil.style.opacity='0';
+ }
+}
+previous=0;requestAnimationFrame(tick);
 $('fight').inert=false;
 if(!landing.dataset.failed)landing.hidden=true;
 // A direct look at the current outfit, only in a save-isolated lesson.

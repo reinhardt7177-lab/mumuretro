@@ -11,6 +11,10 @@ export async function loadNavigator(){
   if(source&&props&&clips)return true;
   try {
     const loader=new GLTFLoader(),dir='assets/characters/sky-navigator/';
+    if(!flightKitReady)flightKitReady=loader.loadAsync(dir+'flight-kit-v01.glb').then(({scene})=>{
+      scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material.userData.outlineParameters={visible:false};}});
+      flightKit={wing:scene.getObjectByName('Windseed'),clasp:scene.getObjectByName('NavigatorClasp')};
+    }).catch(()=>{flightKitReady=null;});
     const [s,p,response]=await Promise.all([
       loader.loadAsync(dir+'navigator-v04.glb')
         .catch(()=>loader.loadAsync(dir+'navigator-v03.glb'))
@@ -21,15 +25,11 @@ export async function loadNavigator(){
     if(!response.ok)throw Error('Motion download failed');
     clips=Object.fromEntries(Object.entries(await response.json()).map(([n,c])=>[n,T.AnimationClip.parse({...c,uuid:c.uuid||T.MathUtils.generateUUID()})]));
     source=s.scene;props=p.scene;
-    if(!flightKitReady)flightKitReady=loader.loadAsync(dir+'flight-kit-v01.glb').then(({scene})=>{
-      scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material.userData.outlineParameters={visible:false};}});
-      flightKit={wing:scene.getObjectByName('Windseed'),clasp:scene.getObjectByName('NavigatorClasp')};
-    }).catch(()=>{flightKitReady=null;});
     return true;
   }catch(e){console.warn('[navigator] Loading failed; keeping existing explorer.',e);return false;}
 }
 function cloneSkin(root){
-  const clone=root.clone(true),map=new Map(),materials=new Map();
+  const clone=root.clone(true),map=new Map(),materials=new Map(),skins=new Map();
   function pair(a,b){map.set(a,b);a.children.forEach((c,i)=>pair(c,b.children[i]));}
   function own(m){
     if(!materials.has(m))materials.set(m,m.clone());
@@ -43,7 +43,13 @@ function cloneSkin(root){
     // one visit to the sketchbook change the coast or the source template.
     c.material=Array.isArray(o.material)?o.material.map(own):own(o.material);
     if(!o.isSkinnedMesh)return;
-    c.skeleton=o.skeleton.clone();c.skeleton.bones=o.skeleton.bones.map(b=>map.get(b));
+    // A glTF skin shared by sleeves, eyes and buckles uses one bone texture
+    // per actor. The bind matrix remains per mesh.
+    if(!skins.has(o.skeleton)){
+      const skin=o.skeleton.clone();skin.bones=o.skeleton.bones.map(b=>map.get(b));
+      skins.set(o.skeleton,skin);
+    }
+    c.skeleton=skins.get(o.skeleton);
     c.bind(c.skeleton,o.bindMatrix);
   });
   return clone;
@@ -72,7 +78,10 @@ export function buildNavigator(glider,prepareFlight){
   let kitMounted=false,prepared;
   // The coast has custom cloth and may get a late kit over a slow link.
   // Keep the temporary sail usable until the new materials are ready.
-  if(prepareFlight&&flightKitReady)flightKitReady.then(async()=>{
+  let fitting;
+  if(prepareFlight&&flightKitReady)fitting=Promise.race([
+    flightKitReady,new Promise(done=>setTimeout(done,5000))
+  ]).then(async()=>{
     if(!flightKit?.wing)return;
     const wing=flightKit.wing.clone(),clasp=flightKit.clasp?.clone();
     await prepareFlight(wing,clasp);
@@ -90,6 +99,12 @@ export function buildNavigator(glider,prepareFlight){
     kitMounted=true;
   }
   k.add(glider);glider.visible=false;
+  // If the transfer finished during boot, attach the clasp before the
+  // coast and cabin lighting variants are linked. Keep the slow-link fallback.
+  if(fitting)k.userData.fitForLaunch=async()=>{
+    await fitting;
+    if(prepared&&!kitMounted&&!glider.visible)mountFlightKit();
+  };
   const restBodyY=body.position.y;
   // Restore the authored pose before sampling: procedural offsets must not
   // accumulate on bones whose idle tracks are constant or absent.

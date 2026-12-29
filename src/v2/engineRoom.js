@@ -152,9 +152,11 @@ export function engineRoom(hull,thin,tell,models){
    ornament(models.SignalCrown,Object.values(stations).map(s=>s.lamp.position.toArray()));
  }
  // 새 숫자에 맞춰 병의 키와 톱니의 이를 다시 깎는다. 큰 톱니는 이가 많아도 판에 맞는 같은 크기다.
- let cut='',size=1;
+ const boards=Object.values(stations);
+ let cutFuel,cutGear,size=1;
  const refit=s=>{
-   const key=s.set.slice(0,2).join();if(key===cut)return;cut=key;
+   if(s.set[0]===cutFuel&&s.set[1]===cutGear)return;
+   [cutFuel,cutGear]=s.set;
    bottles.forEach((b,i)=>{const h=.1+fuel(s).jars[i]*.055;b.scale.y=h;b.position.y=.9+h/2});
    const g=gear(s);size=.732/g.big;big.userData.cut(g.big,size);small.forEach((c,i)=>c.userData.cut(g.cogs[i],size));
  };
@@ -212,8 +214,8 @@ export function engineRoom(hull,thin,tell,models){
   // lit: 엔진 창에 켜 둘 불의 수(점화 장면이 하나씩 켠다). throttle: 분사구의 세기.
   update(clock,dt,s,near,player,show,throttle){
     refit(s);const {big:teeth,cogs}=gear(s);
-    for(const {id,page,lamp,i} of Object.values(stations)){
-      page.userData.paint(s,keys[id](s));
+    for(const {id,page,lamp,i} of boards){
+      page.userData.paint(s,s.book?keys[id](s):null);
       const on=s.lit[i],b=on?1:s.book?.35+.3*Math.sin(clock*3+i):0;
       lamp.material.color.setHex(on?0xffd06a:0x7d6a55);lamp.material.emissive.copy(glow).multiplyScalar(on?.9:b);
     }

@@ -184,7 +184,7 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
      if(ink)renderer.initTexture(ink);
      else if(key==='water')next.final?.deity?.traverse(o=>{if(o.material?.map)renderer.initTexture(o.material.map)});
      await renderer.compileAsync(next.scene,camera);
-     primed??=Promise.all([renderer.compileAsync(arena.scene,camera),renderer.compileAsync(avatar,camera,arena.scene)]);
+     primed??=arena.ready.then(()=>Promise.all([renderer.compileAsync(arena.scene,camera),renderer.compileAsync(avatar,camera,arena.scene)]));
      await primed;
      remember(key);
      return next;

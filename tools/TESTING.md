@@ -11,6 +11,21 @@ node tools/play-isolated.cjs tools/check-voyage.cjs play
 node tools/play-isolated.cjs tools/check-keeper-courts.cjs strata
 ```
 
+첫 조타와 갑판 이동은 아래처럼 측정한다. `DECK_LAPS`는 전진 횟수다. 갑판으로 들어갈 때와 비행할 때의 첫 표본은 이전 장면의 시간이 섞여 구간 통계에서 제외한다. 매 실행의 원본은 `tmp/first-input-*/measure.json`에 남는다.
+
+```powershell
+$env:DECK_LAPS='4'
+$env:DIAG_GPU='1'
+node tools/play-isolated.cjs tools/check-first-input.cjs
+```
+
+배포 후에는 같은 커밋으로 로컬 웹 빌드를 마치고 아래 검사를 실행한다. 운영 사이트에서 실제 집계 스크립트를 읽되 방문 기록 요청은 테스트 브라우저 안에서 가로챈다. 운영 데이터에 방문 수를 추가하지 않는다.
+
+```powershell
+$env:EXPECTED_REVISION=git rev-parse HEAD
+node tools/play-isolated.cjs tools/check-published-deck.cjs
+```
+
 새 항해에서 별고리를 놓쳐도 도착하는지, 조타 후 갑판에서 바로 착륙하거나 소포를 건질 수 있는지 확인한다. 사당에서는 수첩의 여신 정화 연습과 보상 획득 경로를 나눠 검사한다. 연습은 실제 키 입력과 시뮬레이션을 함께 쓰며, 시간 사당은 제단에 구슬 다섯 개를 올린 뒤 원래 8초 제한으로 각성을 확인하고 실제 상호작용 키로 보상을 받는다. `tools/check-planet-stream.cjs` 실행 시 `LONG_SAMPLE=1`을 설정하면 지점별 표본이 180프레임으로 늘어난다.
 
 ## 웹 2.0 시야와 지역 로딩

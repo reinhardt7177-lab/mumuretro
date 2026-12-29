@@ -8,7 +8,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5512';
    const p=await b.newPage({viewport:{width:1280,height:720},serviceWorkers:'block'});
    p.setDefaultTimeout(120000);
    p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
-   p.on('console',e=>{if(e.type()==='error'&&!e.text().includes('favicon')){errors.push(e.text().slice(-270));console.log(errors.at(-1))}});
+   p.on('console',e=>{if(e.type()==='error'&&!e.text().includes('favicon')){errors.push(e.text().slice(0,500));console.log(errors.at(-1))}});
    await p.route('**/counter.js',r=>r.fulfill({body:'',contentType:'application/javascript'}));
    const open=async chapter=>{
      await p.goto(base+'/?chapter='+chapter+'&audit',{waitUntil:'domcontentloaded'});
@@ -42,11 +42,31 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5512';
        await p.locator('#retry').click({timeout:5000});
      }else assert.ok(await p.evaluate(()=>preview.temple.challenge()));
      await p.waitForFunction(()=>preview.temple?.battle);
+     assert.ok(await p.evaluate(key=>{
+       const scene=preview.temple.scene;
+       return !!scene.getObjectByName('Belfry')&&!!scene.getObjectByName('Windrose')&&!!scene.getObjectByName('Seal_'+key);
+     },id),'Missing Blender assembly '+id);
      await snap(id);
      if(id==='balance'){
        await p.keyboard.down('a');await p.waitForFunction(()=>preview.temple.battle.lane===0,null,{timeout:3500});await p.keyboard.up('a');
        await p.waitForFunction(()=>preview.temple.battle.phase==='open');
        await p.keyboard.press('e');await p.waitForFunction(()=>preview.temple.battle.hits===1);
+       const impact=await p.evaluate(()=>{
+         const {temple:t,camera,renderer}=preview;
+         for(let i=0;i<240&&t.battle.phase!=='warn';i++)t.step(1/60,{x:0,y:0});
+         const s=t.battle;
+         if(s.safe.includes(s.lane))throw Error('expected incoming weight');
+         while(s.left>.18)t.step(1/60,{x:0,y:0});
+         t.step(1/60,{x:0,y:0,action:true});
+         if(!s.focus||s.phase!=='open')throw Error('missed parry');
+         for(let i=0;i<8;i++)t.step(1/60,{x:0,y:0});
+         t.step(1/60,{x:0,y:0,action:true});
+         for(let i=0;i<25&&s.phase==='strike';i++)t.step(1/60,{x:0,y:0});
+         if(!s.landed||s.hits!==2)throw Error('missed return');
+         renderer.render(t.scene,camera);
+         return renderer.domElement.toDataURL('image/jpeg',.92).split(',')[1];
+       });
+       fs.writeFileSync(path.join(out,'counter.jpg'),Buffer.from(impact,'base64'));
      }
      if(id==='shadow'){
        for(const [width,height] of [[1024,768],[768,1024],[390,844],[844,390],[640,360],[512,384],[384,512],[195,422],[422,195],[1280,720]]){

@@ -9,32 +9,48 @@ export const forms={
  strata:{name:'시간',move:'되감기',hint:'지나온 길을 거꾸로',ink:0xe394ff,casts:[[[2],[1]],[[1],[2]],[[0],[1],[2],[1],[0]]]}
 };
 export function encounter(id){
- const s={id,hearts:3,hits:0,lane:1,x:1,hold:0,steer:0,turn:0,elapsed:0,grace:0};
+ const s={id,hearts:3,hits:0,lane:1,x:1,hold:0,steer:0,turn:0,elapsed:0,grace:0,lock:0,freeze:0,landed:false};
  warn(s);return s;
 }
 function set(s,phase,time){
  s.phase=phase;s.left=s.span=time;
 }
 function warn(s){
+ s.focus=false;s.buffer=0;s.lastStep=-1;
  const pattern=forms[s.id].casts[s.hits][s.turn];
  s.safe=pattern==='mark'?[0,1,2].filter(i=>i!==s.lane):pattern;
  set(s,'warn',s.turn===0?2.25:s.id==='strata'?1.28:1.4);
 }
 export function advance(s,dt,x,action){
+ if(s.freeze>0){s.freeze-=dt;return}
+ s.lock-=dt;s.buffer-=dt;
  s.elapsed+=dt;s.left-=dt;s.hold-=dt;s.grace-=dt;
  if(s.phase==='free')return;
  if(s.phase==='lost'){
    if(action)Object.assign(s,encounter(s.id));
    return;
  }
+ if(s.phase==='strike'&&!s.landed&&s.left<=s.span*.51){
+   s.landed=true;s.freeze=s.focus?.085:.05;return 'impact';
+ }
+ // A last-moment deflection or dodge breaks the remaining cast chain.
+ if(s.phase==='warn'&&action&&s.lock<=0&&!s.safe.includes(s.lane)){
+   if(s.left<=.215){
+     s.focus=true;s.freeze=.055;set(s,'open',2.6);return 'parry';
+   }
+   s.lock=.36;
+ }
+ if(s.phase==='evade'&&action&&s.left<=.16)s.buffer=.2;
  const dir=Math.abs(x)>.32?Math.sign(x):0;
  if(dir&&(s.hold<=0||s.steer!==dir)){
+   const before=s.lane;
    s.lane=Math.min(2,Math.max(0,s.lane+dir));s.hold=.34;
+   if(before!==s.lane&&!s.safe.includes(before))s.lastStep=s.elapsed;
  }
  s.steer=dir;
  s.x+=Math.sign(s.lane-s.x)*Math.min(Math.abs(s.lane-s.x),dt*6.8);
- if(s.phase==='open'&&action){
-   s.hits++;set(s,'strike',.64);return 'strike';
+ if(s.phase==='open'&&(action||s.buffer>0)){
+   s.hits++;s.landed=false;s.buffer=0;set(s,'strike',s.focus?.56:.64);return 'strike';
  }
  if(s.left>0)return;
  if(s.phase==='warn'){
@@ -42,6 +58,9 @@ export function advance(s,dt,x,action){
    if(!s.safe.includes(s.lane)&&s.grace<=0){
      s.grace=1.2;s.hearts--;
      set(s,s.hearts?'hurt':'lost',.54);return 'hurt';
+   }
+   if(s.elapsed-s.lastStep<=.2){
+     s.focus=true;s.freeze=.04;set(s,'open',2.6);return 'perfect';
    }
    set(s,'evade',.36);return 'evade';
  }

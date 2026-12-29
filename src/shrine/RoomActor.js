@@ -146,7 +146,7 @@ export class RoomActor {
     }
   }
 
-  update(dt, intent, camera) {
+  update(dt, intent, camera, poseDt=dt) {
     const startX=this.position.x,startZ=this.position.z;
     const work=this.body?.userData.workContact;
     // 카메라 기준 이동 — 화면에서 위로 밀면 화면 안쪽으로 간다
@@ -212,7 +212,7 @@ export class RoomActor {
     if(!this.moving&&handAction&&handTarget){const wanted=_move.copy(handTarget).sub(this.position).setY(0);if(wanted.lengthSq()>.001){wanted.normalize();this.heading.lerp(wanted,1-Math.exp(-dt*14)).normalize();}}
     this.travelSpeed=dt>0?Math.hypot(this.position.x-startX,this.position.z-startZ)/dt:0;
     const reverse=!!work&&((this.position.x-startX)*work.facing.x+(this.position.z-startZ)*work.facing.z)<-.00001;
-    animateLimbs(this.body, dt, this.travelSpeed>.01, this.running, { airborne: !this.grounded, vy: this.vy, speed:this.travelSpeed,reverse,runBlend:work?0:undefined });
+    if(poseDt>0||dt===0)animateLimbs(this.body, poseDt, this.travelSpeed>.01, this.running, { airborne: !this.grounded, vy: this.vy, speed:this.travelSpeed,reverse,runBlend:work?0:undefined });
     this.syncMesh();
   }
 

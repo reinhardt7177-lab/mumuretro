@@ -1,0 +1,84 @@
+// Run through play-isolated.cjs. Capture the first input, rather than
+// sampling the settled deck. Optional DIAG_GPU counts cold GPU uploads.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const out=path.resolve('tmp','first-input-'+Date.now());fs.mkdirSync(out,{recursive:true});console.log(out);
+(async()=>{
+ const b=await chromium.launch({channel:'chrome',args:['--mute-audio','--use-angle=d3d11','--ignore-gpu-blocklist']});
+ try{
+ const p=await b.newPage({viewport:{width:1280,height:720},serviceWorkers:'block'}),errors=[];
+ p.setDefaultTimeout(120000);
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
+ p.on('console',e=>{if(e.type()==='error'&&!e.text().includes('favicon')){errors.push(e.text().slice(-220));console.log(errors.at(-1))}});
+ await p.route('**/counter.js',r=>r.fulfill({body:'',contentType:'application/javascript'}));
+ await p.addInitScript(diag=>{
+   window.series=[];window.keys=[];window.slowFrames=[];
+   if(PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')){
+     new PerformanceObserver(entries=>{
+       for(const row of entries.getEntries())if(window.preview&&row.duration>=48)
+         slowFrames.push(row.toJSON());
+     }).observe({type:'long-animation-frame'});
+   }
+   const gl=WebGL2RenderingContext.prototype;
+   let gpu={},writes=0;
+   if(diag)new MutationObserver(changes=>{writes+=changes.length}).observe(document,{subtree:true,attributes:true,childList:true});
+   if(diag)for(const k of ['linkProgram','texImage2D','texSubImage2D','bufferData','getProgramParameter','drawElements','drawArrays']){
+     const fn=gl[k];
+     gl[k]=function(...args){
+       const a=performance.now(),v=fn.apply(this,args),ms=performance.now()-a;
+       gpu[k]=(gpu[k]||0)+1;if(ms>4)(gpu.stalls??=[]).push([k,Math.round(ms)]);
+       return v;
+     }
+   }
+   let last=0,start=0;
+   addEventListener('keydown',e=>keys.push([e.code,performance.now()]));
+   const raf=window.requestAnimationFrame.bind(window);
+   window.requestAnimationFrame=fn=>raf(function(t){
+     if(fn.name!=='tick')return fn(t);
+     const current=performance.now();gpu={writes};writes=0;
+     try{return fn(t)}finally{
+       const g=window.preview,b=g?.temple;
+       if(g&&b){
+         const r=g.renderer.info.render;
+         series.push({mode:b.battle?'fight':b.flying?'flight':b.film?'film':'deck',t,wall:current,dt:t-last,gap:start?current-start:0,cpu:performance.now()-current,tris:r.triangles,draws:r.calls,programs:g.renderer.info.programs.length,x:b.voyage?.x??b.actor.position.x,z:b.actor.position.z,gt:b.voyage?.t,gpu});
+       }
+       last=t;start=current;
+     }
+   });
+ },!!process.env.DIAG_GPU);
+ await p.goto((process.env.AUDIT_URL||'http://127.0.0.1:5512')+'/?chapter=0&audit',{waitUntil:'domcontentloaded'});
+ await p.waitForFunction(()=>window.preview?.temple?.voyage?.intro);
+ await p.keyboard.down('d');
+ await p.waitForFunction(()=>preview.temple?.voyage?.x>3);
+ await p.keyboard.up('d');await p.keyboard.down('a');
+ await p.waitForFunction(()=>preview.temple?.voyage?.t>1.6);
+ await p.keyboard.up('a');
+ await p.waitForFunction(()=>preview.temple?.voyage?.t>4.5);
+ await p.keyboard.press('e');
+ await p.waitForFunction(()=>preview.temple?.shortcut);
+ const laps=Math.max(1,Number(process.env.DECK_LAPS)||1);
+ for(let i=0;i<laps;i++){
+   if(i){
+     await p.keyboard.down('s');
+     await p.waitForFunction(()=>preview.temple.actor.position.z>=10);
+     await p.keyboard.up('s');
+   }
+   await p.keyboard.down('w');
+   await p.waitForFunction(()=>preview.temple.actor.position.z<6.2);
+   await p.keyboard.up('w');
+ }
+ await p.waitForTimeout(1200);
+ const data=await p.evaluate(()=>({series,keys,slowFrames}));
+ fs.writeFileSync(path.join(out,'measure.json'),JSON.stringify(data));
+ for(const mode of ['flight','deck']){
+   const frames=data.series.filter(r=>r.mode===mode).slice(1);
+   const get=k=>{const vals=frames.map(f=>f[k]).sort((a,b)=>a-b);return [.5,.95,1].map(x=>+vals[Math.ceil(x*vals.length)-1]?.toFixed(1))};
+   console.log(mode,frames.length,'gap',get('gap'),'cpu',get('cpu'),'tris',get('tris'),'draws',get('draws'),'programs',get('programs'));
+   console.log('links',frames.reduce((sum,f)=>sum+(f.gpu.linkProgram||0),0));
+   console.log('over 33.4ms',frames.filter(f=>f.gap>33.4).length,'of',frames.length);
+   if(process.env.DIAG_GPU)console.log('DOM changes per frame',(frames.reduce((n,f)=>n+f.gpu.writes,0)/frames.length).toFixed(2));
+   assert.ok(frames.length>5);
+ }
+ for(const row of data.slowFrames.slice(0,6))console.log('Long',Math.round(row.duration),row.scripts.map(s=>[s.sourceURL.split('/').at(-1),s.sourceFunctionName,s.invoker,Math.round(s.duration)]));
+ assert.deepEqual(errors,[]);
+ }finally{await require('./end-play.cjs')(b)}
+})().catch(e=>{console.error(e);process.exitCode=1});

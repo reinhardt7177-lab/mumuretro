@@ -48,7 +48,7 @@ function pigment(mesh,room,accent){
   const id=room.spec.id,texture=mesh.material.map;
   texture.anisotropy=4;texture.colorSpace=T.SRGBColorSpace;
   const lamps=Array.from({length:5},()=>new T.Color(0));
-  const uniforms={ink:{value:texture},flow:room.mood.flow,awakening:{value:0},
+  const uniforms={ink:{value:texture},flow:room.mood.flow,awakening:{value:0},duel:{value:new T.Vector2()},
     gaze:{value:new T.Vector3(...gaze[id])},tint:{value:new T.Color(accent)},lanterns:{value:lamps}};
   const mat=new T.ShaderMaterial({
     name:'Keeper · fired enamel',uniforms,side:T.DoubleSide,
@@ -65,6 +65,7 @@ function pigment(mesh,room,accent){
     fragmentShader:`
       uniform sampler2D ink;
       uniform float flow,awakening;
+      uniform vec2 duel;
       uniform vec3 tint,gaze,lanterns[5];
       varying vec2 st;
       varying vec3 P,N,local;
@@ -114,6 +115,11 @@ function pigment(mesh,room,accent){
           c+=ember*vec3(.66,.21,.022)*(1.+.19*cos(flow*5.));
           #endif
         }
+        if(duel.x>0.){
+          float veil=.5+.5*cos(15.*local.y+sin(local.x*12.+flow*2.)+flow*2.8);
+          c+=vec3(.72,.024,.26)*duel.x*(.56*fresnel+pow(veil,8.)*.26);
+        }
+        c+=vec3(1.,.71,.33)*duel.y*(.47+fresnel);
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`

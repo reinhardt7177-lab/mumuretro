@@ -332,8 +332,9 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
      shoot();return;
    }
    if(intent.action&&shortcut()){ring('sail');leave();return}
-   near=page?null:reach();animate(dt);
-   if(!page){if(intent.action)act();if(film){shoot();return}actor.update(dt,intent,camera)}
+   const poseDt=intent.deckPoseDt??dt;
+   if(poseDt>0||dt===0){near=page?null:reach();animate(poseDt)}
+   if(!page){if(intent.action)act();if(film){shoot();return}actor.update(dt,intent,camera,poseDt)}
    actor.updateCamera(camera,look,dt);
    // Test depth along the deck, not along the pitched lens. Looking down
    // otherwise makes the reading surface itself count as an occluder.
@@ -407,6 +408,39 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
    if(back||state.crank){look.yaw=0;look.camPitch=.3;animate(0);actor.updateCamera(camera,look,0)}else if(saved){begin('wake');animate(0);shoot()}else{depart(true);cruise(0,{x:0,y:0})}
    renderer.render(scene,camera);
  }
+ // Submit the actual entry variants before enabling input. Flight can
+ // otherwise expose a new ring, clasp and bench texture on consecutive frames.
+ async function primeEntry(){
+   const target=new T.WebGLRenderTarget(80,48);
+   target.isXRRenderTarget=true;target.texture.colorSpace=renderer.outputColorSpace;
+   const old=renderer.getRenderTarget(),restore=[];
+   try{
+     renderer.setRenderTarget(target);
+     for(const root of [hull,scene.getObjectByName('별고리')]){
+       root?.traverse(o=>{
+         if(o===carrier||o===avatar||o.isSkinnedMesh)return;
+         // Keep the actor's actual outfit. Never warm alternate costumes.
+         for(let a=o.parent;a;a=a.parent)if(a===carrier)return;
+         if(!o.visible||o.frustumCulled){
+           restore.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false;
+         }
+       });
+     }
+     renderer.render(scene,camera);
+   }finally{
+     for(const [o,visible,cull] of restore){o.visible=visible;o.frustumCulled=cull}
+     renderer.setRenderTarget(old);target.dispose();
+   }
+   renderer.render(scene,camera);
+   const gl=renderer.getContext(),sync=gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+   if(!sync){await new Promise(requestAnimationFrame);return}
+   try{
+     gl.flush();
+     const until=performance.now()+850;
+     do{await new Promise(requestAnimationFrame)}
+     while(performance.now()<until&&gl.clientWaitSync(sync,0,0)===gl.TIMEOUT_EXPIRED);
+   }finally{gl.deleteSync(sync)}
+ }
  animate(0);
  async function ready(gentle){
  // 주인공은 아직 해안에 서 있다. 범선의 빛으로 한 벌 더 준비해 두지 않으면 첫 화면이 2초쯤 굳는다.
@@ -416,7 +450,7 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
  for(const map of [...Object.values(paint),print,ship.cloth.map]){renderer.initTexture(map);await new Promise(r=>setTimeout(r))}
  }
  await ready(gentle);
- return {enter,ready,leave,other,rehearse,rest,step,skip,look,actor,talk,state,scene,mood:'sail',ship:true,errand,
+ return {enter,primeEntry,ready,leave,other,rehearse,rest,step,skip,look,actor,talk,state,scene,mood:'sail',ship:true,errand,
    get shortcut(){return shortcut()},get inside(){return 'ship'},get prompt(){return prompt()},get goal(){return goal()},get name(){return '우주 범선'},
    get power(){return false},get film(){return film},get flying(){return fly},get voyage(){return drift.now},get mist(){return fly?smooth((drift.now.t-drift.now.end+1.3)/1.2):0},get line(){return line()},get lifted(){return raised},
    // 앞에는 물음 여섯, 뒷장에는 이 별로 오는 길. 답은 어디에도 없다.

@@ -1,0 +1,65 @@
+// Run through play-isolated.cjs after a production deployment. Use a clean
+// browser and the real counter script, but never send an automated visit.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const host='https://mumuretro.vercel.app',worker='https://mumu-visit-counter.reinhardt7177.workers.dev';
+const revision=process.env.EXPECTED_REVISION;
+const output=path.resolve('tmp','published-deck-'+Date.now());
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+async function read(url){
+ const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(45000)});
+ assert.equal(response.status,200,url);
+ return Buffer.from(await response.arrayBuffer());
+}
+(async()=>{
+ assert.match(revision||'',/^[0-9a-f]{40}$/);
+ const manifest=JSON.parse(await read(host+'/assets/release.json'));
+ assert.equal(manifest.sourceRevision,revision);
+ const local=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../dist/assets/release.json')));
+ const entries=['index.html','classic.html','fire-trial.html'];
+ const runtime=[...entries,'src/v2/play.js','src/v2/starship.js','src/v2/engineRoom.js',
+   'src/shrine/RoomActor.js','src/sphere/Navigator.js','src/v2/purify.js','src/v2/purificationScene.js',
+   'src/v2/relics.js','src/v2/keeperFigures.js','src/v2/temple.js','assets/models/keeper-figures/relics.glb'];
+ for(const file of runtime){
+   assert.equal(manifest.files[file],local.files[file],file);
+   const data=await read(host+'/'+(file==='index.html'?'':file));
+   assert.equal(sha(data),manifest.files[file],file);
+   if(entries.includes(file)){
+     const tags=data.toString().match(/<script\b[^>]*counter\.js[^>]*><\/script>/gi);
+     assert.deepEqual(tags,['<script defer src="'+worker+'/counter.js" data-app="mumuretro" data-api="'+worker+'"></script>']);
+   }
+ }
+ console.log('PASS production revision, changed runtime files, three visitor tags',revision);
+ fs.mkdirSync(output,{recursive:true});console.log(output);
+ const browser=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--ignore-gpu-blocklist','--mute-audio']});
+ try{
+   const page=await browser.newPage({viewport:{width:1280,height:720},serviceWorkers:'block'});
+   page.setDefaultTimeout(110000);
+   const errors=[],visits=[];
+   let scripts=0;
+   page.on('pageerror',e=>errors.push(e.message));
+   page.on('console',msg=>{if(msg.type()==='error'&&!msg.text().includes('favicon'))errors.push(msg.text().slice(0,280))});
+   await page.route(worker+'/**',async route=>{
+     const req=route.request();
+     if(req.url()===worker+'/counter.js'&&req.method()==='GET'){scripts++;return route.continue()}
+     if(req.method()==='POST'&&req.url()===worker+'/v1/visit?app=mumuretro'){
+       const {visitorId,openId}=req.postDataJSON();
+       visits.push(!!visitorId&&!!openId);
+       return route.fulfill({json:{today:1,total:1},headers:{'access-control-allow-origin':host}});
+     }
+     errors.push('Unexpected counter request '+req.method());return route.abort();
+   });
+   await page.goto(host+'/',{waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>document.querySelector('#load').hidden&&document.querySelector('#use').textContent.includes('갑판'));
+   await page.keyboard.down('d');await page.waitForTimeout(480);await page.keyboard.up('d');
+   await page.screenshot({path:path.join(output,'flight.jpg')});
+   await page.keyboard.press('e');
+   await page.waitForFunction(()=>document.querySelector('#hint').textContent.includes('갑판 탐험'),null,{timeout:15000});
+   await page.keyboard.down('w');
+   await page.waitForFunction(()=>/금빛|손잡이/.test(document.querySelector('#hint').textContent),null,{timeout:10000});
+   await page.keyboard.up('w');
+   await page.screenshot({path:path.join(output,'walk.jpg')});
+   assert.equal(scripts,1);assert.deepEqual(visits,[true]);assert.deepEqual(errors,[]);
+   console.log('PASS ordinary public entry, helm, deck, movement and one intercepted visit');
+ }finally{await require('./end-play.cjs')(browser)}
+})().catch(error=>{console.error(error);process.exitCode=1});
