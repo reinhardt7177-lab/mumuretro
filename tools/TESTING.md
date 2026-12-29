@@ -1,5 +1,19 @@
 # 무무 행성 검사 도구
 
+## 내일의 조난 신호와 종장
+
+루트에서 `node tools/serve-local.cjs 5512`를 실행하고 별도 터미널에서 다음 검사를 실행한다. 각 검사는 별도 Chrome 프로필을 쓰고 집계 스크립트를 차단한다.
+
+```powershell
+node tools/play-isolated.cjs tools/check-signal.cjs
+node tools/play-isolated.cjs tools/check-tomorrow.cjs
+node tools/play-isolated.cjs tools/check-ending.cjs
+```
+
+- `check-signal`은 시작 버튼을 누르고 오디오 출력과 대사 재생 위치, 음소거 및 재개, 건너뛰기, 마지막 카드와 귀환을 확인한다. 스피커 출력과 실기기 품질은 별도 확인이 필요하다.
+- `check-tomorrow`는 터치 조타와 갑판 복귀, 화면 열 가지의 조작 영역을 확인한다. 새 여행에서 착륙한 뒤 새로고침하면 오프닝과 음원 요청을 건너뛰는지도 검사한다.
+- `check-ending`은 일반 종장에서 범선 복귀와 범선 로드 실패 시 나루에서 끝나는 경로를 모두 확인한다.
+
 ## 첫 항해와 여신 정화
 
 아래 검사는 개인 저장과 분리한 브라우저에서 실행한다. 테스트가 방문자 통계에 포함되지 않도록 집계 스크립트를 차단한다.

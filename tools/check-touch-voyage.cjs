@@ -107,6 +107,7 @@ const start=process.env.HORIZONTAL?landscape:portrait;
    };
    if(want('ship')){
      await open(0);
+     await p.locator('#signalStart button').tap();
      await wait(()=>preview.temple?.voyage?.intro);
      await steer(1,0,()=>preview.temple.voyage.x>2);
      await shot('flight');await tap('use');

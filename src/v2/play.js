@@ -68,6 +68,7 @@ import {outcrop} from './outcrop.js';
 import {stir,sites,order,SUN} from './stir.js';
 import {stirred} from './stirred.js';
 import {duration,caption,frameShot,chimes,MORNING,CARD} from './scenes.js';
+import {signalScore,signalTime,farewellLine} from './signalScore.js';
 import {aviator} from './aviator.js';
 import {pilotLight} from './pilotLight.js';
 import {weatherTimber,contacts} from './finish.js';
@@ -104,6 +105,7 @@ function preparing(stage,title){
 preparing(2,'해안의 높낮이를 그리는 중');
 // ?chapter=2, 3, 4, 5, 6 은 그 장 첫머리부터 해 보는 미리보기다. 저장은 읽지도 쓰지도 않는다.
 const chapter=params.get('chapter');
+const endingPreview=chapter==='6'&&params.has('echo');
 const preview=!practice&&/^[2-6]$/.test(chapter)?Number(chapter):0;
 // ?ridge opens just before the first flight. No preview can import a
 // player's earlier quest state, route, photo album or progress.
@@ -294,6 +296,7 @@ const p=explorer();
 let yaw=0,pitch=.22,clock=0,previous=0,notice='',until=0,arrived=ice||data.arrived===true;
 let cast=0,shown=-1,cardUntil=0,cue=null,remark='',remarkUntil=0;
 const note=$('note'),MUSIC_KEY='mumuplanet.audio.music.v1',music=score(()=>fx.device);
+const audioStory=signalScore(fx);
 try{music.on=localStorage.getItem(MUSIC_KEY)!=='off'}catch{}
 // 사당은 해안과 같은 엔진에서 열린다. 여섯 곳의 규칙은 temple.js가 돌리고 여기서는 화면과 조작만 잇는다.
 let temple=null,pressed={};
@@ -389,7 +392,8 @@ function templeHud(){
  const touch=touching(),words=touch?prompt?.replace(TOUCH_KEYS,'$1'):prompt;
  const mark=temple.errand?.(),at=temple.actor.position;
  const angle=mark?Math.atan2(mark.x-at.x,at.z-mark.z):0;
- text('place',temple.name);text('goal',temple.goal);
+ const signal=temple.distress;
+ text('place',signal?.source??temple.name);text('goal',signal?.goal??temple.goal);
  text('metres',mark?Math.ceil(Math.hypot(mark.x-at.x,mark.z-at.z))+'m':'');
  $('needle').style.transform='rotate('+(angle+temple.actor.camYaw)+'rad)';
  setHidden('use',!offer);
@@ -404,11 +408,11 @@ function templeHud(){
  }
  const more=offer?rest.join(' · '):words||'';
  const learning=temple.ship&&!temple.film&&!temple.flying&&!temple.state.book&&temple.state.crank===0;
- const line=temple.voyage?.intro?(touch?'왼쪽 스틱으로 별고리를 따라가요':'WASD로 별고리를 따라가요'):
+ const line=signal?.line|| (temple.voyage?.intro?(touch?'왼쪽 스틱으로 별고리를 따라가요':'WASD로 별고리를 따라가요'):
    temple.shortcut?(touch?'갑판을 둘러보려면 앞으로 걸어가세요':'W로 갑판 탐험 · 난간에서 소포 건지기'):
    learning?offer?'':at.z>6.5?
    (touch?'왼쪽 스틱으로 금빛 길을 따라가세요':'WASD로 금빛 길을 따라가세요'):
-   '난간 옆 금빛 손잡이로 다가가세요':clock<until?notice:more;
+   '난간 옆 금빛 손잡이로 다가가세요':clock<until?notice:more);
  $('hint').classList.toggle('over',!!line&&offer);text('hint',chat.open?'':line);
  if(!temple.ship)return;
  // 범선의 짧은 장면은 해안의 장면과 같은 자막 창을 쓴다. 수첩은 소포를 연 뒤에야 생긴다.
@@ -422,7 +426,7 @@ const chime={crank:()=>fx.start('set'),land:()=>fx.start('snap'),open:()=>fx.sta
 async function voyageOut(gentle){
  try{
    const {starship}=await import('./starship.js');
-   return cabin=await starship({gentle,renderer,camera,avatar,models:atlasModels,openChat,ring:(id,n)=>chime[id]?.(n),tell:text=>say(text,3.4),keep:save,
+   return cabin=await starship({gentle,opening:fresh&&!data.deck&&!landed,renderer,camera,avatar,models:atlasModels,openChat,ring:(id,n)=>chime[id]?.(n),tell:text=>say(text,3.4),keep:save,
      onWake:()=>{until=0},
      onLeave(to){
        temple=null;document.body.classList.remove('inside','starship','logged','filming');text('start','나루로');
@@ -434,7 +438,14 @@ async function voyageOut(gentle){
 }
 // 결말에서 소포가 닿을 다른 범선. 받는 동안 화면이 잠깐씩 멎으므로 마지막 장을 적는 대화창이 떠 있을 때 준비한다. 못 받으면 나루에서 맺는다.
 let faraway=null,others=null;
-function callOthers(){others??=(cabin?cabin.ready(true).then(()=>cabin):voyageOut(true)).then(async ship=>{await ship?.rehearse();faraway=ship;if(!ship)others=null}).catch(error=>{others=null;console.error('다른 범선',error)})}
+function callOthers(){
+ audioStory.load();
+ others??=(cabin?cabin.ready(true).then(()=>cabin):voyageOut(true)).then(async ship=>{
+   await ship?.rehearse();
+   if(ship?.letter)drawLast.useLetter(ship.letter);
+   faraway=ship;if(!ship)others=null;
+ }).catch(error=>{others=null;console.error('다른 범선',error)});
+}
 let craft=null,cabin=null,bulk=[];
 // 범선은 마지막에 내려앉은 자리에 떠 있다.
 let berth=BERTHS[data.berth]&&(data.berth!=='ice'||mill.sent)?data.berth:'dock';
@@ -1573,7 +1584,11 @@ function soundLabels(){
  text('sound',music.on?'음악 끄기':'음악 켜기');text('fx',fx.muted?'소리 켜기':'소리 끄기');
  $('hush').classList.toggle('off',fx.muted);$('hush').setAttribute('aria-label',fx.muted?'소리 켜기':'소리 끄기');
 }
-function hushAll(){fx.toggle();temples?.then(t=>t.sound(!fx.muted));soundLabels()}
+function hushAll(){
+ fx.toggle();temples?.then(t=>t.sound(!fx.muted));soundLabels();
+ if(fx.muted)audioStory.pause();
+ else if(signalTime(temple,film)||others)audioStory.load();
+}
 note.addEventListener('close',()=>{previous=0;document.activeElement?.blur()});
 let portraitView;
 if(gear){
@@ -1655,6 +1670,7 @@ function resize(){
  report();
  camera.aspect=width/height;
  camera.fov=camera.aspect<.8?69:58;camera.updateProjectionMatrix();
+ if(audioStory.waiting)renderer.render(temple?.scene??scene,camera);
 }
 resize();window.addEventListener('resize',resize);
 const aim=V(0,0,0),positionSun=steadySun(sun,V(...SUN));
@@ -1794,7 +1810,8 @@ function follow(dt){
 }
 function text(id,v){if($(id).textContent!==v)$(id).textContent=v}
 function speak(){
- const line=caption(film,up),i=line.indexOf('　');
+ const linked=film.id==='send'?farewellLine(film):null;
+ const line=linked??caption(film,up),i=line.indexOf('　');
  $('speech').hidden=!line;
  text('speaker',i>0?line.slice(0,i):'');
  text('line',line.slice(i+1));
@@ -2025,16 +2042,19 @@ function simulate(dt,shown=true){
  avatar.position.y+=avatar.userData.bob||0;
 }
 function tick(ms,boot=false){
+ if(audioStory.waiting){previous=0;requestAnimationFrame(tick);return}
  if(!combat.trial)moonView.release(camera);
  controls.pad.poll();
  if($('portrait').open)portraitView?.frame(ms,controls.pad);
- if(note.open||post.viewing||document.hidden){previous=0;if(!boot)requestAnimationFrame(tick);return}
+ if(note.open||post.viewing||document.hidden){audioStory.pause();previous=0;if(!boot)requestAnimationFrame(tick);return}
  if(previous)keepPace((ms-previous)/1000);
  // 느린 기기에서는 그림자를 한 프레임 걸러 다시 그린다.
  renderer.shadowMap.autoUpdate=!pace.light||(beat=!beat);
  const dt=previous?Math.min((ms-previous)/1000,.075):1/60;
  previous=ms;clock+=dt;
- music.update(moodOf({temple,film:film&&film.id!=='send'&&film.id!=='bind',soaring:last.flying||film,trial:combat.trial,foe:combat.foe,aboard:ship.aboard,riding:pony.riding,wild,ice,z:p.z}),dt);
+ const scoring=audioStory.sync(signalTime(temple,film),music.on);
+ const quietCard=film?.id==='send'&&film.t>=CARD;
+ music.update(scoring||quietCard?null:moodOf({temple,film:film&&film.id!=='send'&&film.id!=='bind',soaring:last.flying||film,trial:combat.trial,foe:combat.foe,aboard:ship.aboard,riding:pony.riding,wild,ice,z:p.z}),dt);
  if(flight)flight.mist+=((flight.landed?0:1)-flight.mist)*(1-Math.exp(-dt*(flight.landed?3.2:9)));
  if(flight?.landed&&flight.mist<.35){
    if($('mist').classList.contains('passage')){
@@ -2300,6 +2320,8 @@ preparing(5,fresh?'우주 범선에 불을 밝히는 중':summit?'바람고개�
 const [deckhouse]=await Promise.all([boarding,Promise.all([mooring,avatar.userData.fitForLaunch?.()]).then(()=>renderer.compileAsync(scene,camera))]);
 if(early||fresh&&!deckhouse)arrive();
 tick(0,true);rehearse();hills=specks.add(town,ground);specks.add(snow);fx.open();
+const soundReady=(endingPreview||fresh&&!data.deck&&deckhouse)?audioStory.load():null;
+if(endingPreview)callOthers();
 if(deckhouse){deckhouse.enter(adrift?cabinFor():null,data.deck);numbers=deckhouse.state.set;temple=deckhouse;document.body.classList.add('inside','starship');text('start',adrift?'별로 내려가기':'건너뛰고 별로 내려가기');templeHud()}
 if(deckhouse){
  lightPilot('sail');avatar.userData.breeze?.(passenger,relaxed,0,clock,reducedMotion.matches);
@@ -2324,6 +2346,20 @@ if(deckhouse){
      [{opacity:.91,background:'#10172d'},{opacity:0,background:'#10172d'}],{duration:280,easing:'ease-out'});
    veil.style.background='';veil.style.opacity='0';
  }
+}
+if(endingPreview||deckhouse?.distress){
+ // Slow audio must not prevent the player from starting the game.
+ await Promise.all([Promise.race([soundReady,new Promise(resolve=>setTimeout(resolve,1800))]),endingPreview?others:null]);
+ if(endingPreview)renderer.render(scene,camera);
+ audioStory.invite(endingPreview,()=>{
+   controls.clear();pressed={};previous=0;
+   // Only the isolated chapter shortcut supplies sample notebook pages.
+   if(!endingPreview)return;
+   last.write('wheel','어제의 나에게 소포를 보낼 수 있을까?');
+   last.write('ridge','별고리는 왜 거꾸로 돌았을까?');
+   last.write('hill','내일은 누가 이 배를 타게 될까?');
+   last.bind();launchParcel({x:0,y:58,z:89});
+ });
 }
 previous=0;requestAnimationFrame(tick);
 $('fight').inert=false;

@@ -14,9 +14,10 @@ function halo(){
  const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
  r.addColorStop(0,'#ffffffdd');r.addColorStop(.3,'#ffffff77');r.addColorStop(1,'#ffffff00');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);
 }
-export function nextShip(hull){
+export function nextShip(hull,letter=null){
  const root=new T.Group();root.name='다음 여행자의 배';hull.add(root);
- const child=newcomer(root),parcel=bundle(),dot=new T.Object3D();root.add(parcel);
+ const child=newcomer(root),parcel=letter?.clone()??bundle(),dot=new T.Object3D();root.add(parcel);
+ parcel.visible=true;
  const dust=new T.InstancedMesh(new T.OctahedronGeometry(.5),new T.MeshBasicMaterial({color:0xffdf8a,transparent:true,opacity:.85,depthWrite:false}),TRAIL);
  dust.frustumCulled=false;root.add(dust);
  // 엔진 첫째 창(engineRoom.js)에 살아나는 불씨. 처음 켜질 때 한 번 크게 번진다.
@@ -28,7 +29,7 @@ export function nextShip(hull){
     if(!opened){child.body.position.set(4.75,0,5.7);child.body.rotation.y=1.85}
     else{child.body.position.set(s<wonder?.9:tall?-.3:-1.15,0,s<wonder?3.6:2.3);child.body.rotation.y=s<wonder?.16:Math.PI-.12}
     child.update(t,s<open?0:s<wonder?smooth(open-.4,open+.9,s):0);
-    parcel.scale.setScalar(1.5);
+    parcel.scale.setScalar(letter?.85:1.5);
     if(opened){parcel.position.set(-.55,.31,3.5);parcel.rotation.set(0,.4,0)}
     else{parcel.position.copy(way(u));parcel.position.y+=.12*Math.sin(t*.9);parcel.rotation.set(.1*Math.cos(t*.7),t*.5,.1*Math.sin(t*.8))}
     const lit=s-SPARK;glow.visible=lit>0;if(lit>0)glow.scale.setScalar((3.4+5*Math.exp(-1.6*lit))*Math.min(1,lit*5)*(1+.06*Math.sin(t*9)));

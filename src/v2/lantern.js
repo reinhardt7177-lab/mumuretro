@@ -60,6 +60,7 @@ export function lantern(town,snow,avatar,last,camera){
  // 등에 멘 소포와, 손을 떠난 소포.
  const worn=bundle();worn.scale.setScalar(.62);worn.position.set(0,1.02,-.34);worn.rotation.x=.12;worn.visible=false;avatar.add(worn);
  const free=bundle();free.visible=false;air.add(free);
+ let seal;
  const TRAIL=80,dust=new T.InstancedMesh(new T.OctahedronGeometry(.5),new T.MeshBasicMaterial({color:0xffdf8a,transparent:true,opacity:.85,depthWrite:false}),TRAIL);
  dust.frustumCulled=false;dust.visible=false;air.add(dust);
  // 고개로 돌아온 루미라. 싸우던 때의 문양과 그림자는 쓰지 않는다.
@@ -77,7 +78,16 @@ export function lantern(town,snow,avatar,last,camera){
    const box=bundle();box.position.set(.95,.26,.1);box.rotation.y=.5;box.scale.setScalar(.95);next.body.add(box);
  }
  let shown=0;
- return {update(t,dt,film,ice,p,hush){
+ return {
+  useLetter(model){
+    if(seal||!model)return;
+    // Do not reparent the original or inherit its open-lid pose from the deck.
+    seal=model.clone();seal.visible=true;seal.position.set(0,0,0);seal.rotation.set(0,0,0);
+    seal.scale.setScalar(.78);seal.children[1].rotation.x=0;
+    seal.traverse(o=>{o.castShadow=o.receiveShadow=false});
+    free.children[0].visible=false;free.add(seal);
+  },
+  update(t,dt,film,ice,p,hush){
    const blanks=last.blanks(ice);
    for(const {s,spot,g,glow} of sheets){
      spot.visible=blanks.includes(s)&&!film;

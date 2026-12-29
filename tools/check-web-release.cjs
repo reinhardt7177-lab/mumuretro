@@ -6,6 +6,9 @@ const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
 const dist = path.join(root, 'dist');
 const manifest = JSON.parse(fs.readFileSync(path.join(dist, 'assets/release.json'), 'utf8'));
+for(const file of ['src/v2/tomorrow.js','src/v2/signalScore.js',...['tides','storm','oracle'].map(name=>'assets/audio/tomorrow/'+name+'.mp3')]){
+  assert.ok(manifest.files[file]&&fs.statSync(path.join(dist,file)).size>1000,'Missing voyage audio or scene: '+file);
+}
 const worker = 'https://mumu-visit-counter.reinhardt7177.workers.dev';
 const tag = '<script defer src="' + worker + '/counter.js" data-app="mumuretro" data-api="' + worker + '"></script>';
 const entries = ['index.html', 'classic.html', 'fire-trial.html'];

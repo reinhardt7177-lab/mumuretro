@@ -13,7 +13,10 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    await p.goto(base+'/?audit');await ready(p);return p;
  };
  const ready=async p=>{
-   try{await p.waitForFunction(()=>window.preview&&document.querySelector('#load').hidden)}
+   try{
+     await p.waitForFunction(()=>window.preview&&document.querySelector('#load').hidden);
+     if(await p.locator('#signalStart button').count())await p.locator('#signalStart button').click();
+   }
    catch(error){
      const status=await p.locator('#load').textContent({timeout:1500}).catch(()=>'');
      console.error('Loading',status,p.errors);throw error;

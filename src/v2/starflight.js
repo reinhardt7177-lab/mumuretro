@@ -46,6 +46,7 @@ export function starflight(scene){
     for(const [id,g] of Object.entries(gates)){
       const i=f.ports.indexOf(id),z=(f.t-f.gate)*SPEED;g.visible=i>=0&&z>-118&&z<14;if(!g.visible)continue;
       g.position.set(spots[i],0,z);const on=i===mine;g.scale.setScalar(on?1.08+.04*Math.sin(clock*7):.86);const u=g.userData.ring.userData;u.clock.value=clock;u.alpha.value=far(z)*(on?1:.45);u.glow.value=on?1.2:.3;g.userData.ring.rotation.z=clock*.3;g.children[1].material.opacity=far(z)*(on?1:.6);
+      g.children[1].visible=!f.distress;
     }
   }
  };

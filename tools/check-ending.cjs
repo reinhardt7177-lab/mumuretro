@@ -47,7 +47,7 @@ async function ship(browser,base){
     assert.equal(await share(p,'불씨'),0,'엔진을 보기도 전에 불이 켜져 있다');
     await at(p,31.5);const n=await share(p,'불씨');console.log(name,'첫 불씨',n.toFixed(2)+'%');assert(n>.15,name+' 화면에서 첫 불씨가 '+n.toFixed(2)+'%만 보인다');
   }
-  await p.setViewportSize({width:1280,height:720});await at(p,21);assert.match(await line(p),/저건 상자잖아/,'새 여행의 첫 마디와 같아야 한다');
+  await p.setViewportSize({width:1280,height:720});await at(p,21);assert.match(await line(p),/저 배에서 날아온 소포야/,'새 여행의 첫 마디와 같아야 한다');
   await at(p,26);assert.match(await line(p),/차가운 것이 도움이/,'내가 처음 적은 물음을 읽어야 한다');
   await finish(p);
   // 같은 배를 빌려 찍었으니 우리 배로 온전히 돌아와야 한다.

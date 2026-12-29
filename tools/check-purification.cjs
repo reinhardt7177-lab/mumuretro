@@ -18,6 +18,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5512';
    const args=process.argv.slice(2);
    if(!args.length||args.includes('ship')){
      await open(0);
+     await p.locator('#signalStart button').click();
      await p.waitForFunction(()=>preview.temple?.voyage?.intro);
      await snap('flight');
      await p.keyboard.down('d');

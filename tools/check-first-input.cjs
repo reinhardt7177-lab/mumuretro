@@ -47,6 +47,7 @@ const out=path.resolve('tmp','first-input-'+Date.now());fs.mkdirSync(out,{recurs
  },!!process.env.DIAG_GPU);
  await p.goto((process.env.AUDIT_URL||'http://127.0.0.1:5512')+'/?chapter=0&audit',{waitUntil:'domcontentloaded'});
  await p.waitForFunction(()=>window.preview?.temple?.voyage?.intro);
+ await p.locator('#signalStart button').click();
  await p.keyboard.down('d');
  await p.waitForFunction(()=>preview.temple?.voyage?.x>3);
  await p.keyboard.up('d');await p.keyboard.down('a');
