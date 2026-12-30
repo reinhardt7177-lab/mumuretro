@@ -1,10 +1,12 @@
 import * as T from 'three';
 import {advance,encounter,forms} from './purify.js';
 import {relics} from './relics.js';
+import {orrery} from './observatories.js';
+import {brokenClasps,warped} from './unseal.js';
 
 // Reuse the actual enamel and traveller, without moving puzzle geometry
 // or changing the position stored by the room. One stage for all six.
-export function purificationScene(camera,avatar,chime){
+export function purificationScene(camera,avatar,chime,clocks){
  const scene=new T.Scene(),gold=0xffdb85,mint=0x5df8e1,red=0xff483b;
  const sun=new T.DirectionalLight(0xffebd9,2.25);
  sun.position.set(-4,9,6);
@@ -112,9 +114,12 @@ export function purificationScene(camera,avatar,chime){
    return {group,shell,base,rim,sign,sweep,bolt,pillar,trail};
  });
  const dart=mesh(scene,new T.OctahedronGeometry(.25),mint,0,0,0);
- let regalia;
- const ready=relics(scene,lanes,old,dart,tone).then(set=>{regalia=set})
-   .catch(error=>console.warn('여신의 장비 대신 기본 표식을 사용합니다',error.message));
+ let regalia,instruments;
+ const ready=Promise.all([
+   relics(scene,lanes,old,dart,tone).then(set=>{regalia=set})
+     .catch(error=>console.warn('여신의 장비 대신 기본 표식을 사용합니다',error.message)),
+   Promise.resolve(clocks).then(kit=>{instruments=orrery(scene,kit,thorns)})
+ ]);
  const shards=new T.InstancedMesh(gem,new T.MeshBasicMaterial({color:gold}),52);
  shards.frustumCulled=false;scene.add(shards);
  const guard=hoop(scene,1,.047,mint);guard.rotation.x=-.3;
@@ -156,7 +161,7 @@ export function purificationScene(camera,avatar,chime){
    model=room;owner=avatar.parent;
    roomOffset.copy(avatar.position);roomRotation.copy(avatar.quaternion);
    avatar.position.set(0,0,0);avatar.quaternion.identity();hero.add(avatar);
-   figure=new T.Mesh(keeper.geometry,keeper.material);figure.scale.setScalar(3.05);
+   figure=new T.Mesh(keeper.geometry,room.motion?.material??keeper.material);figure.scale.setScalar(3.05);
    const decoration=room.shrineJewels.root.getObjectByName('Orrery');
    if(decoration){
      ornament=new T.Mesh(decoration.geometry,decoration.material);
@@ -165,6 +170,7 @@ export function purificationScene(camera,avatar,chime){
      box.getCenter(ornament.position).multiplyScalar(-ornament.scale.x);
      ornament.position.add(new T.Vector3(0,3.4,-5.3));scene.add(ornament);
    }
+   instruments?.equip(state.id);
    if(regalia)regalia.equip(state.id);
    else for(const q of lanes)q.bolt.geometry=missiles[state.id];
    for(const q of lanes)q.pillar.material.uniforms.kind.value=['balance','shadow','sift','water','fire','strata'].indexOf(state.id);
@@ -198,7 +204,8 @@ export function purificationScene(camera,avatar,chime){
        q.sweep.visible=q.bolt.visible=q.trail.visible=q.pillar.visible=true;
      }
      shards.visible=dart.visible=burst.visible=guard.visible=true;
-     renderer.render(scene,camera);
+     const restore=instruments?.prime();
+     try{renderer.render(scene,camera)}finally{restore?.()}
    }finally{
      exit(true);room.mood.flow.value=flow;
      camera.copy(view);
@@ -213,12 +220,14 @@ export function purificationScene(camera,avatar,chime){
    const kick=hit&&s.landed?Math.pow(1-u,2)*3.85:0;
    const charge=phase==='warn'?Math.sin(u*Math.PI):0;
    skyTime.value=reduced.matches?0:t;
-   figure.material.uniforms?.duel?.value.set((3-s.hits)*.32,kick);
+   figure.material.uniforms?.duel?.value.set((3-brokenClasps(s))*.32,kick);
+   instruments?.move(s,u,kick,reduced.matches);
+   model.motion?.update(s,u,reduced.matches);
    regalia?.move(s,u,kick);
    halo.rotation.z=(rewind?-1:1)*t*(open?.7:.17);halo.scale.setScalar(1+.025*Math.sin(t*3)+.12*kick);
    stars.rotation.y=t*.019;
    shrine.position.set(0,.16+Math.sin(t*1.7)*.11+charge*.18,-2-kick*.54+charge*.25);
-   shrine.rotation.y=(s.x-1)*.19+charge*.09;shrine.rotation.x=-kick*.14+charge*.055;
+   shrine.rotation.y=(s.x-1)*.19+charge*.09;shrine.rotation.x=-kick*(model.motion?.058:.14)+charge*.055;
    thorns.material.color.setHex(free||open?mint:hit?gold:red);
    hero.position.set((s.x-1)*3,.04+Math.sin(Math.abs(s.lane-s.x)*Math.PI)*.67,4);
    hero.rotation.y=Math.PI+(s.x-1)*.33;
@@ -289,7 +298,18 @@ export function purificationScene(camera,avatar,chime){
    burst.scale.setScalar(free?1+u*8:open?.67+Math.sin(t*8)*.08:.25+kick*2.6);
    const distance=Math.max(14,5.05/(camera.aspect*Math.tan(camera.fov*Math.PI/360))+4);
    const recoil=reduced.matches?0:kick*(s.focus?1:.66);
-   camera.position.set(.095*recoil,6.4+(distance-14)*.24+.13*recoil,distance-.6*recoil);camera.lookAt(0,2.45,1);
+   camera.position.set(.095*recoil,6.4+(distance-14)*.24+.13*recoil,distance-.6*recoil);
+   if(free&&!reduced.matches){
+     // Only after the final impact may the foreground footplates leave the
+     // frame. A low angled view separates the keeper's hands from its halo.
+     const close=T.MathUtils.smoothstep(u,0,.73);
+     const lens=Math.max(9.94,3.92/(camera.aspect*Math.tan(camera.fov*Math.PI/360)));
+     const side=s.id==='fire'?-1.24:s.id==='water' ? .86 : .58;
+     camera.position.x+=side*close;
+     camera.position.y+=(3.78-camera.position.y)*close;
+     camera.position.z+=(lens-2-camera.position.z)*close;
+     camera.lookAt(0,2.45+.78*close,1-3*close);
+   }else camera.lookAt(0,2.45,1);
  }
  function step(dt,input){
    const event=advance(state,dt,-input.x,input.action);
@@ -305,9 +325,10 @@ export function purificationScene(camera,avatar,chime){
    const parry=phase==='warn'&&!s.safe.includes(s.lane)&&s.left<=.68;
    const prompt=phase==='open'?(s.focus?'E — 강력 반격':'E — 빛으로 반격'):phase==='lost'?'E — 다시 도전':
     parry?(s.left<=.215?'E — 지금 튕기기':'E — 튕기기 준비'):null;
-   const clue=phase==='free'?'오염이 걷혔어요':phase==='hurt'?'붉은 고리를 피해요':phase==='strike'?'봉인 해제':
+   const clue=phase==='free'?'“'+warped[s.id].voice+'”':phase==='hurt'?'붉은 고리를 피해요':phase==='strike'?(s.landed?'봉인 해제':'돌아가는 빛'):
     phase==='lost'?'퍼즐 기록은 그대로예요':phase==='open'?'지금 반격하세요':f.move+' · '+f.hint;
-   return {name:f.name+'의 여신  '+'♥'.repeat(s.hearts),goal:'정화 '+s.hits+' / 3',clue,prompt};
+   return {name:f.name+'의 여신  '+'♥'.repeat(s.hearts),goal:'정화 '+brokenClasps(s)+' / 3',clue,prompt,
+     steering:phase==='warn'||phase==='hurt'||phase==='evade'};
  }
  return {scene,ready,enter,exit,prime,step,hud,get state(){return state}};
 }

@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "marks": {
+        "mumu-load-2": 495,
+        "mumu-load-3": 1396,
+        "mumu-load-4": 2112,
+        "mumu-load-5": 2465,
+        "mumu-compiled": 3851,
+        "mumu-rehearsed": 3890,
+        "mumu-deck": 5456,
+        "mumu-playable": 5801
+      },
+      "ship": true,
+      "gl": 0,
+      "requests": 247,
+      "sailing": {
+        "flight": 125,
+        "haul": 86,
+        "dawn": 1165,
+        "prepared": 11758
+      }
+    }
+  ],
+  "errors": []
+}

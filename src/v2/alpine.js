@@ -61,7 +61,8 @@ export function moraine(parent,lip,bridge,kit,art){
  }
  const rock=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  art.surface(rock,'rock');
- place(parent,'물빛이 번진 절리',ledges,kit.MossLedge,rock);
+ const ledge=place(parent,'물빛이 번진 절리',ledges,kit.MossLedge,rock);
+ if(ledge)ledge.userData.horizon=['FarLedge',83];
  const ice=new T.MeshLambertMaterial({vertexColors:true,emissive:0x287390,side:T.DoubleSide});
  place(parent,'구름다리의 고드름',icicles,kit.IceEaves,ice);
 }

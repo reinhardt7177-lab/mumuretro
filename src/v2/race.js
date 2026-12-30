@@ -2,6 +2,7 @@ import * as T from 'three';
 import {V,palette,pennant} from './paint.js';
 import {current,splash,glaze} from './current.js';
 import {running} from './mill.js';
+import {millworks} from './waterworks.js';
 import {smooth} from './ground.js';
 
 export const walkY=12.06;
@@ -51,7 +52,7 @@ export function buildRace(parent,m){
  cage.finish();deck.finish();
  const race=group('물레 갈림 수로',6.72,12.57,-11);
  race.rotation.set(.02,.08,0,'YXZ');
- const patch=group('빠진 홈통',0,0,1.45,race),piece=palette(patch);
+ const patch=group('빠진 홈통',0,0,1.45,race),plain=group('먼 홈통',0,0,0,patch),piece=palette(plain);
  piece.put('box',oak,0,0,-1.05,2.08,.29,2.1);
  for(const s of [-1,1]){
    piece.put('box',0xdb873d,s*.98,.42,-1.05,.18,.69,2.1);
@@ -61,7 +62,7 @@ export function buildRace(parent,m){
    }
  }
  piece.finish();
- const gate=palette(race);
+ const arch=group('먼 수문',0,0,0,race),gate=palette(arch);
  for(const x of [-1,1]){
    gate.put('box',wood,x,1,-4.43,.26,2.67,.29);
    gate.put('pole',brass,x,1.89,-4.43,.38,.3,.38);
@@ -91,7 +92,10 @@ export function buildRace(parent,m){
  const foam=splash(parent,8.65,1.48,-.73,4.3,1.3,115);
  const gateSpray=splash(race,0,.444,-4.17,1.4,.82);
  let flowTime=m.open?9:0,fit=m.fixed?1:0,thaw=m.open?1:0;
- return {blocks,update(t,dt,height){
+ const finish=millworks({parent,race,hinge:patch,plain,gate:arch,lift});
+ return {blocks,detail(camera,angle,departure,night,quiet){
+   finish(camera,fit,thaw,m.fixed?flowTime:0,angle,departure,night,quiet);
+ },update(t,dt,height){
    flag(t);lift.position.y=height;
    flowTime=m.open?flowTime+dt:0;
    fit=Math.min(1,fit+(m.fixed?dt*1.41:0));

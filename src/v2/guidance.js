@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {walkingAim} from './footpath.js';
+import {walkingAim,localTrail} from './footpath.js';
 
 function dust(scene){
  // Each seed has a bright core and a feathered edge. Work in world space
@@ -56,39 +56,45 @@ function dust(scene){
 }
 
 export function walkingGuide(scene,land,snow){
- const paint=dust(scene),sizes=[];
+ const paint=dust(scene),sizes=[],sent=[];
  let worker,failed=false,serial=0,pending=false,route=[],tip=0,origin,target,region;
  let steps=[];
  function fail(){
    failed=true;worker?.terminate();worker=null;pending=false;
    console.warn('걷는 길을 계산할 수 없어 나침반으로 목적지를 표시합니다.');
  }
+ function accept(path){
+   pending=false;route=path;steps=new Float32Array(route.length);
+   for(let i=route.length-2;i>=0;i--){
+     const a=route[i],b=route[i+1];
+     steps[i]=steps[i+1]+Math.hypot(b.x-a.x,b.z-a.z,b.y-a.y);
+   }
+ }
  function find(p,goal,ice,blocks){
    const id=++serial;
    origin={x:p.x,z:p.z};target=goal;region=ice;
-   route=[];tip=0;
+   route=[];steps=[];tip=0;
+   sizes[+ice]=blocks.length;
+   const short=localTrail(blocks,ice,origin,goal);
+   if(short){accept(short);return}
    if(failed)return;
    try{
      if(!worker){
        worker=new Worker(new URL('./pathWorker.js',import.meta.url),{type:'module'});
        worker.onmessage=({data})=>{
          if(data.id!==serial)return;
-         pending=false;route=data.path;steps=new Float32Array(route.length);
-         for(let i=route.length-2;i>=0;i--){
-           const a=route[i],b=route[i+1];
-           steps[i]=steps[i+1]+Math.hypot(b.x-a.x,b.z-a.z,b.y-a.y);
-         }
+         accept(data.path);
        };
        worker.onerror=e=>{e.preventDefault();fail()};
      }
-     const changed=blocks.length!==sizes[+ice];
-     sizes[+ice]=blocks.length;pending=true;
+     const changed=blocks.length!==sent[+ice];
+     sent[+ice]=blocks.length;pending=true;
      worker.postMessage({id,from:origin,to:{x:goal.x,z:goal.z},ice,
        blocks:changed?blocks.map(({x,z,w,d,h,step})=>({x,z,w,d,h,step:!!step})):null});
    }catch{fail()}
  }
  function follow(p,goal,ice){
-   if(!goal||goal.ice!==ice||p.swim||!p.grounded||failed)return;
+   if(!goal||goal.ice!==ice||p.swim||!p.grounded)return;
    const blocks=ice?snow:land;
    if(target!==goal||region!==ice||blocks.length!==sizes[+ice])find(p,goal,ice,blocks);
    if(pending)return;

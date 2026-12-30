@@ -23,7 +23,7 @@ async function run(){
    p.on('pageerror',e=>errors.push(e.message));
    p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,500))});
    await p.route('**/counter.js',r=>r.fulfill({body:'',contentType:'application/javascript'}));
-   if(flags.has('--fallback'))for(const f of ['landscape.wasm','armory.glb','arsenal-fx.mp3'])await p.route('**/'+f,r=>r.fulfill({body:'fallback',contentType:'application/octet-stream'}));
+   if(flags.has('--fallback'))for(const f of ['landscape.wasm','armory.glb','armory.bin','arsenal-fx.mp3'])await p.route('**/'+f,r=>r.fulfill({body:'fallback',contentType:'application/octet-stream'}));
    await p.addInitScript(()=>{
      const saves=['mumuplanet.journey.v2','mumuplanet.progress.v1','mumuplanet.progress.v2'];
      for(const k of saves)localStorage.setItem(k,JSON.stringify({untouched:k}));

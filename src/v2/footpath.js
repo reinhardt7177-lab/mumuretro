@@ -28,9 +28,30 @@ export function walkingAim(p,path){
  return {tip,distance,aim};
 }
 
-export function footpaths(blocks,ice=false){
- const x0=ice?-22:-35.5,z0=ice?-24:-17.5;
- const W=ice?89:149,H=ice?80:262,N=W*H;
+// The final walk to a nearby berth fits in at most 33 × 33 samples.
+// Align to the same half-metre grid. Leave room for shoulder and detour
+// checks, and let the island worker handle routes beyond the window.
+export function localTrail(blocks,ice,from,to){
+ if(Math.hypot(to.x-from.x,to.z-from.z)>8)return null;
+ const path=footpaths(blocks,ice,[from,to])(from,to);
+ return path.length?path:null;
+}
+
+export function footpaths(blocks,ice=false,local=null){
+ let x0=ice?-22:-35.5,z0=ice?-24:-17.5;
+ let W=ice?89:149,H=ice?80:262;
+ if(local){
+   const [a,b]=local;
+   const windowFor=(v,u,base,n)=>{
+     const left=Math.max(0,Math.floor((Math.min(v,u)-base)/step)-7);
+     const right=Math.min(n-1,Math.ceil((Math.max(v,u)-base)/step)+7);
+     return [base+left*step,Math.max(0,right-left+1)];
+   };
+   [x0,W]=windowFor(a.x,b.x,x0,W);
+   [z0,H]=windowFor(a.z,b.z,z0,H);
+   if(W<3||H<3)return ()=>[];
+ }
+ const N=W*H;
  const xOf=i=>x0+i%W*step,zOf=i=>z0+Math.floor(i/W)*step;
  const floors=new Float32Array(N),cost=new Float32Array(N);
  for(let k=1;k<H-1;k++)for(let j=1;j<W-1;j++){

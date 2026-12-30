@@ -38,6 +38,7 @@ function enamel(shine,craft){
       return (1.-smoothstep(r-pixel,r+pixel,abs(d)))*(1.-smoothstep(r,4.*r,pixel));
     }
     float rune(vec3 p,float pixel){
+      float engraving=0.;
       if(craft<1.5){
         // Line of soundings along the curved channel of the sabre.
         float x=p.x-.002-.023*max(0.,p.z-.37)-.151*max(0.,p.z-1.04);
@@ -46,18 +47,19 @@ function enamel(shine,craft){
         float mark=abs(fract(q+.5)-.5);
         float inset=lineInk(abs(x)+.086*mark-.019,.0025,pixel);
         inset=max(inset,lineInk(x,.0017,pixel)*smoothstep(.19,.25,mark));
-        return inset*smoothstep(.55,.58,p.z)*(1.-smoothstep(1.22,1.27,p.z));
-      }
-      if(craft<2.5){
+        engraving=inset*smoothstep(.55,.58,p.z)*(1.-smoothstep(1.22,1.27,p.z));
+      }else if(craft<2.5){
         // Matched pairs of gold bands on the sliding muzzle.
         float strip=abs(abs(p.z-.478)-.061)-.005;
-        return lineInk(strip,.00205,pixel);
+        engraving=lineInk(strip,.00205,pixel);
+      }else{
+        // A bifurcated glowing vein just inside each amethyst blade.
+        float root=p.x-.022*p.y;
+        float split=abs(root)-(.007+.043*smoothstep(.12,.208,p.y));
+        float mark=max(lineInk(root,.00235,pixel),lineInk(split,.0018,pixel));
+        engraving=mark*smoothstep(.091,.152,p.y)*(1.-smoothstep(.218,.276,p.y));
       }
-      // A bifurcated glowing vein just inside each amethyst blade.
-      float root=p.x-.022*p.y;
-      float split=abs(root)-(.007+.043*smoothstep(.12,.208,p.y));
-      float mark=max(lineInk(root,.00235,pixel),lineInk(split,.0018,pixel));
-      return mark*smoothstep(.091,.152,p.y)*(1.-smoothstep(.218,.276,p.y));
+      return engraving;
     }
     void main(){
       vec3 n=normalize(face)*(gl_FrontFacing?1.:-1.);

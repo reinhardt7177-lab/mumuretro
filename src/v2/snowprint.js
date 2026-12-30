@@ -26,10 +26,14 @@ export function tracks(snow){
      float heel=box(p-vec2(.0,.53),vec2(.31,.084))-.137;
      float d=min(toe,heel);
      float groove=.65+.35*smoothstep(-.18,.07,cos((p.y+.08*abs(p.x))*39.));
+     // The unpressed star in the heel is the one we put beside the
+     // traveller's worn boot on the final sheet. No extra print layer.
+     vec2 cut=abs((p-vec2(.0,.53))*vec2(.64,1.));
+     float stamp=1.-smoothstep(.114,.178,max(cut.x,cut.y)+2.36*min(cut.x,cut.y));
      float fill=(1.-smoothstep(-.09,.02,d))*groove;
      float rim=smoothstep(-.07,.07,d)*(1.-smoothstep(.075,.18,d));
-     vec3 c=mix(vec3(.106,.276,.424),vec3(.97,1.,1.),rim);
-     gl_FragColor=vec4(c*(1.-.68*night),weight*(.54*fill+.58*rim));
+     vec3 c=mix(vec3(.106,.276,.424),vec3(.97,1.,1.),max(rim,stamp));
+     gl_FragColor=vec4(c*(1.-.68*night),weight*(.54*fill+.58*rim+.28*stamp));
      #include <colorspace_fragment>
    }`
  });

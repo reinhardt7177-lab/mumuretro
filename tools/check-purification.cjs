@@ -88,7 +88,15 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5512';
      if(id==='strata'){
        // Finish with the normal interact key, not the practice shortcut.
        await p.evaluate(()=>{const t=preview.temple;t.actor.setAt(0,-63.8,-1);t.actor._camPlaced=false});
-       await p.waitForFunction(()=>preview.temple.talk.active,null,{timeout:5000});
+       await p.waitForFunction(()=>preview.temple.talk.active,null,{timeout:5000}).catch(async error=>{
+         console.log('arrival diagnostics',await p.evaluate(()=>{
+           const t=preview.temple,a=t.actor.position;
+           return {pos:a.toArray(),segment:t.room.dungeon.segmentAt(a.z)?.id,shrine:t.room.dungeon.rectOf('shrine'),
+             cleared:t.cleared,battle:t.battle?.phase,goal:t.goal,active:document.visibilityState,
+             menus:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),film:preview.film?.id,flight:!!preview.flight};
+         }));
+         await snap('arrival-blocked');throw error;
+       });
        await p.evaluate(()=>preview.temple.talk.close());
        await p.waitForTimeout(400);
        const started=await p.evaluate(()=>{

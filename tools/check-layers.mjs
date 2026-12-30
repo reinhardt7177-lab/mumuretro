@@ -109,7 +109,65 @@ for(let i=0;i<40;i++){
   none.open();none.show(true);assert(blocks.length>=16);none.show(false);assert.equal(blocks.length,0);
   for(const bad of [{},{seen:'x',string:9},{seen:['nope',3],string:'2'}]){const h=layers([],bad);assert.equal(h.string,0);assert.equal(h.seen.size,0)}
 }
-// 8. 자국: 모두 눈 위에 있고, 앞사람의 발자국은 노란 층에서 멈춰 앉은 자리를 바라본다. 흰 눈에는 장화가 없다.
+// 8. 파낸 눈을 저장한다. 녹인 자국은 밤의 해시계 앞에서만 다시 보인다.
+{
+  const f=field(),p=walker(-3.25,-11.18,BASE+H);
+  for(let n=0;n<2;n++)assert(melt(f,p,-3.25,-12.5));
+  const saved=f.hill.save();
+  const after=field(JSON.parse(JSON.stringify(saved)));
+  assert.equal(col(after,1,1).n,2,'다시 들어오자 녹인 두 층이 돌아왔다');
+  assert.equal(col(after,1,1).h,BASE+2*H);
+  const corrupt={...saved,levels:saved.levels.map((_,i)=>[null,100,-1,0,1.5,'1'][i%6])};
+  const checked=field(corrupt).hill;
+  for(const b of checked.columns)assert(Number.isInteger(b.n)&&b.n<=b.full&&b.n>=(b.low?0:1));
+  const old=field({string:1,seen:['white']});
+  assert(old.hill.columns.every(b=>b.n===b.full),'예전 저장은 온전한 언덕에서 시작');
+  const {moonprints}=await import('../src/v2/layers.js');
+  const q=moonprints[1],step=walker(q.x,q.z,BASE+H);
+  assert(!after.hill.traces(true).length,'끈을 돌려놓기 전에는 달빛 자국이 없다');
+  after.hill.take();after.hill.give();
+  assert.equal(after.hill.read(step,false),undefined);
+  const cold=after.hill.save().levels;
+  assert.equal(after.hill.traces(true).length,3);
+  for(const q of moonprints){
+    const a=walker(q.x,q.z,BASE+H);
+    assert.equal(after.hill.read(a,true),q.era);
+    assert.equal(after.hill.read(a,true),undefined);
+  }
+  assert.equal(after.hill.traces(true).length,0);
+  const done=field(after.hill.save()).hill;
+  assert.deepEqual(done.save().levels,cold,'달빛은 발자국만 돌려준다');
+  assert.equal(done.seen.size,5);
+}
+// 모든 눈 자국을 읽으면 돌 왼쪽 끝에 여섯째 종이가 보인다.
+// 발을 찍지 않고 덮은 여행자와 예전 여행에서는 내 자국이 없어야 한다.
+{
+  const {waxLeaf,eras}=await import('../src/v2/layers.js');
+  assert.ok(waxLeaf,'눈을 다 읽으면 여섯째 장을 찾는 자리');
+  const p=walker(waxLeaf.x,waxLeaf.z,BASE+H);
+  for(let mask=0;mask<32;mask++)for(const string of [0,1,2]){
+    const h=field({string,seen:eras.filter((e,i)=>mask>>i&1),imprint:true}).hill;
+    const ready=string===2&&(mask&14)===14; // 끈을 올려놓은 기록에는 흰 눈과 푸른 눈이 포함된다.
+    assert.equal(h.paperReady,ready);
+    assert.equal(h.imprint,ready);
+    assert.equal(h.near(p)==='paper',ready);
+    assert.equal(h.press(),false);
+    assert.equal(h.save().imprint,ready);
+  }
+  for(const imprint of [null,undefined,false,1,'true']){
+    const h=field({string:2,seen:eras,imprint}).hill;
+    assert(h.paperReady);assert(!h.imprint);
+    assert.equal(h.near({...p,grounded:false}),undefined);
+    assert.equal(h.near({...p,y:p.y+2}),undefined);
+    assert.equal(h.near({...p,x:seat.x,z:seat.z}),'seat');
+    assert.equal(h.near({...p,y:BASE,z:p.z+1.18}),'paper');
+    h.show(false);assert.equal(h.press(),false);assert.equal(h.near(p),undefined);
+    h.show(true);
+    assert.equal(h.press(),true);assert.equal(h.press(),false);
+    assert.equal(field(h.save()).hill.imprint,true);
+  }
+}
+// 9. 자국: 모두 눈 위에 있고, 앞사람의 발자국은 노란 층에서 멈춰 앉은 자리를 바라본다. 흰 눈에는 장화가 없다.
 {
   const f=field(),boots=e=>prints.filter(q=>q.era===e&&q.kind==='boot');
   const crack=prints.filter(q=>!f.hill.columns.some(b=>Math.abs(q.x-b.x)<=W/2&&Math.abs(q.z-b.z)<=W/2&&b.low<=q.era));

@@ -1,4 +1,5 @@
 import {gatehouse} from './shrineVista.js';
+import {chimes} from './observatories.js';
 import * as T from 'three';
 import {ageStone,cabochon,halo,lightCurtain} from './archLight.js';
 import {palette,V} from './paint.js';
@@ -173,12 +174,16 @@ export function shrinePaths(port,snow,blocks,iceBlocks,book,reliefs,pigment,dial
     group.add(ring,gem);markers.push({g,ring,gem,curtain,pier});
   }
   const quiet=matchMedia('(prefers-reduced-motion:reduce)');
-  function update(t,ice){
-    for(const {g,gem,ring,curtain,pier,spin} of markers){
+  function dress(kit){
+    for(const mark of markers)if(!mark.spin&&!mark.pier)mark.chime=chimes(mark.gem.parent,kit);
+  }
+  function update(t,ice,purified){
+    for(const {g,gem,ring,curtain,pier,spin,chime} of markers){
       if(g.ice!==ice)continue;
       const phase=quiet.matches?0:t;
       const selected=book.waypoint===g, cleared=book.cleared.includes(g.id);
       if(spin){spin(t,selected);continue}
+      chime?.(purified?.has(g.id)===true,phase);
       gem.position.y=ring.position.y+.09*Math.sin(phase*2);
       gem.rotation.y=phase*.93;
       const locked=!cleared&&!canVisit(g.id,book.cleared);
@@ -197,5 +202,5 @@ export function shrinePaths(port,snow,blocks,iceBlocks,book,reliefs,pigment,dial
     if(!p.grounded||p.swim)return;
     return routes.find(g=>ice===g.ice&&Math.hypot(p.x-g.x,p.z-g.z)<(g===dock?2.32:2.64));
   }
-  return {update,near};
+  return {update,near,dress};
 }

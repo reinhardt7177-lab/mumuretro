@@ -29,7 +29,7 @@ async function run(){
     async function position(id){
       await p.evaluate(async id=>{
         const {routes}=await import('./src/core/Journey.js');
-        const {atGate}=await import('./src/v2/ground.js');
+        const { atGate }=await import('./src/v2/ground.js');
         const g=routes.find(route=>route.id===id);
         Object.assign(preview.p,atGate(g),{vx:0,vy:0,vz:0,grounded:true,swim:false});
       },id);
@@ -82,7 +82,10 @@ async function run(){
     await p.goto('http://127.0.0.1:'+server.address().port+'/?audit');
     // A new traveller starts aboard the space ship (check-voyage.cjs plays it through). Here we go straight down.
     await p.waitForFunction(()=>window.preview&&document.querySelector('#load').hidden);
-    assert.equal(await p.evaluate(()=>preview.temple?.ship),true);await p.evaluate(()=>{preview.temple.leave()});
+    assert.equal(await p.evaluate(()=>preview.temple?.ship),true);
+    await p.locator('#signalStart button').click();
+    await p.waitForFunction(()=>!document.querySelector('#signalStart'));
+    await p.evaluate(()=>{preview.temple.leave()});
     await ready();console.log(out);
     assert.equal(await p.evaluate(()=>preview.film?.id),'dawn');
     await p.click('#skip');
@@ -112,7 +115,7 @@ async function run(){
     // check-shrine-solves.cjs <id> v2 enters, solves and leaves each of the six.
     for(const id of ['balance','water']){await position(id);await shrine(id)}
     for(const id of ['field','ridge']){await position(id);await field(id)}
-    assert.equal(resources.filter(url=>url.endsWith('/navigator-v04.glb')).length,2); // one per page load
+    assert.equal(resources.filter(url=>/\/navigator-v04\.(?:bin|glb)$/.test(url)).length,2); // one per page load
     assert.equal(visits,2);
     }
     if(part!=='coast'){

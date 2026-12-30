@@ -21,7 +21,7 @@ async function run(){
    p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,480))});
    const cd=await c.newCDPSession(p),mix=record?await effects(p,out):null;
    await p.route('**/counter.js',r=>r.fulfill({body:''}));
-   if(flags.has('--fallback'))for(const file of ['wildlife.glb','landscape.wasm','tern.glb','duelling-deck.glb','dispatch.glb'])
+   if(flags.has('--fallback'))for(const file of ['landscape.wasm',...['wildlife','tern','duelling-deck','dispatch'].flatMap(id=>[id+'.glb',id+'.bin'])])
      await p.route('**/'+file,r=>r.fulfill({body:'corrupt',contentType:'application/octet-stream'}));
    await p.addInitScript(()=>{
      const keys=['mumuplanet.journey.v2','mumuplanet.progress.v1','mumuplanet.progress.v2'];

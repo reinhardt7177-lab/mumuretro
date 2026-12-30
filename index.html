@@ -22,6 +22,11 @@
   }
 }
 </script>
+<link rel="modulepreload" href="vendor/three/build/three.module.js">
+<link rel="modulepreload" href="src/v2/play.js">
+<link rel="modulepreload" href="src/v2/navigator.js">
+<link rel="preload" as="fetch" crossorigin href="assets/v2/voyage/navigator-v04.bin">
+<link rel="preload" as="fetch" crossorigin href="assets/v2/voyage/starsail-v04.bin">
 </head>
 <body>
 <canvas id="view" aria-label="무무 행성 탐험"></canvas>
@@ -125,6 +130,10 @@
  <h1 id="title">물레가 멈춘 날</h1>
  <p class="question">“폭포는 흐르는데 왜 물레는 멈췄을까?”</p>
  <p id="record"></p>
+ <section id="guideStep" aria-label="다음 경유지" hidden>
+ <div><small id="courseName"></small><strong id="nextStop"></strong><span id="beyond"></span></div>
+ <button type="button" id="guideAction" aria-pressed="false">길 안내 켜기</button>
+</section>
  <p id="errand"></p>
  <section id="lane" aria-label="낡은 수첩에 적힌 것"></section>
  <section id="souvenirs" aria-labelledby="albumTitle">

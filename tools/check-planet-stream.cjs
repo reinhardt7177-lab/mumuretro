@@ -84,11 +84,15 @@ const rows=[],errors=[],files=new Set(),base=process.env.AUDIT_URL||'http://127.
    finally{await p.keyboard.up('w')}
    await p.evaluate(()=>preview.visit('balance'));
    await p.waitForFunction(()=>preview.temple?.inside==='balance'&&!preview.flight);
-   assert.equal(models.length,1);
-   assert.ok(models[0].endsWith('balance.glb'));
+   const requests=models.map(url=>new URL(url).pathname.split('/').at(-1)).sort();
+   console.log('approach model requests',requests);
+   // The arena has one separate model of the shared attack props. Keep
+   // this exact so duplicate transfers of either mesh fail the test.
+   assert.deepEqual(requests,['balance.bin','relics.glb']);
    assert.ok(await p.evaluate(()=>preview.temple.room.shrineJewels.root.getObjectByName('Keeper').userData.edition));
    console.log('PASS single transfer during approach and entry');
    await p.evaluate(()=>preview.temple.leave());
+   await p.waitForFunction(()=>!preview.temple&&!preview.flight&&!preview.film);
  }
  if(focus.includes('roundtrip')){
    const blocks=await p.evaluate(()=>preview.field.blocks.length);

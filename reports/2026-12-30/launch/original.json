@@ -1,0 +1,103 @@
+{
+  "data": [
+    {
+      "marks": {
+        "mumu-load-2": 621,
+        "mumu-load-3": 1181,
+        "mumu-load-4": 1994,
+        "mumu-load-5": 2370,
+        "mumu-compiled": 7981,
+        "mumu-rendered": 12065,
+        "mumu-rehearsed": 12568,
+        "mumu-deck": 14519,
+        "mumu-playable": 15038
+      },
+      "ship": true,
+      "gl": 0,
+      "requests": 249
+    },
+    {
+      "marks": {
+        "mumu-load-2": 429,
+        "mumu-load-3": 1003,
+        "mumu-load-4": 1875,
+        "mumu-load-5": 2330,
+        "mumu-compiled": 3169,
+        "mumu-rendered": 4934,
+        "mumu-rehearsed": 5004,
+        "mumu-deck": 6645,
+        "mumu-playable": 6733
+      },
+      "ship": true,
+      "gl": 0,
+      "requests": 250
+    },
+    {
+      "marks": {
+        "mumu-load-2": 1164,
+        "mumu-load-3": 2267,
+        "mumu-load-4": 3207,
+        "mumu-load-5": 3674,
+        "mumu-compiled": 4606,
+        "mumu-rendered": 6138,
+        "mumu-rehearsed": 6285,
+        "mumu-deck": 7829,
+        "mumu-playable": 7893
+      },
+      "ship": true,
+      "gl": 0,
+      "requests": 249,
+      "sailing": {
+        "flight": 115,
+        "haul": 111,
+        "dawn": 328
+      }
+    },
+    {
+      "marks": {
+        "mumu-load-2": 782,
+        "mumu-load-3": 1497,
+        "mumu-load-4": 2274,
+        "mumu-load-5": 2764,
+        "mumu-compiled": 3689,
+        "mumu-rendered": 6353,
+        "mumu-rehearsed": 6492,
+        "mumu-playable": 6492
+      },
+      "ship": false,
+      "gl": 0,
+      "requests": 222
+    },
+    {
+      "marks": {
+        "mumu-load-2": 3027,
+        "mumu-load-3": 3833,
+        "mumu-load-4": 5351,
+        "mumu-load-5": 6218,
+        "mumu-compiled": 7050,
+        "mumu-rendered": 8892,
+        "mumu-rehearsed": 9010,
+        "mumu-playable": 9011
+      },
+      "ship": false,
+      "gl": 0,
+      "requests": 222
+    },
+    {
+      "marks": {
+        "mumu-load-2": 958,
+        "mumu-load-3": 2347,
+        "mumu-load-4": 3793,
+        "mumu-load-5": 4835,
+        "mumu-compiled": 5709,
+        "mumu-rendered": 7613,
+        "mumu-rehearsed": 7747,
+        "mumu-playable": 7748
+      },
+      "ship": false,
+      "gl": 0,
+      "requests": 222
+    }
+  ],
+  "errors": []
+}

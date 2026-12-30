@@ -9,6 +9,22 @@ const manifest = JSON.parse(fs.readFileSync(path.join(dist, 'assets/release.json
 for(const file of ['src/v2/tomorrow.js','src/v2/signalScore.js',...['tides','storm','oracle'].map(name=>'assets/audio/tomorrow/'+name+'.mp3')]){
   assert.ok(manifest.files[file]&&fs.statSync(path.join(dist,file)).size>1000,'Missing voyage audio or scene: '+file);
 }
+const postFiles=['airworks','dispatch','distance','drifts','letters','minnows','neighbours','observatories','orchard','reader','stations','tackle','tailoring','waterworks'];
+for(const id of postFiles){
+  const source=fs.readFileSync(path.join(dist,'assets/models/starlit-post/'+id+'.glb'));
+  const pack=fs.readFileSync(path.join(dist,'assets/v2/post/'+id+'.bin'));
+  assert.ok(require('node:zlib').gunzipSync(pack).equals(source),'starlit model '+id);
+}
+assert.ok(manifest.files['assets/models/starlit-post/articulation.json']);
+const voyages=Object.keys(manifest.files).filter(f=>/^assets\/v2\/voyage\/[^/]+\.bin$/.test(f));
+assert.equal(voyages.length,19,'voyage packs');
+for(const name of voyages){
+  const stem=path.basename(name,'.bin')+'.glb';
+  const original=['assets/v2/','assets/models/','assets/characters/sky-navigator/'].map(d=>d+stem).filter(f=>manifest.files[f]);
+  assert.equal(original.length,1,'unique voyage model '+stem);
+  assert.ok(require('node:zlib').gunzipSync(fs.readFileSync(path.join(dist,name)))
+    .equals(fs.readFileSync(path.join(dist,original[0]))),name);
+}
 const worker = 'https://mumu-visit-counter.reinhardt7177.workers.dev';
 const tag = '<script defer src="' + worker + '/counter.js" data-app="mumuretro" data-api="' + worker + '"></script>';
 const entries = ['index.html', 'classic.html', 'fire-trial.html'];
@@ -107,6 +123,12 @@ for(const id of keepers){
   assert.ok(manifest.files[name],name);
   const bytes=fs.readFileSync(path.join(dist,name));
   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),approved[id],name);
+  const figure='assets/v2/keeper-figures/'+id+'.bin';
+  assert.ok(manifest.files[figure],figure);
+  const raw=require('node:zlib').gunzipSync(fs.readFileSync(path.join(dist,figure)));
+  const doc=JSON.parse(raw.toString('utf8',20,20+raw.readUInt32LE(12)));
+  assert.equal(doc.images[0].mimeType,'image/webp');
+  assert.ok(doc.extensionsRequired.includes('EXT_texture_webp'));
 }
 assert.ok(manifest.files['assets/models/keeper-figures/shadow.json']);
 assert.ok(manifest.files['assets/models/guardian-regalia/glaze.jpg']);

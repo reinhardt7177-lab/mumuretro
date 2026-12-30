@@ -1,0 +1,50 @@
+{
+  "data": [
+    {
+      "marks": {
+        "mumu-load-2": 2584,
+        "mumu-load-3": 3786,
+        "mumu-load-4": 5871,
+        "mumu-load-5": 7350,
+        "mumu-compiled": 11623,
+        "mumu-rehearsed": 11690,
+        "mumu-deck": 15714,
+        "mumu-playable": 16274
+      },
+      "ship": true,
+      "gl": 0,
+      "requests": 247
+    },
+    {
+      "marks": {
+        "mumu-load-2": 11789,
+        "mumu-load-3": 13642,
+        "mumu-load-4": 16194,
+        "mumu-load-5": 18926,
+        "mumu-compiled": 23391,
+        "mumu-rehearsed": 23467,
+        "mumu-deck": 26296,
+        "mumu-playable": 26442
+      },
+      "ship": true,
+      "gl": 0,
+      "requests": 247
+    },
+    {
+      "marks": {
+        "mumu-load-2": 83750,
+        "mumu-load-3": 85030,
+        "mumu-load-4": 86423,
+        "mumu-load-5": 87198,
+        "mumu-compiled": 88778,
+        "mumu-rehearsed": 88831,
+        "mumu-deck": 91289,
+        "mumu-playable": 91393
+      },
+      "ship": true,
+      "gl": 0,
+      "requests": 247
+    }
+  ],
+  "errors": []
+}

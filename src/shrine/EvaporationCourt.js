@@ -44,8 +44,9 @@ export function buildEvaporationCourt(scene, seg, rects, g, legacy) {
     ctx.fillStyle = '#' + C.edge.toString(16); labelFont(ctx, text, 690); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 384, 96, 720);
     const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }); material.userData.outlineParameters = { visible: false };
-    mesh(new THREE.PlaneGeometry(2.35, .59), material, group, x, y, z, true);
+    const board = mesh(new THREE.PlaneGeometry(2.35, .59), material, group, x, y, z, true);
     box(.12, y, .12, x, y / 2, z - .08, wood);
+    return board;
   }
   layer='devices';
   for (const name of ['magnet', 'filter', 'burner']) {
@@ -98,8 +99,8 @@ export function buildEvaporationCourt(scene, seg, rects, g, legacy) {
   const tx = g.tap.x, tz = g.tap.z;
   mesh(new THREE.CylinderGeometry(.66, .58, .82, 14), wood, group, tx, .41, tz, true); ring(.66, .035, group, tx, .73, tz); ring(.61, .035, group, tx, .12, tz);
   box(.12, .52, .12, tx + .5, 1, tz, brass); box(.5, .12, .12, tx + .3, 1.24, tz, brass);
-  label('물 · 다시 시작', tx, 2, tz - .7); obstacles.push({ x: tx, z: tz, r: 1.0 });
-  const api = { group, obstacles, cameraOccluders, tableParts, architectureParts, residue, extractedIron, grains, funnel, flame,
+  const resetSign = label('물 · 다시 시작', tx, 2, tz - .7); obstacles.push({ x: tx, z: tz, r: 1.0 });
+  const api = { group, obstacles, cameraOccluders, resetSign, tableParts, architectureParts, residue, extractedIron, grains, funnel, flame,
     sync() {
       extractedIron.visible = ['demag', 'filtered', 'salt'].includes(g.state);
       residue.visible = ['filtered', 'salt'].includes(g.state);

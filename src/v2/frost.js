@@ -52,8 +52,10 @@ export function frost(blocks,saved,vents=[]){
    },
    raised:()=>floes.some(f=>f.lifts),
    // 물속에서 팔만 뻗어서는 열 수 없다. 우체통과 같은 높이에 서야 한다.
-   near(p){
+   near(p,opened=false){
      if(!p.grounded||p.swim)return -1;
-     return posts.findIndex((q,i)=>!found[i]&&Math.hypot(p.x-q.x,p.z-q.z)<2.1&&(q.sunk?this.raised():p.y>=q.h-.05));
-   }};
+     return posts.findIndex((q,i)=>found[i]===opened&&Math.hypot(p.x-q.x,p.z-q.z)<2.1&&(q.sunk?this.raised():p.y>=q.h-.05));
+   },
+   look(p){return this.near(p,true)}
+ };
 }

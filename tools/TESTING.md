@@ -1,5 +1,34 @@
 # 무무 행성 검사 도구
 
+## 첫 항해 로딩과 선택 탐험
+
+서버를 켠 뒤 아래 검사를 한 번에 하나씩 실행한다. `check-launch-time`은 일반 주소에서 로딩을 시작해 입력 가능한 시점까지 잰다. 기본 검사는 처음부터 시작하는 범선과 저장을 이어 여는 해안을 각 세 번 연다. `QUICK_LAUNCH=1`이면 첫 항해 한 번과 착륙 전환을 기록한다. `DIAG_GPU=1`은 WebGL 호출 시간을 함께 재므로 일반 측정과 구분한다. `LAUNCH_BASE`에 비교용 로컬 play.js 경로를 지정하면 해당 모듈만 교체한다.
+
+```powershell
+node tools/play-isolated.cjs tools/check-launch-time.cjs
+node tools/play-isolated.cjs tools/check-voyage.cjs play
+node tools/play-isolated.cjs tools/check-voyage.cjs bow
+node tools/play-isolated.cjs tools/check-voyage.cjs fly
+node tools/play-isolated.cjs tools/check-post-route.cjs lake field rubbing snow late photo
+$env:POST_SECTIONS='seat'
+node tools/play-isolated.cjs tools/check-starlit-post.cjs
+Remove-Item Env:POST_SECTIONS
+```
+
+[검사 범위와 한계](../reports/2026-12-30/launch/README.md)
+
+## 나루 귀환과 길 안내
+
+로컬 서버를 켜고 아래 순서로 실행한다. 첫 줄은 브라우저 없이 짧은 길과 전체 지도의 경로를 비교한다. 둘째 줄은 별도 Chrome에 검사 전용 저장을 넣고 나루와 바람고개 경로를 각각 세 번 연다. 나루에서는 길 계산 워커의 요청을 차단한다. 이어서 사당 여섯 곳의 렌더링 오류와 체의 사당 표지판을 검사한다. 셋째 줄은 지도에서 안내를 켠 뒤 새로고침하고 배까지 걸어가는 검사다.
+
+```powershell
+node tools/check-local-trail.mjs
+node tools/play-isolated.cjs tools/check-return-latency.cjs
+node tools/play-isolated.cjs tools/check-journey-atlas.cjs start reset rest
+```
+
+`reports/2026-12-30/boot-*/metrics.json`의 `play`는 페이지 이동부터 로딩 화면이 닫힌 첫 관측 프레임까지, `path`는 그 시점부터 걷는 방향이 준비될 때까지의 밀리초다. 0은 같은 프레임에 관측했다는 뜻이다. 실제 처음부터 이어서 플레이한 기록은 [종장 검수](../reports/2026-12-30/through/README.md)에 있다.
+
 ## 내일의 조난 신호와 종장
 
 루트에서 `node tools/serve-local.cjs 5512`를 실행하고 별도 터미널에서 다음 검사를 실행한다. 각 검사는 별도 Chrome 프로필을 쓰고 집계 스크립트를 차단한다.

@@ -24,7 +24,7 @@ async function run(){
    let release;
    if(flags.has('--late')){
      const gate=new Promise(r=>{release=r});
-     await p.route('**/flight-kit-v01.glb',async r=>{await gate;await r.continue()});
+     await p.route(/\/flight-kit-v01\.(?:bin|glb)$/,async r=>{await gate;await r.continue()});
      await p.addInitScript(()=>{
        const gl=WebGL2RenderingContext.prototype,src=gl.shaderSource,link=gl.linkProgram;
        window.sailCheck={cloth:false,links:0};

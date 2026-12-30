@@ -1,8 +1,13 @@
 import {purificationScene} from './purificationScene.js';
+import {warped} from './unseal.js';
 import {courtVisibility} from './courtVisibility.js';
 import {retireKeys} from './streamPolicy.js';
 import {releaseRoom} from './roomLifetime.js';
 import {visibleBeds} from './visibleBeds.js';
+import {roomBatches} from './roomBatches.js';
+import {postKit} from './postalArt.js';
+import {vestibule} from './observatories.js';
+import {loadMotions,casting} from './enamelMotion.js';
 import {loadVista,dressVista} from './shrineVista.js';
 import * as T from 'three';
 import {SHRINES,ENTRY_Z,EXIT_Z} from '../shrine/layouts.js';
@@ -24,10 +29,10 @@ import {loadCourt,dressCourt,frameCourt} from './keeperCourt.js';
 // 사당 여섯의 규칙과 저장은 그대로 두고, 해안의 엔진 안에서 돌린다.
 // 화면을 갈아 끼우지 않으므로 주인공·카메라·렌더러·수첩이 하나다.
 const audience={
- balance:['balance-audience-v2','균형의 신',['눈으로 크기를 보던 너는 이제 무게를 비교하는구나.','두 판을 채우고, 받치는 자리를 옮겨 수평을 찾았지.','무게와 거리가 함께 균형을 만든다. 이 지혜를 가지고 다음 길로 가거라.','이 신전은 이제 잠든다. 너의 기록은 수첩에 남으리라.']],
- water:['water-audience-v3','물의 신',['얼음은 발판이 되고, 흐르는 물은 좁은 틈을 지나왔지.','길로 썼던 물이 다시 위로 올라와 여기 모였구나.','보이는 김은 작은 물방울이다. 기체인 수증기는 눈에 보이지 않지.','물은 모습을 바꾸어도 같은 물이다. 이 지혜를 수첩에 담아 가거라.']]
+ balance:['balance-audience-v2','균형의 신',['눈으로 크기를 보던 너는 이제 무게를 비교하는구나.','두 판을 채우고, 받치는 자리를 옮겨 수평을 찾았지.','무게와 거리가 함께 균형을 만든다. 네가 알아낸 걸 수첩에 적어 두렴.','그런데 왜 내 팔은 아직도 저울을 받치고 있지? 별고리가 또 같은 순간으로 나를 끌어당기는구나.']],
+ water:['water-audience-v3','물의 신',['얼음은 발판이 되고, 흐르는 물은 좁은 틈을 지나왔지.','길로 썼던 물이 다시 위로 올라와 여기 모였구나.','보이는 김은 작은 물방울이다. 기체인 수증기는 눈에 보이지 않지.','물은 모습을 바꾸어도 같은 물이다. 이 지혜를 수첩에 담아 가거라.','이상하구나. 호수로 보낸 물결이 또 내게로 돌아와. 저 별고리가 빛날 때마다…']]
 };
-const won={balance:'균형의 지혜를 얻었어요. 사당은 이제 잠들었어요.',water:'물의 지혜를 얻었어요. 수첩에 적어 뒀어요.',fire:'불꽃의 지혜를 얻었어요. 사당은 이제 잠들었어요.'};
+const won={balance:'균형의 지혜를 수첩에 적었어요.',water:'물의 지혜를 얻었어요. 수첩에 적어 뒀어요.',fire:'불꽃의 지혜를 수첩에 적었어요.'};
 // 1.0 기록이 없던 여행자의 첫 사당. SaveGame.parseSave가 받는 가장 작은 모양이다.
 const blank=()=>({mode:'planet',inShrine:false,position:[0,60,0],heading:[0,0,-1],cleared:[],
  lab:{version:1,dials:[0,0,0]},forage:{version:1},map:{version:1},notebook:{version:1},kitchen:{version:1}});
@@ -44,13 +49,14 @@ export function prefetch(key='balance'){
  return libraries.get(load);
 }
 
-export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,onLeave,openChat,chime}){
+export function temples({renderer,outside,camera,sky,art,oats,book,purified,avatar,say,onLeave,onPurified,openChat,chime}){
  const carrier=new T.Group(),actor=new RoomActor(carrier,avatar,0,[]);
- const arena=purificationScene(camera,avatar,chime);
- let returnFromBattle=null,primed=null;
- function challenge(after=null){
+ const clocks=postKit('observatories'),motion=loadMotions();
+ const arena=purificationScene(camera,avatar,chime,clocks);
+ let returnFromBattle=null,primed=null,canStamp=false;
+ function challenge(after=null,official=!!after){
    if(!room||talk.active||arena.state||!arena.enter(room))return false;
-   returnFromBattle=after;
+   returnFromBattle=after;canStamp=cleared&&official;
    avatar.userData.carrying=false;
    if(art)art.veil.value=60;
    return true;
@@ -136,6 +142,10 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
      const gl=renderer.getContext();
      const samples=renderer.capabilities.isWebGL2&&old===null?gl.getParameter(gl.SAMPLES):0;
      primer=new T.WebGLRenderTarget(88,64,{samples});
+     // Three r160 forces a linear MSAA renderbuffer for XR-style output,
+     // but infers SRGB8_ALPHA8 for its resolve texture. WebGL2 requires
+     // both to match. Keep the canvas shader variant and resolve to RGBA8.
+     if(samples)primer.texture.internalFormat='RGBA8';
    }
    primer.isXRRenderTarget=true;
    primer.texture.colorSpace=renderer.outputColorSpace;
@@ -179,15 +189,19 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
      next.dressed=dress(next,{sky,art,actor,ornaments:forms});
      dressCourt(next,await court);
      dressVista(next,await vista);
-     const beds=visibleBeds(next.scene),before=next.scene.onBeforeRender;
+     next.dial=vestibule(next,await clocks,purified);
+     const beds=visibleBeds(next.scene),batch=roomBatches(next.scene);
+     const before=next.scene.onBeforeRender,after=next.scene.onAfterRender;
      next.scene.onBeforeRender=function(renderer,scene,camera,...rest){
        before.call(this,renderer,scene,camera,...rest);
-       beds(camera);
+       beds(camera);batch.begin(camera);
      };
+     next.scene.onAfterRender=function(...args){batch.end();after.apply(this,args)};
      next.occlusion=courtVisibility(next,renderer);
      await new Promise(requestAnimationFrame);
      // Upload only what survived the full-body replacement.
      const keeper=next.shrineJewels?.root.getObjectByName('Keeper');
+     next.motion=casting(keeper,(await motion)?.[key]);
      const ink=keeper?.material?.uniforms?.ink?.value;
      if(ink)renderer.initTexture(ink);
      else if(key==='water')next.final?.deity?.traverse(o=>{if(o.material?.map)renderer.initTexture(o.material.map)});
@@ -198,7 +212,7 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
      const pieces=new T.Group();
      for(const name of ['Keeper','Orrery']){
        const part=next.shrineJewels?.root.getObjectByName(name);
-       if(part?.isMesh)pieces.add(new T.Mesh(part.geometry,part.material));
+       if(part?.isMesh)pieces.add(new T.Mesh(part.geometry,name==='Keeper'&&next.motion?next.motion.material:part.material));
      }
      await Promise.all([primed,renderer.compileAsync(pieces,camera,arena.scene)]);
      remember(key);
@@ -250,7 +264,7 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
  }
  function leave(){
    if(!id)return;
-   arena.exit();returnFromBattle=null;
+   arena.exit();returnFromBattle=null;canStamp=false;
    const from=id,done=cleared;
    room.captureCheckpoint?.(actor);hands.clear?.(actor);bracelet?.hide();syncSeparationHands(actor,null,true);
    if(page){page=null;openChat(null)}
@@ -304,13 +318,23 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
  }
  function stepRoom(dt,intent){
    const {dungeon,gates,final,prize}=room;
+   // The foreground water sign can cover the child at the furnace.
    dungeon.update?.(dt);room.updateArchitecture?.(dt,actor);
    actor.update(dt,intent,camera);actor.updateCamera(camera,look,dt);
+   if(id==='sift'){
+     const sign=gates[2]?.gate.workshop?.resetSign;
+     if(sign){
+       const a=actor.position,c=camera.position,q=sign.position;
+       const t=(q.z-c.z)/(a.z-c.z);
+       sign.visible=!(t>0&&t<.94&&Math.abs(c.x+(a.x-c.x)*t-q.x)<1.58&&
+         Math.abs(c.y+(a.y+1-c.y)*t-q.y)<1.1);
+     }
+   }
    room.fadeVeils?.(camera.position.z,actor.position.z,dt);
    const seg=dungeon.segmentAt(actor.position.z);prompt=null;
    if(seg&&seg.id!==segment){
      segment=seg.id;
-     if(segment==='shrine'&&id!=='balance'){
+     if(!cleared&&segment==='shrine'&&id!=='balance'){
        const k=KEEPERS[id];
        talk.play('arrive-'+id,k.who,id==='water'?['네가 다시 흐르게 한 물이 이곳까지 왔구나. 가까이 와 보렴.']:k.arrive);
      }
@@ -367,7 +391,9 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
      if(arena.step(dt,intent)){
        const done=returnFromBattle;arena.exit();returnFromBattle=null;
        actor._camPlaced=false;actor.updateCamera(camera,look,0);
-       if(done)done();else say('여신의 빛을 되찾았어요.',3);
+       const stamped=canStamp&&onPurified?.(id);
+       canStamp=false;
+       if(done)done();else say(stamped?warped[id].after:'정화 연습을 마쳤어요.',4);
      }
      return;
    }
@@ -379,6 +405,7 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
    hands.update(actor,room,dt);syncSeparationHands(actor,room);
    syncInteriorScene(room.scene,dt);bracelet?.update(dt,room,actor,camera,talk.active);
    room.dressed.update(actor.position,dt,camera);
+   room.dial?.(actor.position,camera.position);
    if(art)art.veil.value=camera.position.distanceTo(actor.position)-.9;
    if(intent.action||intent.power)save();
  }
@@ -386,7 +413,10 @@ export function temples({renderer,outside,camera,sky,art,oats,book,avatar,say,on
    enter,prepare,leave,step,save,look,actor,talk,rooms,challenge,
    get battle(){return arena.state},get battleHud(){return arena.hud()},
    get inside(){return id},get room(){return room},get scene(){return arena.state?arena.scene:room.scene},get prompt(){return prompt},
-   get goal(){return goal},get name(){return room.dungeon?.segmentAt?.(actor.position.z)?.name??room.spec.name},
+   get goal(){
+     if(!cleared||!room)return goal;
+     return purified.has(id)?'여신의 답장이 수첩에 남았다.':'수첩에서 여신 정화하기';
+   },get name(){return room.dungeon?.segmentAt?.(actor.position.z)?.name??room.spec.name},
    get power(){return !!room?.waterAdventure&&!!room.bracelet},get cleared(){return cleared},
    dusk(){return room.dressed.twilight},
    hint(){return room.hint?.(actor)||''},

@@ -1,6 +1,8 @@
 import * as T from 'three';
 import {noise,palette,pennant} from './paint.js';
 import {smooth} from './ground.js';
+import {fixture} from './postalArt.js';
+import {lensDistance} from './coastDetail.js';
 import {isles,posts,TOP} from './frost.js';
 
 function mailbox(parent,x,y,z,turn=0){
@@ -45,6 +47,17 @@ export function floes(parent,frost){
  }
  rocks.finish();
  const boxes=posts.map(({x,z,h,sunk},i)=>mailbox(parent,x,sunk?-1.35:h,z,[.5,.9,1.9][i]));
+ // Keep the original hull at the scale of the whole valley, even on a slow connection.
+ const latches=[];
+ function dress(art){
+   if(latches.length||!['LakeReceiver','LakePennant','DampEdge'].every(k=>art?.has(k)))return;
+   for(const [i,box] of boxes.entries()){
+     const body=fixture(art,'LakeReceiver'),flag=fixture(art,'LakePennant'),letter=fixture(art,'DampEdge',false);
+     const hull=box.children[0];
+     flag.position.set(.367,1.013,.017);box.add(body,flag,letter);
+     latches.push({box,body,flag,letter,hull,i,down:frost.found[i]?1:0});
+   }
+ }
  function slab(){
    const g=new T.Group(),{put,finishLandmark}=palette(g);
    put('pole',0x7fd6f2,0,-.17,0,2.75,.34,2.75,0,.2,0);
@@ -63,7 +76,7 @@ export function floes(parent,frost){
  const bead=new T.MeshBasicMaterial({color:0xe8ffff,transparent:true,opacity:.8}),ball=new T.SphereGeometry(.075,7,5);
  for(let i=0;i<7;i++){const m=new T.Mesh(ball,bead);parent.add(m);beads.push(m)}
  let lift=0;
- return (t,dt)=>{
+ const update=(t,dt,camera)=>{
    flags.forEach(f=>f(t));
    foam.forEach((ring,i)=>ring.scale.setScalar(1+.045*Math.sin(t*1.3+i*2)));
    for(const f of frost.floes)if(!pool.some(s=>s.f===f)){
@@ -82,6 +95,16 @@ export function floes(parent,frost){
    lift+=((frost.raised()?1:0)-lift)*(1-Math.exp(-dt*6));
    boxes[sunk].position.y=-1.35+(1.35+TOP)*lift;
    boxes[sunk].rotation.z=.24*(1-lift)+.05*Math.sin(t*1.4)*(1-lift);
+   for(const latch of latches){
+     const {box,hull,flag,letter,body,i}=latch;
+     const close=box.position.distanceTo(camera.position)*lensDistance(camera)<53;
+     hull.visible=!close;flag.visible=body.visible=close;
+     latch.down+=((frost.found[i]?1:0)-latch.down)*(1-Math.exp(-dt*8));
+     flag.rotation.x=smooth(0,1,latch.down)*1.56;
+     letter.visible=close&&latch.down<.95;
+     letter.position.z=.178*latch.down;
+     letter.position.y=.094*latch.down;
+   }
    for(let i=0;i<beads.length;i++){
      const k=(t*.45+i*.143)%1;
      beads[i].visible=lift<.5;
@@ -89,4 +112,11 @@ export function floes(parent,frost){
      beads[i].scale.setScalar(.35+1.5*Math.sin(Math.PI*k));
    }
  };
+ function read(i,camera){
+   const box=boxes[i],at=box.position,angle=box.rotation.y+.33;
+   const d=camera.aspect<.8?2.31:1.91;
+   camera.position.set(at.x+d*Math.sin(angle),at.y+1.79,at.z+d*Math.cos(angle));
+   camera.lookAt(at.x,at.y+(innerHeight<470?.45:.83),at.z);
+ }
+ return Object.assign(update,{dress,read});
 }

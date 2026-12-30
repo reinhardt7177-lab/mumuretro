@@ -8,7 +8,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    const c=await browser.newContext({viewport:{width:1100,height:640}}),p=await c.newPage();p.setDefaultTimeout(25000);p.errors=[];
    p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>m.type()==='error'&&p.errors.push(m.text()));
    await p.route('**/counter.js',r=>r.fulfill({contentType:'application/javascript',body:''}));
-   if(block)await p.route('**/starsail-v04.glb',r=>r.abort());
+   if(block)await p.route(/\/starsail-v04\.(?:glb|bin)$/,r=>r.abort());
    if(state)await p.addInitScript(([k,v])=>localStorage.getItem(k)||localStorage.setItem(k,v),[KEY,JSON.stringify(state)]);
    await p.goto(base+'/?audit');await ready(p);return p;
  };
@@ -45,7 +45,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    const lit=()=>p.evaluate(()=>preview.temple.state.lit.filter(Boolean).length),goal=()=>p.innerText('#goal');
    await walk(0,5.6);await walk(3.2,5.2);await offer('손잡이');await press(3);await p.waitForFunction(()=>preview.temple.lifted>.98);
    await walk(2.4,1.3);await offer('소포');await press(1);const words=[];for(let i=0;i<4;i++){words.push(await p.innerText('#words'));await p.locator('#answers button').click();await p.waitForTimeout(60)}
-   assert(words.join('').includes('이 소포의 주인은 누구일까'),'왜 떠나는지 말하지 않는다');
+   assert.match(words.join(''),/먼저 걷는 이.*내일 날짜.*수첩에 저 초록 별/s,'이름과 시간, 내려갈 별이 이어져야 한다');
    await p.waitForTimeout(150);assert(await p.locator('#journal').isVisible());await p.keyboard.press('n');
    const lane=await p.locator('#lane').innerText();assert(['다섯째 불','돛자리','국자자리'].every(w=>lane.includes(w))&&!/[0-9]/.test(lane));
    assert.equal(await p.locator('#atlas').isVisible(),false,'아직 모르는 사당 지도는 보이지 않는다');await p.keyboard.press('Escape');
@@ -106,7 +106,8 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    const berth=()=>p.evaluate(()=>{const s=preview.scene.getObjectByName('우주 범선');return s&&[s.position.x,Math.round(s.position.z),s.position.y<3]});
    assert.deepEqual(await berth(),[12.6,110,true]);
    assert.equal(await p.evaluate(()=>document.body.matches('.inside,.starship,.filming')),false);
-   await p.reload();await ready(p);assert.deepEqual(await now(p),{ship:false,film:'dawn'},'한 번 내려왔으면 범선부터 다시 하지 않는다');
+   await p.reload();await ready(p);assert.deepEqual(await now(p),{ship:false,film:undefined},'마친 착륙을 다시 틀지 않는다');
+   assert.ok(await p.evaluate(()=>preview.book.coast.landed&&preview.p.z>85&&!preview.flight),'나루에서 이어서 걷는다');
    assert.deepEqual(p.errors,[]);console.log('PASS 몰기: 점화, 별고리 '+got+'개, 물보라 화면의 '+(spray*100).toFixed(0)+'%, 나루까지 실제 키로');await p.context().close();
  }
  if(!part||part==='saves'){

@@ -6,6 +6,9 @@ import {heights} from './heights.js';
 import {bundle,starfield} from './outcrop.js';
 import {newcomer} from './residents.js';
 import {spots,perch,gusts,path} from './last.js';
+import {packet,prop} from './postalArt.js';
+import {inMetres} from './coastDetail.js';
+import {freshBook} from './readerBook.js';
 
 const GOLD=0xffc45b,PAPER=0xfff4d2,INK=0x4c5a66,MOTES=130,LAMPS=72;
 // 새 수첩의 빈 장. 적을 수 있는 자리마다 한 장씩 떠서 기다린다.
@@ -33,17 +36,32 @@ function lamps(parent){
  });
  for(const m of [body,rim]){m.frustumCulled=false;m.visible=false;parent.add(m)}
  const m4=new T.Matrix4(),since=[-1,-1,-1,-1];
- return (t,dt,stage)=>{
+ let paper=false;
+ function draw(t,dt,stage){
    for(let i=0;i<4;i++)since[i]=i<stage?Math.max(0,since[i])+dt:-1;
-   body.visible=rim.visible=stage>0;
+   body.visible=stage>0;rim.visible=!paper&&body.visible;
    if(!stage)return;
-   q.forEach((l,i)=>{
+   let count=0;
+   for(const l of q){
      const u=since[l.band]-l.wait,h=u<0?0:46*(1-Math.exp(-u*l.up/46)),s=u<0?0:l.s*smooth(0,1.2,u);
+     if(s<.002)continue;
      const x=l.x+1.4*Math.sin(t*.35+l.sway)*smooth(0,9,h),z=l.z+h*.24+1.1*Math.cos(t*.29+l.sway)*smooth(0,9,h);
-     body.setMatrixAt(i,m4.makeScale(s,s,s).setPosition(x,l.y+h,z));rim.setMatrixAt(i,m4.makeScale(s,s,s).setPosition(x,l.y+h-.31*s,z));
-   });
-   body.instanceMatrix.needsUpdate=rim.instanceMatrix.needsUpdate=true;
+     body.setMatrixAt(count,m4.makeScale(s,s,s).setPosition(x,l.y+h,z));
+     if(!paper)rim.setMatrixAt(count,m4.setPosition(x,l.y+h-.31*s,z));
+     count++;
+   }
+   body.count=rim.count=count;
+   body.instanceMatrix.needsUpdate=true;
+   if(!paper)rim.instanceMatrix.needsUpdate=true;
+ }
+ draw.dress=kit=>{
+   const geo=inMetres(kit?.get('PaperLight'));
+   if(!geo)return;
+   paper=true;body.name='마을에서 띄운 종이등';
+   body.geometry=geo;body.material.color.set(0xffffff);body.material.vertexColors=true;body.material.needsUpdate=true;
+   rim.visible=false;
  };
+ return draw;
 }
 
 export function lantern(town,snow,avatar,last,camera){
@@ -58,27 +76,51 @@ export function lantern(town,snow,avatar,last,camera){
  const ring=new T.Mesh(new T.TorusGeometry(2.7,.06,6,56).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0xffdf8a,transparent:true,opacity:.8,depthWrite:false}));
  ring.visible=false;air.add(ring);
  // 등에 멘 소포와, 손을 떠난 소포.
- const worn=bundle();worn.scale.setScalar(.62);worn.position.set(0,1.02,-.34);worn.rotation.x=.12;worn.visible=false;avatar.add(worn);
- const free=bundle();free.visible=false;air.add(free);
- let seal;
+ const worn=bundle(true);worn.scale.setScalar(.62);worn.position.set(0,1.02,-.34);worn.rotation.x=.12;worn.visible=false;avatar.add(worn);
+ const free=bundle(true);free.visible=false;air.add(free);
+ let seal,thread,trace,normalSize=1;
  const TRAIL=80,dust=new T.InstancedMesh(new T.OctahedronGeometry(.5),new T.MeshBasicMaterial({color:0xffdf8a,transparent:true,opacity:.85,depthWrite:false}),TRAIL);
  dust.frustumCulled=false;dust.visible=false;air.add(dust);
  // 고개로 돌아온 루미라. 싸우던 때의 문양과 그림자는 쓰지 않는다.
  let wings=null,lead={x:0,z:1};
  const roost=new T.Group();air.add(roost);
- const queen={x:0,z:0,face:0,calm:'rest',mode:'',air:true,storm:true,impact:0,hurt:0,feathers:0,phase:1,timer:0,delay:1},acting={queen,trial:false,hp:5,blowing:false};
+ const queen={x:0,z:0,face:0,calm:'travel',mode:'',air:true,storm:true,impact:0,hurt:0,feathers:0,phase:1,timer:0,delay:1},acting={queen,trial:false,hp:5,blowing:false};
  const butterfly=(t,dt)=>{
    if(!wings){wings=lumira(roost);roost.traverse(o=>{if(o.geometry?.type==='CircleGeometry')o.visible=false;o.layers.enable(3)})}
    wings(acting,t,dt);
  };
  // 다음 여행자. 같은 나루에 내려 새 수첩을 펴 든다.
- let next=null;
+ let next=null,pagesArt,brass;
  function traveller(){
-   next=newcomer(air);next.body.position.set(0,1.76,94);
-   const box=bundle();box.position.set(.95,.26,.1);box.rotation.y=.5;box.scale.setScalar(.95);next.body.add(box);
+   next=newcomer(air,pagesArt,brass);next.body.position.set(0,1.76,94);
+   const box=seal?.clone()??bundle(true);box.position.set(.95,seal?.04:.26,.1);box.rotation.y=.5;box.scale.setScalar(.95);next.body.add(box);
  }
  let shown=0;
  return {
+  prepare(kit,beam,parts,renderer,camera,scene,sky,reader){
+    pagesArt=reader;brass=kit;
+    drawLamps.dress(sky);drawSky.dress(sky);
+    const arch=inMetres(sky?.get('SilkCurrent'));
+    if(arch){
+      ring.name='루미라의 비단길';ring.geometry=arch;
+      ring.material.color.set(0xffffff);ring.material.vertexColors=true;ring.material.needsUpdate=true;
+    }
+    trace=beam?.(air);
+    if(!wings)wings=lumira(roost);
+    wings.dress(parts);
+    roost.traverse(o=>{if(o.geometry?.type==='CircleGeometry')o.visible=false;o.layers.enable(3)});
+    const model=packet(kit,true,'sky');
+    if(model)this.useLetter(model);
+    if(reader?.has('QuestionBook')&&reader.has('BlankQuill')){
+      const blank=freshBook(reader),nib=prop(reader,'BlankQuill','sky');
+      blank.scale.setScalar(1.46);
+      for(const {g} of sheets){
+        g.clear();g.add(blank.clone(),nib.clone());
+      }
+    }
+    // Compile the epilogue with coast lighting before the final gust.
+    return renderer.compileAsync(air,camera,scene).catch(error=>console.warn('종장 준비',error.message));
+  },
   useLetter(model){
     if(seal||!model)return;
     // Do not reparent the original or inherit its open-lid pose from the deck.
@@ -86,22 +128,27 @@ export function lantern(town,snow,avatar,last,camera){
     seal.scale.setScalar(.78);seal.children[1].rotation.x=0;
     seal.traverse(o=>{o.castShadow=o.receiveShadow=false});
     free.children[0].visible=false;free.add(seal);
+    const carried=seal.clone();carried.scale.setScalar(.9);carried.position.set(0,-.18,-.1);
+    worn.children[0].visible=false;worn.add(carried);
+    thread=seal.getObjectByName('SilkFeather');
+    if(thread)normalSize=thread.scale.x;
   },
-  update(t,dt,film,ice,p,hush){
+  update(t,dt,film,ice,p,hush,writing){
    const blanks=last.blanks(ice);
    for(const {s,spot,g,glow} of sheets){
-     spot.visible=blanks.includes(s)&&!film;
+     spot.visible=!writing&&!film&&blanks.includes(s);
      if(!spot.visible)continue;
-     g.position.y=1.25+.1*Math.sin(t*2+s.x);g.rotation.y=quiet.matches?.4:t*.6;glow.scale.setScalar(1+.08*Math.sin(t*3));
+     g.position.y=1.25+1.28*smooth(2.1,.45,Math.hypot(s.x-p.x,s.z-p.z))+.1*Math.sin(t*2+s.x);g.rotation.y=quiet.matches?.4:t*.6;glow.scale.setScalar(1+.08*Math.sin(t*3));
    }
    const id=film?.id,send=id==='send'?film.t:-1,tied=last.flying||id==='bind'&&film.t>4.4;
-   worn.visible=tied;
+   worn.visible=tied&&id!=='bind';
+   trace?.update(send,film?.from,camera);
    stars.visible=!ice&&hush>.02;stars.material.opacity=hush*(.88+.08*Math.sin(t*1.3));
    air.visible=!ice;
    if(ice)return;
    const night=last.flying||send>=0&&send<14;
    drawLamps(t,dt,night?send>=0?4:last.step+1:0);
-   drawSky(t,dt,night||id==='bind'&&film.t>4.4,send>=0?4:last.step,send>=0?film.from:p,camera.position);
+   drawSky(t,dt,night||id==='bind'&&film.t>4.4,send>=0?4:last.step,send>=0?film.from:p,camera.position,send);
    const g=last.gust();
    motes.visible=ring.visible=last.flying&&!film;
    if(motes.visible){
@@ -112,7 +159,9 @@ export function lantern(town,snow,avatar,last,camera){
        dummy.scale.set(.1*k,.62*k,.1*k);dummy.updateMatrix();motes.setMatrixAt(i,dummy.matrix);
      });
      motes.instanceMatrix.needsUpdate=true;
-     ring.position.set(g.x,g.top,g.z);ring.scale.setScalar(1+.05*Math.sin(t*4));
+     ring.position.set(g.x,g.top,g.z);
+     ring.rotation.y=quiet.matches?0:t*.18;
+     ring.scale.setScalar(quiet.matches?1:1+.025*Math.sin(t*4));
    }
    // 다음 바람이 솟을 꼭대기에서 날갯짓하며 기다린다. 그림은 발밑 1.5m를 땅으로 친다.
    const here=last.waiting&&!film||id==='bind'&&film.t<5.6,away=last.flying&&!film||id==='bind'&&film.t>=5.6||send>=0&&send<14;
@@ -121,18 +170,33 @@ export function lantern(town,snow,avatar,last,camera){
      const d=Math.hypot(g.x-p.x,g.z-p.z);
      // 다음 바람 너머에서, 나는 이의 눈높이보다 조금 위로 앞장선다.
      if(d>3.4)lead={x:(g.x-p.x)/d,z:(g.z-p.z)/d};
-     const at=here?perch:send>=0?{x:film.from.x+2.4,y:film.from.y+4,z:film.from.z+9}:{x:g.x+lead.x*7,y:Math.min(g.top+1,p.y+2.4),z:g.z+lead.z*7},k=shown?1-Math.exp(-dt*1.6):1;
-     roost.position.lerp(V(at.x,at.y-1.5,at.z),k);shown=1;
+     const outgoing=send>=0;
+     const sail=outgoing?smooth(1,5,send):0;
+     roost.scale.setScalar(outgoing?.74:1);
+     const at=here?perch:outgoing?{x:film.from.x-1.83-6.1*sail,y:film.from.y+.38+3.4*sail,z:film.from.z+13.65+4.4*sail}:{x:g.x+lead.x*7,y:Math.min(g.top+1,p.y+2.4),z:g.z+lead.z*7},k=shown?1-Math.exp(-dt*1.6):1;
+     roost.position.lerp(V(at.x,at.y-1.5,at.z),outgoing?1:k);shown=1;
      const face=Math.atan2(p.x-roost.position.x,p.z-roost.position.z);
-     queen.face+=Math.atan2(Math.sin(face-queen.face),Math.cos(face-queen.face))*(1-Math.exp(-dt*3));
+     if(outgoing)queen.face=face;
+     else queen.face+=Math.atan2(Math.sin(face-queen.face),Math.cos(face-queen.face))*(1-Math.exp(-dt*3));
      acting.blowing=away;butterfly(t,dt);
      // 보는 이의 코앞을 날개로 가리지 않는다.
-     roost.visible=!!film||camera.position.distanceTo(roost.position)>9;
+     roost.visible=send<8.4&&(!!film||camera.position.distanceTo(roost.position)>9);
    }else shown=0;
    const u=send<0?-1:send/13;
-   free.visible=dust.visible=u>=0&&u<1;
-   if(free.visible){
-     free.position.copy(path(film.from,u));free.rotation.set(.2*Math.sin(t*2),t*.9,.14*Math.sin(t*1.6));free.scale.setScalar(1.5);
+   const wrapping=id==='bind'&&film.t<5.65;
+   if(thread){
+     const wrap=wrapping?smooth(2.67,4.65,film.t):1;
+     thread.scale.setScalar(Math.max(.0001,wrap)*normalSize);
+     thread.rotation.y=(1-wrap)*2.2;
+   }
+   free.visible=wrapping||u>=0&&u<1;
+   dust.visible=u>=0&&u<1;
+   if(wrapping){
+     free.position.set(0,14.34+.08*Math.sin(t),49.52);
+     free.rotation.set(-.24,2.65+.08*Math.cos(t),.04);
+     free.scale.setScalar(1.6-.91*smooth(4.95,5.65,film.t));
+   }else if(free.visible){
+     free.position.copy(path(film.from,u));free.rotation.set(-.46+.08*Math.sin(t*2),3.62+u*1.3,.09*Math.sin(t*1.6));free.scale.setScalar(1.54+.57*smooth(3.36,4.72,send));
      for(let i=0;i<TRAIL;i++){
        const v=u-i*.0035;
        dummy.position.copy(path(film.from,Math.max(0,v))).add(V(.3*Math.sin(i*2.4)*i/40,-.25*i/40,.3*Math.cos(i*3.1)*i/40));dummy.rotation.set(i,t*2+i,0);
@@ -144,7 +208,7 @@ export function lantern(town,snow,avatar,last,camera){
    if(next){
      next.body.visible=send>=14;
      const read=smooth(23.1,24.3,send);
-     next.body.rotation.y=Math.PI*(1-read);next.update(t,read);
+     next.body.rotation.y=Math.PI*(1-read);next.update(t,read,false,film?.page);
    }
  }};
 }

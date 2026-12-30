@@ -18,7 +18,7 @@ export function bushes(root,models,clumps){
  if(!models)return;
  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  const hedge=group(root,models.Hazel,clumps,'개암나무 덤불',mat);
- if(hedge)hedge.userData.bed=true;
+ if(hedge)hedge.userData.horizon=['FarHazel',39];
 }
 function lights(parent,models,places,ice){
  const brass=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});

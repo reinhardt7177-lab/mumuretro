@@ -8,6 +8,8 @@ import {josa} from '../util/josa.js';
 const {sin,cos,abs,hypot}=Math;
 // BERTH: 바닷가에 묶인 배의 널판 앞.
 export const BERTH={x:-.9,z:63.6},PORT={x:0,z:57},TREE={x:3,z:12},FIRE={x:9.5,z:17.5},BELL={x:-4.2,z:16.4};
+export const NEST={x:TREE.x,z:TREE.z+2.02};
+export const mapScrap='이상하지. 제비들은 내 지도에서 길만 딱 세 줄 뜯어 갔어.\n비 내리던 밤에 나무 밑을 보니, 그 길을 덮고 새끼 두 마리가 자고 있더라.\n이젠 길을 그리는 대신, 여기서 본 걸 적어 두려고.';
 const PEAK={x:-33,z:-31},HOLLOW={x:37,z:-3},CRATER={x:13,z:-59};
 // 길은 나루에서 별나무로, 거기서 봉우리·골·북쪽 끝으로 갈라진다.
 const roads=[[0,60,1,38],[1,38,4,19],[4,19,-10,-2],[-10,-2,-33,-31],[4,19,20,8],[20,8,36,-2],[-10,-2,4,-30],[4,-30,13,-55]];
@@ -95,6 +97,7 @@ export function fieldwork(saved,{seed=Math.floor(Math.random()*1e9),legends=()=>
  const spare=key=>bag[key]-plates.filter(q=>q.key===key).length;
  plates.forEach((q,i)=>{if(bagKeys.includes(saves[i])&&spare(saves[i])>0)q.key=saves[i]});
  let feather=Number.isInteger(s.feathers)&&s.feathers>=0&&s.feathers<8?s.feathers:0,song=feather===7&&s.song===true;
+ let read=song&&s.news===true;
  const solid=(x,z,r,h)=>blocks.push({x,z,w:2*r,d:2*r,h:land(x,z)+h});
  solid(TREE.x,TREE.z,1.75,16);solid(FIRE.x,FIRE.z,.5,1.5);for(const s of [-1,1])solid(BELL.x+s*1.82*cos(.5),BELL.z-s*1.82*sin(.5),.24,4);
 
@@ -117,12 +120,13 @@ export function fieldwork(saved,{seed=Math.floor(Math.random()*1e9),legends=()=>
  const here=p=>sites.find(q=>!hidden(q)&&hypot(p.x-q.x,p.z-q.z)<(q.kind==='meat'?6:4.6));
 
  const f={sites,bag,found,made,plates,blocks,open:legends,
-   get feathers(){return feather},get song(){return song},
+   get feathers(){return feather},get song(){return song},get news(){return read},
    get feathersLeft(){return feathers.filter((_,i)=>!(feather>>i&1))},
-   save(){return {bag:{...bag},found:[...found],made:[...made],plates:plates.map(q=>q.key),feathers:feather,song}},
+   save(){return {bag:{...bag},found:[...found],made:[...made],plates:plates.map(q=>q.key),feathers:feather,song,news:read}},
    // 지금 손 닿는 것 하나. 이름표는 무엇을 하는지만 말한다.
    near(p){
      if(p.swim||!p.grounded)return;
+     if(song&&hypot(p.x-NEST.x,p.z-NEST.z)<1.92)return {id:'nest',site:NEST,label:read?'둥지 곁 쪽지 다시 읽기':'둥지에 끼인 지도 읽기'};
      if(hypot(p.x-FIRE.x,p.z-FIRE.z)<3.9){
        const plate=closest(plates,p,0,0,1.25);
        if(plate)return {id:'plate',plate,label:plate.key?INGREDIENTS[plate.key]+' 바꾸기':'재료 올리기'};
@@ -142,6 +146,7 @@ export function fieldwork(saved,{seed=Math.floor(Math.random()*1e9),legends=()=>
    },
    // 자리 곁에 꽂힌 쪽지. 앞사람은 무엇을 보라고만 적었다.
    note(p){
+     if(song&&!read&&hypot(p.x-TREE.x,p.z-TREE.z)<7)return '별나무 둥지에서 종이 한 장이 팔랑인다.';
      const site=here(p);
      if(!site||!(site.kind in RULES))return '';
      if(site.trap?.bait&&!site.trap.done)return '미끼를 놓았다. 조금 떨어져서 기다려 보자.';
@@ -164,10 +169,15 @@ export function fieldwork(saved,{seed=Math.floor(Math.random()*1e9),legends=()=>
        const first=!made.has(dish.id);made.add(dish.id);
        return {event:'cook',dish,first,text:dish.name+'! '+dish.got};
      }
+     if(id==='nest'){
+       if(!song)return {event:'nope',text:'둥지가 조용하다.'};
+       const first=!read;read=true;
+       return {event:'nest',first,text:mapScrap};
+     }
      if(id==='bell'){
        if(song)return {event:'song',text:'종소리를 따라 제비들이 다시 날아오른다.'};
        if(feather!==7)return {event:'bell',text:'종은 울리는데 노래가 되지 않는다. 깃털 세 개를 걸 자리가 비어 있다.'};
-       song=true;return {event:'song',first:true,text:'깃털 셋을 걸자 종이 노래를 기억해 냈다. 제비들이 돌아왔다.'};
+       song=true;return {event:'song',first:true,text:'깃털 셋을 걸자 종이 노래를 기억해 냈다. 돌아온 제비들이 별나무 둥지로 날아간다.'};
      }
      if(id==='dish'){
        const {key}=thing.dish;
@@ -186,7 +196,10 @@ export function fieldwork(saved,{seed=Math.floor(Math.random()*1e9),legends=()=>
      if(!pick.ok)return {event:'nope',text:pick.why};
      const kind=site.kind,first=!found.has(kind),entry=[...KINDS,...LEGEND].find(k=>k.id===kind);
      site.rest=REGROW;bag[kind]++;found.add(kind);
-     return {event:'got',first,text:josa(entry.label,'을')+' 얻었다.'+(first?' '+entry.got:'')};
+     // The inherited skyfall site was on a sphere. This find is at the
+     // north rim of the island across from the landing, in the same world.
+     const note=kind==='starstone'?'별돛나루에서 섬을 가로질러 맨 끝까지 왔다. 그을린 돌 틈에 별빛이 남아 있었다.':entry.got;
+     return {event:'got',first,text:josa(entry.label,'을')+' 얻었다.'+(first?' '+note:'')};
    },
    // 돌려주는 값은 방금 저절로 일어난 일이다.
    step(p,dt){

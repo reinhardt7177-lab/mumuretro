@@ -11,6 +11,7 @@ export const spots=[
   {id:'winter',x:8.5,z:-5,ice:true,when:s=>s.crowned},
   {id:'wheel',x:11.5,z:2.5,ice:false,when:s=>s.sent},
   {id:'ridge',x:0,z:53.4,ice:false,when:()=>true},
+  {id:'lake',x:-9,z:14,y:1,ice:false,when:s=>!!(s.pool&9)},
   ...order.map(id=>({id,x:sites[id].box.x,z:sites[id].box.z,y:sites[id].box.y,ice:false,when:s=>s.found.has(id)}))
 ];
 for(const s of spots)s.y??=s.ice?1.5:ground(s.x,s.z);

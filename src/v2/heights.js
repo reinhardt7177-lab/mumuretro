@@ -2,6 +2,8 @@ import * as T from 'three';
 import {noise,palette} from './paint.js';
 import {smooth} from './ground.js';
 import {gates} from '../core/Journey.js';
+import {prop} from './postalArt.js';
+import {inMetres} from './coastDetail.js';
 
 // 마지막 활공에서만 보이는 높은 하늘. 바람을 하나 갈아탈 때마다 볼 것이 한 겹씩 더 나온다.
 // 지나는 길(x -3~12, z 62~89)과 소포가 떠나는 길에는 아무것도 두지 않는다.
@@ -51,14 +53,37 @@ export function heights(parent){
  const figure=new T.Group();figure.add(dots,lines);figure.position.set(3,96,236);figure.rotation.set(-.3,Math.PI,0);root.add(figure);dots.frustumCulled=false;
  const o=new T.Object3D();let lit=0,flock=0;
  // step: 갈아탄 바람 수. 소포를 놓은 뒤에는 넷이다.
- return (t,dt,on,step,p,eye)=>{
+ function dress(kit){
+   if(!kit?.has('Eyrie'))return;
+   const luminous=new T.MeshBasicMaterial({vertexColors:true,fog:false});
+   for(const [i,q] of isles.entries()){
+     const gate=gates[i],base=prop(kit,'Eyrie','sky'),medallion=prop(kit,'Echo_'+gate.id,'sky');
+     if(!base||!medallion)continue;
+     medallion.position.set(0,2.33,.12);
+     medallion.material=luminous;
+     // Keep the landmark's centre and heading. The lost postage mark
+     // rotates with the garden, never across the player's flight path.
+     q.g.name='별고리의 기억 · '+gate.name;
+     q.g.clear();q.g.add(base,medallion);q.gem=null;
+   }
+   const wing=inMetres(kit.get('PaperSwallow'));
+   if(wing){
+     paper.vertexColors=true;paper.needsUpdate=true;
+     for(const {m,s} of sides){
+       m.name='종이제비';
+       m.geometry=s>0?wing:wing.clone().scale(-1,1,1);
+     }
+   }
+ }
+ function draw(t,dt,on,step,p,eye,send=-1){
    root.visible=on;
    if(!on){lit=flock=0;for(const q of isles)q.k=0;return}
    const calm=quiet.matches?.2:1;
+   figure.visible=send<3.6;
    isles.forEach((q,i)=>{
      q.k+=((step*1.6+1>=i?1:0)-q.k)*(1-Math.exp(-dt*1.3));
      q.g.visible=q.k>.01;q.g.scale.setScalar(Math.max(.01,q.k));q.g.position.y=q.y-5*(1-q.k)+.5*calm*Math.sin(t*.5+q.phase);
-     q.gem.rotation.y=t*.9;
+     if(q.gem)q.gem.rotation.y=t*.9;
    });
    for(const c of clouds){
      c.g.position.x=c.x+2.4*calm*Math.sin(t*.07*c.v+c.v*9);
@@ -67,7 +92,7 @@ export function heights(parent){
    }
    flock+=((step>0?1:0)-flock)*(1-Math.exp(-dt*.9));
    for(const {m,s} of sides){
-     m.visible=flock>.02;if(!m.visible)continue;
+     m.visible=flock>.02&&send<0;if(!m.visible)continue;
      birds.forEach((b,i)=>{
        const a=b.a+t*b.v/b.r*.55*calm,r=b.r+22*(1-flock);
        o.position.set(p.x+Math.cos(a)*r,p.y+b.h+.8*Math.sin(t*.8+b.p),p.z+Math.sin(a)*r);
@@ -79,5 +104,7 @@ export function heights(parent){
    lines.geometry.setDrawRange(0,2*Math.floor(lit*LINKS.length+.05));
    WINGS.forEach(([x,y],i)=>{o.position.set(x,y,0);o.rotation.set(0,0,0);o.scale.setScalar(smooth(i/20-.05,i/20+.12,lit)*(1+.18*Math.sin(t*2+i*1.7)));o.updateMatrix();dots.setMatrixAt(i,o.matrix)});
    o.scale.setScalar(1);dots.instanceMatrix.needsUpdate=true;
- };
+ }
+ draw.dress=dress;
+ return draw;
 }

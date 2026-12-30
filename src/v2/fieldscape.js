@@ -15,6 +15,8 @@ import {signboard,starCoast,transitDial} from './afar.js';
 import {mailBoat} from './harbour.js';
 import {loadFieldSpecimens} from '../world/FieldSpecimens.js';
 import {loadFieldWildlife,createFieldTracks,createFieldBeast,poseFieldBeast} from '../world/FieldWildlife.js';
+import {postKit,fixture} from './postalArt.js';
+import {orchard,specimen} from './orchard.js';
 import {loadKitchenCraft} from '../world/KitchenCraft.js';
 
 const {sin,cos,hypot,PI}=Math;
@@ -24,8 +26,8 @@ const wood=0x7c4a2c,oak=0xc58a52,brass=0xffc45b,cream=0xfff0c9,stone=[0xd9c9a3,0
 let waiting;
 export function fieldModels(){
  const model=name=>new GLTFLoader().loadAsync('assets/models/adventure/'+name+'.glb').then(a=>a.scene).catch(e=>{console.warn('별들판 모형',name,e.message);return null});
- return waiting??=Promise.all([loadFieldSpecimens(),loadKitchenCraft(),model('swallow-eaves-v01'),model('ridge-swallow-v01'),model('windridge-botanics-v01'),loadFieldWildlife()])
-   .then(([specimens,kitchen,eaves,swallow,plants])=>({specimens,kitchen,eaves,swallow,plants}));
+ return waiting??=Promise.all([loadFieldSpecimens(),loadKitchenCraft(),model('swallow-eaves-v01'),model('ridge-swallow-v01'),model('windridge-botanics-v01'),postKit('orchard'),loadFieldWildlife()])
+   .then(([specimens,kitchen,eaves,swallow,plants,kit])=>({specimens,kitchen,eaves,swallow,plants,kit}));
 }
 // 1.0 모형의 꼭짓점 색은 그대로 쓰고, 빛을 받는 방식만 해안과 맞춘다.
 const coats=new WeakMap();
@@ -41,7 +43,7 @@ function repaint(root){
 
 export function buildField(parent,f,art,models,flora,dial){
  const root=new T.Group();root.name='별들판';parent.add(root);
- const random=noise(7741),{put,beam,finish}=palette(root),{specimens,kitchen,eaves,swallow,plants}=models;
+ const random=noise(7741),{put,beam,finish}=palette(root),{specimens,kitchen,eaves,swallow,plants,kit}=models;
  const blocks=[],near=(x,z,r)=>f.sites.some(s=>hypot(s.x-x,s.z-z)<(s.trap?r+2.4:r));
  // 별씨가 숨은 빈터와, 우주 범선에서 내려서는 자리는 비운다.
  const {foot,step}=BERTHS.field,clearing=(x,z,r=0)=>grove(x,z,r)||hypot(x-foot.x,z-foot.z)<r+5||hypot(x-step.x,z-step.z)<r+7.5;
@@ -151,12 +153,17 @@ export function buildField(parent,f,art,models,flora,dial){
  const berth=new T.Group();berth.position.set(BERTH.x+3.9,0,BERTH.z+4);berth.rotation.y=PI/2;root.add(berth);
  const moored=mailBoat(berth,{x:0,z:0});blocks.push({x:BERTH.x+3.9,z:BERTH.z+4,w:10.4,d:3.7,h:3});
  // 갈림길의 깃대
- for(const [x,z,turn] of [[6,23,-.6],[-6.2,-3,.4],[4.6,33,0]]){
-   const y=land(x,z);put('taper',wood,x,y+.95,z,.17,1.95,.17);put('box',oak,x+.42*cos(turn),y+1.62,z-.42*sin(turn),1.05,.28,.07,0,turn);put('bud',brass,x,y+1.98,z,.22,.22,.22);
+ for(const [x,z,turn,symbol] of [[6,23,-.6,'Pot'],[-6.2,-3,.4,'Frost'],[4.6,33,0,'Wing']]){
+   const y=land(x,z),post=fixture(kit,'Sign'+symbol);
+   if(post){post.position.set(x,y,z);post.rotation.y=turn;root.add(post)}
+   else{
+     put('taper',wood,x,y+.95,z,.17,1.95,.17);put('box',oak,x+.42*cos(turn),y+1.62,z-.42*sin(turn),1.05,.28,.07,0,turn);put('bud',brass,x,y+1.98,z,.22,.22,.22);
+   }
    blocks.push({x,z,w:.16,d:.16,h:y+1.9});
  }
- // 별나무: 굵은 뿌리와 매달린 별등
- {
+ const drawTree=orchard(root,f,kit);
+ // 저속 통신에서도 별나무와 길잡이 등은 남아 있어야 한다.
+ if(!drawTree){
    const y=land(TREE.x,TREE.z);
    for(let i=0;i<9;i++){const a=i*.698+.2,r=1.7+(i%3)*.5;beam(0x6b4a30,V(TREE.x+sin(a)*.9,y+1.5,TREE.z+cos(a)*.9),V(TREE.x+sin(a)*(r+1.6),y-.15,TREE.z+cos(a)*(r+1.6)),.62-.05*(i%3),.5,'taper')}
    for(let i=0;i<9;i++){const a=i*2.4,r=3.2+(i%4)*1.1,h=y+6.4+(i*1.7)%3;
@@ -193,7 +200,15 @@ export function buildField(parent,f,art,models,flora,dial){
  repaint(hearth);
  if(!craft){const p=palette(hearth);p.put('taper',0x3a3230,0,.9,0,.9,.6,.9);p.put('cone',0xffa64a,0,.35,0,.5,.7,.5);for(const q of dishes)p.put('pole',stone[1],q.x,drop(q.x,q.z)+.06,q.z,.85,.12,.85);p.finish()}
  // 둘러앉는 통나무
- {const p=palette(root);for(const [a,l] of [[2.2,2.1],[-2.3,2],[3.14,1.7]]){const x=FIRE.x+sin(a)*3.1,z=FIRE.z+cos(a)*3.1;p.put('pole',wood,x,land(x,z)+.24,z,.5,l,.5,new T.Quaternion().setFromUnitVectors(V(0,1,0),V(cos(a),0,-sin(a))))}p.finish()}
+ {
+   const p=palette(root);
+   for(const [a,l] of [[2.2,2.1],[-2.3,2],[3.14,1.7]]){
+     const x=FIRE.x+sin(a)*3.1,z=FIRE.z+cos(a)*3.1,log=fixture(kit,'CampLog');
+     if(log){log.position.set(x,land(x,z)+.259,z);log.rotation.y=a;log.scale.x*=l*.5;root.add(log)}
+     else p.put('pole',wood,x,land(x,z)+.24,z,.5,l,.5,new T.Quaternion().setFromUnitVectors(V(0,1,0),V(cos(a),0,-sin(a))));
+   }
+   p.finish();
+ }
  let gate=null;
  if(eaves){gate=repaint(eaves.clone(true));gate.position.set(BELL.x,land(BELL.x,BELL.z)-.55,BELL.z);gate.rotation.y=.5;gate.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});root.add(gate)}
  else{const p=palette(root),y=land(BELL.x,BELL.z);for(const s of [-1,1])p.put('taper',0xb24a2c,BELL.x+s*1.9,y+1.9,BELL.z,.3,3.8,.3);p.put('box',brass,BELL.x,y+3.8,BELL.z,4.4,.25,.5);p.finish()}
@@ -260,7 +275,7 @@ export function buildField(parent,f,art,models,flora,dial){
        for(let n=0;n<5;n++){const a=n/5*PI*2+.3,k=single('shard_'+c.look)??new T.Mesh(c.look==='cube'?new T.BoxGeometry(.22,.22,.22):c.look==='hex'?new T.CylinderGeometry(.14,.14,.32,6):new T.IcosahedronGeometry(.17),new T.MeshLambertMaterial({color:0xcfe3ea}));
          k.scale.setScalar(1.5);stand(g,k,sin(a)*.98,.17,cos(a)*.98,a);if(c.look!=='cube')k.rotation.set(n*1.3,a,n*2.1)}
      }else if(!s.cands[1]){
-       const plant=legendary(c.look);g.add(plant);
+       const plant=specimen(kit,c.look)??legendary(c.look);g.add(plant);
        // Keep the light in the field, even when its pickup disappears.
        if(!v.glow){
          v.glow=new T.PointLight(0xffffff,0,11,1.7);
@@ -302,7 +317,8 @@ export function buildField(parent,f,art,models,flora,dial){
      for(let i=f.blocks.length-1;i>=0;i--)if(own.has(f.blocks[i]))f.blocks.splice(i,1);
      waiting=null;
    },
-   update(t,dt,p,light,camera,hit){
+   update(t,dt,p,light,camera,hit,reading=false){
+     drawTree?.(t,camera,reading);
      sward(t,p,light,hit,camera);
      swayFlowers?.(t,p);
      // Fold the dial into the post when it comes between the lens and the pilot.

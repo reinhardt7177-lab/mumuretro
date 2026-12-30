@@ -6,13 +6,13 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 
 // A celestial dial, seen through a fold of the storm. One distant surface
 // for the illuminated cloud bands, engraved scales and six chapter marks.
-function clockFace(){
- const uniforms={time:{value:0},light:{value:0},answer:{value:0}};
+export function clockFace(){
+ const uniforms={time:{value:0},light:{value:0},answer:{value:0},tomorrow:{value:0}};
  const plane=new T.Mesh(new T.PlaneGeometry(154,154),new T.ShaderMaterial({
    uniforms,transparent:true,depthWrite:false,
    vertexShader:`varying vec2 p;
    void main(){p=(uv-.5)*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-   fragmentShader:`varying vec2 p;uniform float time,light,answer;
+   fragmentShader:`varying vec2 p;uniform float time,light,answer,tomorrow;
    float line(float d,float w){return 1.-smoothstep(0.,w,abs(d));}
    void main(){
      float r=length(p),a=atan(p.y,p.x),t=time;
@@ -25,13 +25,20 @@ function clockFace(){
      vec3 c=mix(vec3(.009,.008,.066),vec3(.21,.025,.31),cloud*sky);
      c+=heat*mix(vec3(.23,.04,.46),vec3(1.,.34,.105),cloud*cloud);
      c+=vec3(.95,.45,.11)*(.85*exp(-5.*r)+pulse*.55);
-     float angle=a-.19*t;
+     float angle=a;
      float teeth=line(fract(angle*9.5493+.5)-.5,.086)*line(r-.466,.023);
      float ticks=line(fract(angle*1.90986+.5)-.5,.036)*line(r-.466,.046);
-     float crest=length(vec2(r-.54,(fract(angle*.95493+.25)-.5)*.44));
+     float crest=length(vec2(r-.54,(fract(angle*.95493)-.5)*.44));
      float engrave=.76*line(r-.49,.004)+.63*line(r-.436,.003)+.56*line(r-.39,.004)+teeth+ticks;
      engrave+=line(crest-.032,.005)+line(crest,.018);
-     float beams=pow(.5+.5*cos(6.*angle-1.5708),38.)*exp(-abs(.52-r)*8.);
+     // Same six stops as the enamel clock on the winch. Only a posted reply
+     // can advance the long hand, by exactly one interval.
+     float tick=tomorrow*1.04719755;
+     vec2 q=vec2(cos(tick)*p.x-sin(tick)*p.y,sin(tick)*p.x+cos(tick)*p.y);
+     float needle=line(q.x,.004+.016*(1.-smoothstep(.12,.49,q.y)))*smoothstep(-.15,-.12,q.y)*(1.-smoothstep(.424,.46,q.y));
+     float point=abs(q.x)*1.18+abs(q.y-.423)*.44;
+     c+=mix(vec3(1.1,.26,.11),vec3(.75,1.,.93),tomorrow)*(needle+1.8*(1.-smoothstep(.019,.024,point))+line(r-.045,.009));
+     float beams=pow(.5-.5*cos(6.*angle),38.)*exp(-abs(.52-r)*8.);
      c+=vec3(1.,.55,.21)*(engrave+beams*.64+exp(-abs(r-.491)*65.)*.49);
      gl_FragColor=vec4(c,light*sky);
      #include <colorspace_fragment>
@@ -49,7 +56,7 @@ export function returningSignal(scene){
    update(s,camera){
      clock.visible=s<5.4;
      if(!clock.visible)return;
-     u.time.value=reduced.matches?0:9.55-s;
+     u.time.value=reduced.matches?0:9.55-s;u.tomorrow.value=1;
      u.light.value=.94*(1-ease(s,3.1,5.18));
      u.answer.value=ease(s,.3,2.2);
      clock.quaternion.copy(camera.quaternion);
@@ -84,21 +91,22 @@ function shower(){
  lines.frustumCulled=false;return lines;
 }
 
-export async function tomorrow(scene,ship,sky,shine,ring,parcel){
- const root=new T.Group(),dial=clockFace(),echo=new T.Group(),gift=parcel.clone();
- gift.traverse(o=>{o.castShadow=o.receiveShadow=false});
- root.name='내일의 조난 신호';scene.add(root);root.add(dial,echo,gift);
- const rain=shower();root.add(rain);
+// This is also the face at the very bottom of the snow layers.
+export async function timeEcho(memory=false){
  const time=await loadFigure('strata');
- const stamp={value:0};
+ const stamp={value:memory?1:0};
  if(time){
    // Use the actual time shrine's model. The eyes light before the robes.
    time.material=new T.ShaderMaterial({
-     uniforms:{ink:{value:time.material.map},stamp},
+     uniforms:{ink:{value:time.material.map},stamp,veil:{value:1},memory:{value:memory?1:0}},
      vertexShader:`varying vec2 st;varying vec3 N,P;
       void main(){st=uv;N=normalMatrix*normal;P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-     fragmentShader:`varying vec2 st;varying vec3 N,P;uniform sampler2D ink;uniform float stamp;
+     fragmentShader:`varying vec2 st;varying vec3 N,P;uniform sampler2D ink;uniform float stamp,veil,memory;
       void main(){
+        if(veil<.999){
+         float edge=abs(P.y-1.48)*.53+.14*sin(P.x*12.+P.y*8.);
+         if(edge>veil*1.18)discard;
+        }
         vec3 n=normalize(N),paint=texture2D(ink,st).rgb;
         float edge=pow(1.-abs(n.z),2.);
         vec2 eye=vec2(abs(P.x)-.046,P.y-1.494);
@@ -106,12 +114,24 @@ export async function tomorrow(scene,ship,sky,shine,ring,parcel){
         float glow=exp(-56.*length(eye))*step(0.,P.z);
         vec3 c=vec3(.015,.004,.04)+paint*(.15+.55*max(0.,dot(n,vec3(-.48,.71,.44))))*stamp;
         c+=vec3(1.,.38,.105)*(edge*.58+glow*6.)+vec3(.22,.09,.51)*pow(max(0.,n.x),3.);
-        gl_FragColor=vec4(c,1.);
+        c+=memory*(paint*vec3(.22,.18,.15)+vec3(.18,.31,.65)*edge);
+        gl_FragColor=vec4(c*mix(veil,1.,.16),1.);
         #include <colorspace_fragment>
       }`
    });
-   time.name='시간의 여신 · 잔상';root.add(time);
+   time.name='시간의 여신 · 잔상';
  }
+ return time;
+}
+
+export async function tomorrow(scene,ship,sky,shine,ring,parcel){
+ const root=new T.Group(),dial=clockFace(),echo=new T.Group(),gift=parcel.clone();
+ gift.traverse(o=>{o.castShadow=o.receiveShadow=false});
+ root.name='내일의 조난 신호';scene.add(root);root.add(dial,echo,gift);
+ const rain=shower();root.add(rain);
+ const time=await timeEcho();
+ const stamp=time?.material.uniforms.stamp;
+ if(time)root.add(time);
  // Share only the existing ship buffers. No actor, engine room or shadow pass.
  for(const key of ['Ship','Sails cloth']){
    const part=ship.nodes[key].clone();
@@ -190,7 +210,7 @@ export async function tomorrow(scene,ship,sky,shine,ring,parcel){
    const send=ease(t,3.24,8.84),w=(narrow?9:15)+origin-f.x;
    gift.visible=t>3.24&&send<1;
    packet(send,gift.position,f.x,w);
-   gift.scale.setScalar(1.12+.76*(1-send));gift.rotation.set(.16,t*1.33,.18);
+   gift.scale.setScalar(1.12+.76*(1-send));gift.rotation.set(.26,.8*Math.sin(t*.72),.18);
    flare.position.copy(gift.position);flare.scale.setScalar(10-4*send);flare.visible=gift.visible;
    for(let i=0;i<count;i++){
      const r=i/count,a=i*2.39996;
@@ -208,12 +228,23 @@ export async function tomorrow(scene,ship,sky,shine,ring,parcel){
    embersMesh.instanceMatrix.needsUpdate=true;
    signal.source=t<3.43?'조난 신호 수신':t<7.55?'시간의 여신':'소포 발견';
    signal.goal=t<3.43?'발신 시각 · 내일':t<7.55?'별고리 '+f.got+' / 3':'오른쪽 난간';
-   signal.line=t<2.45?'저 배… 우리 배잖아?':t<4.5?'“내 목소리가 들리면…”':t<6.67?'“별고리를 따라와.”':'“그 소포를 꼭 건져 주렴.”';
+   signal.line=t<2.45?'엔진이 꺼졌다. 저 배는… 우리 배잖아?':t<4.5?'“내 목소리가 들리면…”':t<6.67?'“별고리를 따라와.”':'“그 소포를 꼭 건져 주렴.”';
  }
  return {root,frame,signal,finish(){
    document.body.classList.remove('tomorrow');
    root.visible=false;skyFade.value=0;
    // These meshes share the hero ship's materials and geometry.
    echo.clear();root.remove(gift);parcel.visible=true;
+   // Both the deck and the distant ship keep their own rig. Release
+   // only the signal's private buffers, including the sampler held in
+   // a shader uniform (a material.map pass would never see this one).
+   root.removeFromParent();
+   for(const item of [time,dial,rain,embersMesh])if(item){
+     item.geometry.dispose();
+     item.material.dispose();
+   }
+   time?.material.uniforms.ink.value.dispose();
+   embersMesh.dispose();flash.material.dispose();flare.material.dispose();glow.dispose();
+   root.clear();
  }};
 }

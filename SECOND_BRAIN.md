@@ -1,5 +1,33 @@
 # 무무 행성 — 현재 작업 상태
 
+**로컬 통합판 · 2026-12-30** [시나리오와 이동 지도](SCENARIO.md) · [처음부터 후일담까지 플레이 검수](reports/2026-12-30/through/README.md) · [이전 검수](reports/2026-12-29/starlit-post/README.md) · [Blender 원본](art/starlit-post/README.md)
+
+수첩의 금빛 길, 나루·다리·빙하의 경유지, 도중에 닫은 장면 이어 보기, 여신 여섯의 답장과 종이배 후일담이 연결됐다. 이 항목은 아래 정식 배포본 이후의 로컬 변경이다. `node tools/serve-local.cjs 5512`로 실행한다.
+
+**2026-12-29 · 내일의 조난 신호와 종장 정식 배포.** [무무 행성](https://mumuretro.vercel.app/) · [첫 항해 다시 보기](https://mumuretro.vercel.app/?chapter=0) · [종장 미리보기](https://mumuretro.vercel.app/?chapter=6&echo) · [main da728409](https://github.com/reinhardt7177-lab/mumuretro/commit/da728409a3ed14f71996b2e6a0b47e30789849c7) · [App CI](https://github.com/reinhardt7177-lab/mumuretro/actions/runs/52443339464). 새 여행과 실제 종장에 여신, 소포, 관현악과 음성을 연결했다. 실제 종장에서는 자신이 적은 첫 질문을 읽는다. 미리보기는 예시 수첩을 사용하며 진행을 저장하지 않는다. 로컬 CI 50개, 운영 파일 목록 828개와 변경 파일 및 진입점 14개를 대조했다. 운영 메인에서 갑판까지 진행하고 종장 바로가기에서 엔딩과 귀환을 확인했다. 방문 요청 한 건은 전송 전에 차단했다. 실기기 검증은 보류 중이다.
+
+**2026-12-29 · 시간의 여신과 소포, 소리 적용 로컬 시안.** [첫 항해](http://127.0.0.1:5512/?chapter=0&echo) · [종장](http://127.0.0.1:5512/?chapter=6&echo) · [오프닝 영상](reports/2026-12-29/tomorrow/Signal-Opening.mp4) · [엔딩 영상](reports/2026-12-29/tomorrow/Signal-Ending.mp4). 같은 여신의 한국어 대사와 관현악, 소포의 걸쇠 소리가 두 장면을 잇는다. 종장 바로가기는 예시 수첩을 사용한다. 두 주소 모두 진행 저장과 분리했다. 일반 시작과 운영판은 그대로다.
+
+**2026-12-29 · 내일의 조난 신호, 로컬 오프닝 시안.** [직접 조타](http://127.0.0.1:5512/?chapter=0&echo) · [무음 영상](reports/2026-12-29/tomorrow/first-signal.mp4) · [세로 화면](reports/2026-12-29/tomorrow/portrait.jpg). 새 여행 미리보기에만 적용했다. 시간의 여신, 추락하는 범선, 갑판의 소포를 연결했다. `node tools/play-isolated.cjs tools/check-tomorrow.cjs`로 실시간 조타·화면 크기·건너뛰기·저장 분리를 검사한다. 스마트폰 실기기 확인은 보류했다.
+
+**2026-12-29 · 모바일 최적화 정식 배포.** [무무 행성](https://mumuretro.vercel.app/) · [main ede851a8](https://github.com/reinhardt7177-lab/mumuretro/commit/ede851a8bc740f7cd6822df356a9aa8dcc013155) · [운영 검증 기록](reports/2026-12-29/mobile-voyage/RELEASE.md). 터치 전투의 사전 준비, 스카프와 사당 메모리 관리, 두 손 조작을 반영했다. 운영 사이트에서 여섯 연습전을 통과했다. Chrome 터치 에뮬레이션 기준이며 스마트폰 실기기 검증은 남아 있다.
+
+**2026-12-29 · 모바일 조작과 정화전 첫 프레임 개선, 로컬 검증본.** Chrome 터치 에뮬레이션에서 범선부터 착륙, 나루 이동, 여신 여섯 명의 연습전을 확인했다. 사당 사이에는 검사 전용 진입을 사용했다. 조이스틱과 반격을 두 손으로 동시에 사용하고, 사당 진입 중 전투 조명과 여신 재질을 준비한다. [모바일 화면](reports/2026-12-29/mobile-voyage/index.html) · [측정 및 한계](reports/2026-12-29/mobile-voyage/README.md) · [검사 방법](tools/TESTING.md)
+
+**2026-12-29 · 여섯 여신의 정화전과 범선 최적화 정식 배포.** [운영 사이트](https://mumuretro.vercel.app/) · [main aafc9739](https://github.com/reinhardt7177-lab/mumuretro/commit/aafc973971baf3e9595a959c28e74b922fc41013). 기존 전신 검수본에 Blender 장비와 회랑을 연결했다. 마지막 순간에 피하거나 E로 튕기면 연속 공격을 끊고 즉시 반격한다. 갑판에서 반복되던 화면 변경과 캐릭터 동작 계산을 줄였다. [플레이 화면](reports/2026-12-29/guardian-battles/index.html) · [검사와 한계](reports/2026-12-29/guardian-battles/README.md) · [Blender 원본](art/guardian-regalia/v03/README.md)
+
+**2026-12-28 · 첫 항해와 여신 정화 정식 배포.** 새 여행은 별고리 세 개를 지나는 짧은 조타로 시작한다. 갑판에서 바로 착륙하거나 기존 엔진 퍼즐로 갈 수 있다. 사당 여섯 곳에 정화전을 연결하고 보상을 먼저 저장한다. 마지막 구슬의 광원을 미리 등록해 시간 사당 각성 시 셰이더 재준비를 막았다. [플레이 화면과 검수](reports/2026-12-28/first-flight/README.md) · [정식 주소](https://mumuretro.vercel.app/) · [배포 커밋](https://github.com/reinhardt7177-lab/mumuretro/commit/5a34d5815afbd4f832e8e88b1cd992f4483dfaed)
+
+**2026-12-28 · 웹 2.0 시야와 지역 로딩.** 나루와 고개, 빙하, 별들판, 사당의 시야 판정과 로딩 시점을 조정했다. 지형은 거리에 따라 정밀도를 바꾸고, 사당은 접근할 때 한 곳만 선행 전송한다. 저장을 확인한 뒤 최근 두 방을 중심으로 유지한다. [실제 플레이 화면 및 측정값](reports/2026-12-28/planet-streaming/README.md) · [재검사 방법](tools/TESTING.md)
+
+**2026-12-28 · 수호자 전신 조각 반영.** 웹 2.0 사당 여섯 곳에 새 검수본을 연결했다. 이전 예복은 로딩 실패 시 사용한다. 그림자 퍼즐의 24개 광원 위치와 시간 제단의 다섯 표지 연동을 확인했다. [화면 비교](reports/2026-12-28/keeper-figures/index.html) · [검수표](reports/2026-12-28/keeper-figures/README.md) · [Blender 제작 및 재검수](art/guardian-regalia/v02/README.md)
+
+**2026-12-28 · 수호자의 예복과 계곡.** 웹 2.0의 여섯 수호자에 Blender 장식을 추가하고 사당 건축과 산맥을 보강했다. 전신 교체 후보는 검수 미통과로 분리했다. [게임 화면 비교](reports/2026-12-28/guardian-regalia/index.html) · [검수표](reports/2026-12-28/guardian-regalia/README.md) · [제작 과정](art/guardian-regalia/v01/README.md)
+
+**2026-12-28 · 사당 주변과 지형.** 입구 여섯 곳과 실내 배경을 `src/v2/shrineVista.js`가 연결한다. [변경 전후](reports/2026-12-28/shrine-vistas/index.html) · [제작과 재생성](art/shrine-vistas/README.md) · [로컬 검사](reports/2026-12-28/shrine-vistas/README.md)
+
+**2026-12-28 · 웹 2.0 여섯 사당.** 그림자의 올빼미와 체의 여우, 각 전당의 장식과 시야 보정은 `src/v2/keeperCourt.js`가 맡는다. [게임 화면과 검사](reports/2026-12-28/keeper-courts/README.md) · [변경 전후](reports/2026-12-28/keeper-courts/index.html) · [Blender 편집본](art/keeper-court/README.md)
+
 **하늘의 항해사 v04** · [게임 모델과 검수 결과](reports/2026-12-27/NAVIGATOR.md) · [편집본과 재제작](art/sky-navigator/v04/README.md) · [무기별 반격](reports/2026-12-27/COUNTERS.md). 현재 웹 기본은 v04이고 이전 모델은 불러오기 실패 시 사용한다. 정지 원화 대조 작업본은 미통과로 분리해 보존했다.
 
 **2026-12-25 · 사당 안 디테일.** 벽의 쌓은 돌과 띠 무늬, 바위의 층, 지나온 문 비우기는 `templeLight.js`가 재질에서 한다. 안내판과 이름표 글씨는 `Signboard.js`. 검사는 `check-shrine-art.cjs`. [보고서](reports/2026-12-25/SHRINE_DETAILS.md) 나머지 세 사당의 무늬는 `chamberGlaze.js`가 재질 이름으로 고르고, 방 사이 막과 달등은 `chamberTrim.js`. [보고서](reports/2026-12-30/SHRINE_FINISH.md)

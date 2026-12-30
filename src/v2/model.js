@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {V} from './paint.js';
+import {lensDistance} from './coastDetail.js';
 
 // Bake static parts once per joint. Position arguments are in the model's
 // original rest pose, so each pivot can move without scaling the other limbs.
@@ -14,28 +15,52 @@ const distant=new WeakMap();
 const coarseSphere=[...new T.SphereGeometry(.5,8,6).index.array].map(i=>
   2*(Math.floor(i/9)*17+i%9));
 
-// Only change the index buffer. The coarse surface uses every other ring
-// of the same sphere, including any costume tailoring applied afterwards.
+// At the far shore one silhouette replaces the detailed hair, facial
+// texture, cuffs, and tools. Keep the walking courier's separate legs.
+const standins=new WeakMap();
+export function atDistance(body,mesh){
+ if(!mesh)return;
+ const joints=body.children.filter(o=>o.name!=='걸음');
+ standins.set(body,{mesh,joints});
+ body.add(mesh);mesh.visible=false;
+}
 export function residentDetail(scene){
- const rows=[],point=V();
+ const actors=new Map(),point=V();
  scene.traverse(mesh=>{
-   const far=distant.get(mesh);
-   if(far)rows.push({mesh,near:mesh.geometry,far,body:mesh.parent.parent});
+   const far=distant.get(mesh),proxy=standins.get(mesh);
+   if(!far&&!proxy)return;
+   const body=proxy?mesh:mesh.parent.parent;
+   if(!actors.has(body))actors.set(body,{body,parts:[],proxy:standins.get(body)});
+   if(far)actors.get(body).parts.push({mesh,near:mesh.geometry,far});
  });
  return camera=>{
-   for(const {mesh,near,far,body} of rows){
+   const lens=lensDistance(camera);
+   for(const {body,parts,proxy} of actors.values()){
+     if(!body.parent.visible)continue;
      body.getWorldPosition(point);
-     const limit=mesh.geometry===near?17:14;
-     mesh.geometry=point.distanceToSquared(camera.position)>limit*limit?far:near;
+     const d2=point.distanceToSquared(camera.position)*lens*lens;
+     if(proxy){
+       const far=d2>(proxy.mesh.visible?26*26:30*30);
+       if(far!==proxy.mesh.visible){
+         proxy.mesh.visible=far;
+         for(const joint of proxy.joints)joint.visible=!far;
+       }
+       if(far)continue;
+     }
+     for(const {mesh,near,far} of parts){
+       const limit=mesh.geometry===near?17:14;
+       mesh.geometry=d2>limit*limit?far:near;
+     }
    }
  };
 }
 
 // Keep each character's world-space feet and hand pivots, but taper the
 // silhouette and lengthen the legs below the waist to match the navigator.
-export function expeditionFit(body,head,adult){
+export function expeditionFit(body,head,adult,tailored=false){
  body.scale.set(adult?.8:.72,adult?1:.965,.82);
  head.scale.set(.62,.64,.61);
+ if(tailored)return; // The Blender pieces already follow the fitted proportions.
  const remap=y=>y<.62?y*1.26:y<1.16?y+.1612*(1.16-y)/.54:y;
  for(const part of body.children){
    const mesh=part.children[0];

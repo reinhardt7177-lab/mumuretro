@@ -26,7 +26,7 @@ async function run(){
    p.on('pageerror',e=>errors.push(e.message));
    p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,400))});
    await p.route('**/counter.js',r=>r.fulfill({body:'',contentType:'application/javascript'}));
-   if(flags.has('--fallback'))for(const file of ['landscape.wasm','armory.glb','arsenal-fx.mp3']){
+   if(flags.has('--fallback'))for(const file of ['landscape.wasm','armory.glb','armory.bin','arsenal-fx.mp3']){
      await p.route('**/'+file,r=>r.fulfill({body:'fallback',contentType:'application/octet-stream'}));
    }
    await p.addInitScript(()=>{

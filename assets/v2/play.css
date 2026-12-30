@@ -257,15 +257,59 @@ body.rehearsal:not(.battling) #use{bottom:max(10%,var(--bottom));min-width:min(2
 }
 #record{white-space:pre-line}
 /* 종장. 끝 카드와 제 말로 적는 줄. */
-input#line{flex:1 1 100%;font:inherit;font-size:16px;padding:9px 12px;border:1px solid #b68b4f;border-radius:8px;background:#fffaf0;color:#3c2d20;min-width:0}
-input#line:focus-visible{outline:3px solid #155956;outline-offset:1px}
+#chat:has(#postQuestion){
+ max-height:min(89dvh,calc(var(--writing-height,100dvh) - var(--bottom) - 8px));
+ margin-bottom:calc(var(--keyboard,0px) + var(--bottom));overscroll-behavior:contain;scroll-padding:6px
+}
+.handwriting{display:grid;grid-template-columns:1fr;gap:2px;flex:1 1 100%;min-width:0}
+#postQuestion{
+ width:100%;min-width:0;min-height:70px;resize:none;user-select:text;
+ font:inherit;font-size:16px;line-height:24px;letter-spacing:.01em;padding:9px 12px;
+ border:1px solid #b68b4f;border-radius:8px;color:#193c3d;
+ background:repeating-linear-gradient(#fffaf0 0 23px,#ead8b6 23px 24px) 0 8px/100% 24px
+}
+#postQuestion:focus-visible{outline:3px solid #155956;outline-offset:1px}
+#postQuestion::placeholder{color:#726248;opacity:1}
+#inkCount{justify-self:end;color:#664c2a;font-size:14px;font-variant-numeric:tabular-nums}
+#answers .handwriting+button{background:#155956;color:white}
+#answers .handwriting+button:disabled{background:#ece3cd;color:#605a4d}
+#answers button,#chat #leave{min-height:44px;min-width:44px}
+body:has(#chat[open]:is([data-scene=minnow],[data-scene=blank],[data-scene=reply],[data-scene=nest],[data-scene=bottles])) :is(#chapter,#hud,#hint,#controls){visibility:hidden}
+#chat:is([data-scene=nest],[data-scene=bottles]) #words{word-break:keep-all;overflow-wrap:anywhere;font-size:16px;line-height:1.48}
+#chat[data-scene=bottles]{max-height:56dvh}
+@media (max-height:480px) and (min-aspect-ratio:3/2){
+ #chat[data-scene=bottles]{width:min(44vw,425px);max-height:calc(100dvh - 2 * var(--bottom));margin:auto var(--pad) auto auto;padding:5px 13px 10px}
+ #chat[data-scene=bottles] #words{margin:4px 0 9px}
+}
+#chat:is([data-scene=minnow],[data-scene=blank],[data-scene=nest],[data-scene=bottles]) #who{font-size:clamp(15px,4.2vw,19px);letter-spacing:0;line-height:1.25}
+#chat:is([data-scene=minnow],[data-scene=blank]) #words{font-size:16px;line-height:1.48}
+@media(max-height:480px) and (min-aspect-ratio:3/2){
+ #chat[data-scene=minnow]{width:min(46vw,410px);max-height:calc(100dvh - 2 * var(--bottom));margin:auto var(--pad) auto auto;padding:5px 13px 10px}
+ #chat[data-scene=minnow] #who{font-size:16px}
+ #chat[data-scene=minnow] #words{margin:4px 0 10px}
+}
+@media(max-height:345px){
+ #chat:has(#postQuestion){padding:4px 10px 7px;max-height:calc(var(--writing-height,100dvh) - var(--bottom) - 5px)}
+ #chat:has(#postQuestion) :is(#words,.head){display:none}
+ #chat:has(#postQuestion) #answers{gap:5px}
+ #postQuestion{min-height:66px;padding-block:7px}
+}
+@media(max-width:265px){
+ #chat[data-scene=minnow]{max-height:52dvh;margin-bottom:6px}
+}
+@media(max-width:350px){
+ #chat:has(#postQuestion) #who{font-size:15px;letter-spacing:0}
+ #postQuestion{min-height:94px;padding-inline:6px}
+}
 #card{pointer-events:auto;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6dvh,14px);padding:var(--top) 20px var(--bottom);text-align:center;color:#fff9e6;font-family:Batang,serif;background:linear-gradient(#0c2733a8,#0c2733c9);overflow:auto}
+#card>*{flex:none}
+#card{justify-content:safe center;overscroll-behavior:contain}
 #card[hidden]{display:none}
 #card small{font-size:clamp(14px,1.5vw,19px);letter-spacing:.2em;color:#ffe9b0;font-weight:bold}
 #card strong{font-size:clamp(30px,5vw,64px);line-height:1.2}
 #card ol{list-style:none;margin:0;padding:clamp(8px,2dvh,18px) 0;border:solid #ffe2a066;border-width:1px 0;font-size:clamp(16px,1.9vw,24px);line-height:1.75;max-width:min(680px,92vw)}
 #card p{margin:0;color:#ffe9b0;font-size:clamp(14px,1.4vw,18px)}
-#card button{font:bold 17px/1.2 inherit;font-family:inherit;font-size:17px;padding:12px 22px;border-radius:10px;border:1px solid #ffdb90;background:#155956;color:#fff9e6;cursor:pointer}
+#card button{font:inherit;font-weight:bold;line-height:1.2;font-size:17px;max-width:100%;padding:12px 22px;border-radius:10px;border:1px solid #ffdb90;background:#155956;color:#fff9e6;cursor:pointer}
 @media(prefers-reduced-motion:no-preference){#card{animation:finale 1.6s ease both}@keyframes finale{from{opacity:0}}}
 /* 필살기: 단추 안에서 별빛이 차오른다. 가득 차야 누를 수 있다. */
 #tech #art{position:relative;overflow:hidden;background:#1d2b4ce8;color:#ffe9b0;border-color:#ffd766}
@@ -291,3 +335,62 @@ body:is(.filming,.sailing,.battling,.inside) #call{display:none}
 .starship #lane p{margin:4px 0 0}
 .starship #note>:not(.head,h1,.question,#lane,.tools,#resume){display:none}
 .starship #resume{font-size:0;min-height:44px}.starship #resume:after{content:"수첩 덮기";font-size:16px}
+
+/* Six conversations on the mail route. Keep the portrait clear of the
+   actual paper, even when the reader increases the text size. */
+body:has(#chat[open][data-person]) :is(#chapter,#hud,#hint,#controls,#call,#stick,#leap,#fight,#use){visibility:hidden}
+#chat[data-person]{
+ width:min(620px,94vw);max-height:49dvh;
+ padding:10px clamp(14px,2.05vw,26px) 20px;
+ color:#293c37;overflow:auto;overscroll-behavior:contain;
+ background:linear-gradient(104deg,#ffefd0 0%,#fff8e5 17%,#fff4db 88%,#ffe8bb);
+ border:1px solid #9b632b;border-radius:15px;
+ box-shadow:inset 0 0 0 3px #ffefd4,inset 0 0 0 4px #cfa66999,0 12px 35px #19282e68;
+}
+#chat[data-person]::backdrop{background:linear-gradient(#10273615,transparent 32%,#091b264d)}
+#chat[data-person] .head{justify-content:start;gap:11px;border-color:#c4985c88;padding:2px 0 7px}
+#chat[data-person] #who{font-size:clamp(16px,1.55vw,19px);font-weight:700;line-height:1.32;color:var(--person);letter-spacing:0;word-break:keep-all;overflow-wrap:anywhere;flex:1;min-width:0}
+#chat[data-person] #leave{margin-left:auto;padding:0;flex:none;width:44px;border-radius:50%;color:#713c24;font-size:18px}
+#chat[data-person] #leave:is(:focus-visible,:hover){background:#e3b47440}
+#chat[data-person] .occupation{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:50%;background:var(--person);border:1px solid #9c672a;box-shadow:0 0 0 2px #edca87}
+#chat[data-person] .occupation svg{width:76%;height:76%;stroke:#fff3c6;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#chat[data-person] #words{font-size:clamp(16px,1.42vw,18px);line-height:1.54;font-weight:600;letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere;margin:12px 0 16px}
+#chat[data-person] #answers{gap:8px}
+#chat[data-person] #answers button{min-width:44px;min-height:46px;max-width:100%;font-size:16px;font-weight:700;padding:8px 13px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+#chat[data-person] #answers button:not(:first-child){background:#fff8e6;color:#513b2a;border-color:#c7a16a}
+#chat[data-person] #answers button:first-child{background:var(--person);border-color:var(--person);color:#fffbea}
+#chat[data-person] #answers button:is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px #efb449}
+@media(max-width:600px),(max-height:540px){
+ #chat[data-person]{max-height:53dvh;margin-bottom:max(9px,env(safe-area-inset-bottom));padding:9px 14px 13px}
+ #chat[data-person] .head{gap:8px;padding:0 0 3px}
+ #chat[data-person] .occupation{width:30px;height:30px}
+ #chat[data-person] #words{margin:7px 0 10px;line-height:1.44}
+ #chat[data-person] #answers{gap:6px}
+ #chat[data-person] #answers button{padding:6px 9px;min-height:44px}
+}
+@media(max-height:540px) and (min-aspect-ratio:5/4){
+ #chat[data-person]{width:min(46vw,440px);max-height:calc(100dvh - 2 * var(--bottom));margin:auto max(var(--pad),env(safe-area-inset-right)) auto auto}
+ #chat[data-person]::backdrop{background:linear-gradient(90deg,#091b2614,transparent 30%,#071b2580)}
+ #chat[data-person] #answers button{flex:1 1 138px}
+}
+@media(max-width:274px),(max-height:300px) and (max-width:555px){
+ #chat[data-person]{padding:6px 10px 12px}
+ #chat[data-person] .occupation,#chat[data-person] #who .role{display:none}
+ #chat[data-person] #who{font-size:16px}
+ #chat[data-person] #answers button{flex-basis:100%}
+}
+/* Keep hand-held paper and the actual words in separate parts of the view. */
+body:has(#chat[open][data-letter]) :is(#hud,#chapter,#quest,#journal,#soundSwitch){visibility:hidden}
+#chat[data-letter]{max-height:51dvh}
+#chat[data-letter] #words{font-size:16px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+#chat[data-letter] #leave{width:44px;height:44px;flex:none}
+#chat[data-letter] #who{font-size:17px;text-wrap:balance}
+#chat[data-letter] #who .role{white-space:nowrap}
+#chat[data-letter] #answers button{height:auto;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+@media (min-aspect-ratio: 3/2) and (max-height:540px){
+ #chat[data-letter]{width:min(50vw,430px);max-height:calc(100dvh - var(--bottom) - 9px);margin:auto var(--pad) auto auto}
+}
+@media(max-width:310px){
+ #chat[data-letter] #who{font-size:15px}
+ #chat[data-letter]{padding:4px 8px 9px;max-height:61dvh}
+}

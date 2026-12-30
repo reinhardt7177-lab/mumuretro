@@ -6,11 +6,8 @@ import {splashdown} from './splashdown.js';
 // 별에 내려앉은 우리 우주 범선. 별바다의 갑판(starship.js)과 같은 모델과 재질을 쓴다.
 // 범선이 내려앉는 세 자리. back: 뱃고물 쪽, side: 장면을 찍는 트인 바다 쪽, foot: 널판 앞, step: 내려서 서는 곳.
 const DECK=2.3;
-export const BERTHS={
- dock:{x:12.6,z:110,turn:Math.PI,back:[0,1],side:[-1,0],foot:{x:4.5,z:98.2,y:1.8},step:{x:1.4,z:97.5}},
- field:{x:28,z:71.5,turn:-Math.PI/2,back:[1,0],side:[0,1],foot:{x:16.2,z:62.2,y:2.05},step:{x:15.2,z:60.4}},
- ice:{x:13.4,z:24,turn:Math.PI,back:[0,1],side:[-1,0],foot:{x:5.3,z:12.2,y:1.55},step:{x:3,z:10.6}}
-};
+import {BERTHS} from './berths.js';
+export {BERTHS};
 export const TOUCH=5.4,RISE=3.8;
 const smooth=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)};
 // 하늘에서 내려와 물에 닿고, 미끄러져 멎는다. [나루까지 남은 거리, 물 위 높이]

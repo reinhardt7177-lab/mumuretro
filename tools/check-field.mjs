@@ -104,6 +104,32 @@ console.log('PASS 덫 넷 · 맞는 미끼와 틀린 미끼');
   assert.equal(fieldwork({},{seed:1}).use({id:'bell'}).event,'bell');
   console.log('PASS 활공 한 번에 깃털 셋,',t.toFixed(0)+'초');
 }
+// 종을 직접 울린 뒤에만 제비가 남긴 지도를 읽고, 세이브로 이어 간다.
+{
+  const near={x:TREE.x+.19,z:TREE.z+2.96,grounded:true};
+  const f=fieldwork({feathers:7,news:true},{seed:3});
+  assert.equal(f.news,false);
+  assert.equal(f.near(near),undefined);
+  assert.equal(f.use({id:'nest'}).event,'nope');
+  assert.equal(f.use({id:'bell'}).first,true);
+  assert.equal(f.near({...near,grounded:false}),undefined);
+  assert.equal(f.near({...near,z:TREE.z-2.9}),undefined);
+  const note=f.near(near);
+  assert.equal(note.id,'nest');
+  const a=f.use(note);
+  assert.equal(a.first,true);assert.match(a.text,/지도/);
+  assert.equal(f.use(note).first,false);
+  assert.equal(f.news,true);
+  assert.equal(fieldwork(f.save()).news,true);
+  assert.equal(fieldwork({news:true,feathers:2,song:true}).news,false);
+  assert.equal(fieldwork({news:'true',feathers:7,song:true}).news,false);
+  for(const k of [0,1,3,5]){
+    const before=fieldwork({feathers:k});
+    assert.equal(before.use({id:'bell'}).event,'bell');
+    assert.equal(before.near(near),undefined);
+  }
+  console.log('PASS 별나무 둥지는 노래 뒤에만 열리고 편지는 읽은 뒤에만 남는다');
+}
 // 6. 저장: 그대로 돌아오고, 망가진 값과 1.0 기록도 받아들인다. 전설은 읽기 전에는 만질 수 없다.
 {
   const f=fieldwork({bag:{fruit:2,salt:1},found:['fruit'],made:['soup_forest'],plates:['fruit',null,'salt'],feathers:5},{seed:4});

@@ -7,7 +7,7 @@ import {farewell,spots,gusts,perch,PAGES,LENGTH} from '../src/v2/last.js';
 import {duel} from '../src/v2/duel.js';
 import {pageNotes} from '../src/v2/chapters.js';
 
-const DT=1/90,full={sender:true,sent:true,crowned:true,sheets:3,found:new Set(order)};
+const DT=1/90,full={pool:9,sender:true,sent:true,crowned:true,sheets:3,found:new Set(order)};
 const make=(saved,tale=full,emit)=>farewell(saved,()=>tale,emit);
 const at=id=>spots.find(s=>s.id===id);
 const stand=(s,y=s.y)=>({...explorer(),kit:true,x:s.x,z:s.z,y});
@@ -17,7 +17,9 @@ for(const g of [make(null,{...full,sender:false}),make({pages:order.slice(0,3).m
   for(const s of spots){assert(!g.near(stand(s),s.ice));assert.equal(g.blanks(s.ice).length,0)}
 // 2. 겪지 않은 자리는 안 열린다. 그래도 빈 장 셋을 채울 자리는 늘 남는다.
 {
-  const bare=make(null,{...full,sheets:0,found:new Set()});
+  const bare=make(null,{...full,pool:0,sheets:0,found:new Set()});
+  assert(!bare.near(stand(at('lake')),false));
+  assert(!make(null,{...full,pool:4}).near(stand(at('lake')),false));
   assert(!bare.near(stand(at('wind')),true));for(const id of order)assert(!bare.near(stand(at(id)),false),id);
   assert(bare.blanks(true).length+bare.blanks(false).length>=PAGES,'예전 저장이 빈 장을 못 채운다');
 }

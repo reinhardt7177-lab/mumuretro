@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {voyageModel} from './packedModel.js';
 import {loadNavigator,buildNavigator} from '../sphere/Navigator.js';
 import {actionContract} from '../sphere/ActionPoses.js';
 import {V} from './paint.js';
@@ -8,7 +9,7 @@ import {recoil,reloadPose} from './armory.js';
 import {canReachCrown,crownPoint} from './crown.js';
 import {heartHeight,BLOOM} from './arsenal.js';
 
-const navigatorLoaded=loadNavigator();
+const navigatorLoaded=loadNavigator(voyageModel);
 
 // The GLB has wrist weights but no finger joints. Keep the source geometry
 // intact and replace only the hands on this preview instance.

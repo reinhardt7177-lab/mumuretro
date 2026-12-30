@@ -11,6 +11,10 @@ const start=process.env.HORIZONTAL?landscape:portrait;
 (async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--mute-audio','--use-angle=d3d11','--ignore-gpu-blocklist']});
  let p;const errors=[],summary={};
+ const hostDelays=[];
+ let host=Date.now();
+ const timer=setInterval(()=>{const now=Date.now();if(now-host>95)hostDelays.push({at:host,gap:now-host});host=now},40);
+ timer.unref();
  try{
    p=await b.newPage({viewport:start,hasTouch:true,isMobile:true,deviceScaleFactor:3,serviceWorkers:'block'});
    const client=await p.context().newCDPSession(p);
@@ -22,6 +26,14 @@ const start=process.env.HORIZONTAL?landscape:portrait;
    await p.addInitScript(()=>{
      const raf=window.requestAnimationFrame.bind(window);
      const samples=window.samples={};let last,links=0,buffers=0;
+     const input=window.touchAudit=[];
+     for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
+       window.addEventListener(type,e=>{
+         const a=window.preview?.temple?.battle;
+         if(!a)return;
+         input.push({at:Date.now(),time:performance.now(),event:type,id:e.pointerId,target:e.target.id,x:e.clientX,y:e.clientY,phase:a.phase,lane:a.lane,safe:a.safe,remaining:a.left});
+       },true);
+     }
      const proto=WebGL2RenderingContext.prototype,link=proto.linkProgram,create=proto.createBuffer;
      proto.createBuffer=function(){buffers++;return create.call(this)};
      proto.linkProgram=function(...args){links++;return link.apply(this,args)};
@@ -68,22 +80,18 @@ const start=process.env.HORIZONTAL?landscape:portrait;
    };
    const send=(type,touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
    const release=()=>send('touchEnd',[]);
-   async function twoThumbs(){
-     const center=async(id,n)=>{
-       const box=await p.locator('#'+id).boundingBox();
-       assert.ok(box&&box.width>=44&&box.height>=44,id+' touch area');
-       return {id:n,x:box.x+box.width/2,y:box.y+box.height/2};
-     };
-     const left=await center('stick',1),right=await center('use',2);
+   async function twoThumbs({stick,use}){
+     const left={id:1,x:stick.x,y:stick.y},right={id:2,x:use.x,y:use.y};
      await send('touchStart',[left]);
      try{
        await send('touchStart',[left,right]);
        await p.waitForTimeout(80);
      }finally{await release()}
    }
-   async function steer(dx,dy,until,a){
-     const r=await p.locator('#stick').boundingBox();assert.ok(r,'joystick');
-     const origin={id:1,x:r.x+r.width/2,y:r.y+r.height/2};
+   async function steer(dx,dy,until,a,observed){
+     const r=observed||await p.locator('#stick').boundingBox();assert.ok(r,'joystick');
+     if(observed)assert.ok(observed.active&&r.width>=44&&r.height>=44,'stick covered');
+     const origin=observed?{id:1,x:r.x,y:r.y}:{id:1,x:r.x+r.width/2,y:r.y+r.height/2};
      await send('touchStart',[origin]);
      try{
        await send('touchMove',[{...origin,x:origin.x+dx*r.width*.36,y:origin.y+dy*r.height*.36}]);
@@ -157,22 +165,34 @@ const start=process.env.HORIZONTAL?landscape:portrait;
      const begun=Date.now();
      let dodges=0,hits=0,health=3,framed=false,actionShot=false;
      while(Date.now()-begun<55000){
+       // Observe direction, visible targets and their actual hit boxes in
+       // one frame. A round trip per selector is slow enough to miss the
+       // counter window on a busy host, even when the page runs at 60 Hz.
        const state=await p.evaluate(()=>{
          const s=preview.temple?.battle;
-         return s&&{phase:s.phase,hits:s.hits,hearts:s.hearts,lane:s.lane,safe:s.safe,left:s.left};
+         if(!s)return;
+         const target=id=>{
+           const el=document.getElementById(id),a=el.getBoundingClientRect();
+           const x=a.x+a.width*.5,y=a.y+a.height*.5;
+           return {x,y,width:a.width,height:a.height,left:a.left,right:a.right,top:a.top,bottom:a.bottom,active:el.contains(document.elementFromPoint(x,y))};
+         };
+         const aim=s.phase==='open',stick=aim||s.phase==='warn'&&!s.safe.includes(s.lane)?target('stick'):null;
+         const use=aim?target('use'):null,ok=!aim||[stick,use,target('journal')].every(a=>
+           a.width>=44&&a.height>=44&&a.left>=0&&a.top>=0&&a.right<=innerWidth+.5&&a.bottom<=innerHeight+.5&&a.active)
+           &&stick.right<use.left&&document.documentElement.scrollWidth<=innerWidth;
+         return {phase:s.phase,hits:s.hits,hearts:s.hearts,lane:s.lane,safe:s.safe,left:s.left,stick,use,ok};
        });
        if(!state)break;
        health=Math.min(health,state.hearts);hits=Math.max(hits,state.hits);
        assert.notEqual(state.phase,'lost','lost '+id);
        if(state.phase==='warn'&&!state.safe.includes(state.lane)){
          const lane=state.safe.reduce((a,b)=>Math.abs(a-state.lane)<=Math.abs(b-state.lane)?a:b);
-         await steer(Math.sign(lane-state.lane),0,x=>preview.temple.battle.lane===x,lane);
+         await steer(Math.sign(lane-state.lane),0,x=>preview.temple.battle.lane===x,lane,state.stick);
          dodges++;
        }else if(state.phase==='open'){
-         if(!actionShot){
-           await checkFit();await shot(id+'-counter');actionShot=true;
-         }
-         if(state.hits===1)await twoThumbs();else await tap('use');
+         assert.ok(state.ok,'combat controls '+JSON.stringify(state));
+         if(!actionShot){await shot(id+'-counter');actionShot=true}
+         if(state.hits===1)await twoThumbs(state);else await p.touchscreen.tap(state.use.x,state.use.y);
          await wait(h=>preview.temple.battle.hits>h,state.hits,1750);
          if(state.hits===0&&process.env.ROTATE){
            await p.setViewportSize(p.viewportSize().width===390?landscape:portrait);
@@ -191,14 +211,16 @@ const start=process.env.HORIZONTAL?landscape:portrait;
    }
    assert.deepEqual(errors,[]);
  }catch(e){
+   if(p)await p.evaluate(()=>({input:window.touchAudit,frames:window.samples})).then(report=>fs.writeFileSync(path.join(out,'failure-frames.json'),JSON.stringify(report))).catch(()=>{});
    if(p)console.log('At failure',await p.evaluate(()=>({battle:window.preview?.temple?.battle,action:document.querySelector('#use')?.textContent})).catch(()=>null));
    if(p)await p.screenshot({path:path.join(out,'failed.jpg'),scale:'css',timeout:4000}).catch(()=>{});
    throw e;
  }finally{
    fs.writeFileSync(path.join(out,'summary.json'),JSON.stringify({
-     summary,errors,captures:!process.env.NO_SHOTS,continuous:!!process.env.CONTINUOUS,
+     summary,errors,hostDelays,captures:!process.env.NO_SHOTS,continuous:!!process.env.CONTINUOUS,
      rotate:!!process.env.ROTATE,cpuRate:Number(process.env.CPU_RATE)||1
    },null,2));
+   clearInterval(timer);
    await require('./end-play.cjs')(b);
  }
 })().catch(error=>{console.error(error);process.exitCode=1});

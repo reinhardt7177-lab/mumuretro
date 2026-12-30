@@ -25,6 +25,8 @@ async function run(){
      reducedMotion:flags.has('--reduce')?'reduce':'no-preference'});
    p=await ctx.newPage();p.setDefaultTimeout(70000);
    await p.route('**/counter.js',route=>route.fulfill({body:'',contentType:'application/javascript'}));
+   // Custom raw fixtures must also bypass the compressed version.
+   if(arms||old||candidate)await p.addInitScript(()=>{window.DecompressionStream=undefined});
    if(arms){
      assert.ok(arms.endsWith('.glb'));
      await p.route('**/armory.glb',route=>route.fulfill({
@@ -38,7 +40,7 @@ async function run(){
      }));
    }
    p.on('request',req=>{
-     const match=req.url().match(/\/(navigator-v0[234]\.glb)$/);
+     const match=req.url().match(/\/(navigator-v0[234]\.(?:glb|bin))$/);
      if(match)assets.push(match[1]);
    });
    if(old)await p.route('**/navigator-v04.glb',route=>route.fulfill({status:404,body:''}));
@@ -65,7 +67,7 @@ async function run(){
    await p.waitForFunction(()=>!preview.film&&preview.scene.getObjectByName('Navigator_body'));
    const version=await p.evaluate(()=>!!preview.scene.getObjectByName('MarinerFace'));
    assert.equal(version,!old);
-   if(!candidate)assert.deepEqual(assets,old?['navigator-v04.glb','navigator-v03.glb']:['navigator-v04.glb']);
+   if(!candidate)assert.deepEqual(assets,old?['navigator-v04.glb','navigator-v03.glb']:[arms?'navigator-v04.glb':'navigator-v04.bin']);
    if(!direct)await shot('game');
    const state=()=>p.evaluate(()=>{
      const root=preview.scene.getObjectByName('하늘의 항해사');

@@ -17,6 +17,7 @@ function resources(scene){
 }
 export function releaseRoom(room,live){
   room.occlusion?.dispose();
+  room.motion?.material.dispose();
   const retired=resources(room.scene);
   for(const scene of live)for(const asset of resources(scene))retired.delete(asset);
   for(const resource of retired)resource.dispose();

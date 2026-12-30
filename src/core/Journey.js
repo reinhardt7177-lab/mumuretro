@@ -75,10 +75,11 @@ export function journey({local=()=>localStorage,tab=()=>sessionStorage,practice=
     },
     get inside(){return !practice&&!!state.inside},
     get door(){return state.door},
+    get guiding(){return state.waypoint==='story'},
     get waypoint(){return destinations.find(g=>g.id===state.waypoint)},
     track(id){state.waypoint=id;flush()},
     saveCoast(data){state.coast=data;return flush()},
-    enter(door){state.inside=true;state.door=door;state.waypoint=null;return flush()},
+    enter(door){state.inside=true;state.door=door;if(state.waypoint===door)state.waypoint=null;return flush()},
     returnHome(){state.inside=false;state.door=null;state.coast.kit=this.glider;return flush()},
     // SaveGame-compatible interface used by the original puzzle engine.
     read(){return state.expedition},

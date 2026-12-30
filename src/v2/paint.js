@@ -55,14 +55,16 @@ export function palette(parent){
    for(const [key,items] of sets)faces+=items.length*(shapes[key].index??shapes[key].attributes.position).count/3;
    // 면 삼백 개짜리 울타리 하나를 모양마다 나눠 열두 번 그리고 있었다. 작은 묶음은 한 번에 그린다.
    if(!apart&&sets.size>1&&faces<4000)return bake(shadow,true);
+   const layers={};
    for(const [key,items] of sets){
      const m=new T.InstancedMesh(shapes[key],key==='boulder'?mossy:mat,items.length);
      items.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)});
      m.receiveShadow=true;m.castShadow=shadow;
      if(!apart&&!shadow&&items.length>=60)m.userData.bed=true;
-     parent.add(m);
+     parent.add(m);layers[key]=m;
    }
    sets.clear();
+   return layers;
  }
  // Small, fixed landmarks use one draw per building. Keep the usual
  // instancing for dense vegetation and anything with moving parts.

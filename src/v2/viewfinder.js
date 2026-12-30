@@ -1,4 +1,4 @@
-import {postcardBook,sight,vistas} from './postcards.js';
+import {postcardBook,printOrder,sight,vistas} from './postcards.js';
 
 const $=id=>document.getElementById(id);
 const keyCodes=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD'];
@@ -33,6 +33,23 @@ export function viewfinder({camera,renderer,ids,save,ownsSave,clear,sound,announ
    photos.set(s.id,URL.createObjectURL(blob));
    suffix.set(s.id,blob.type==='image/png'?'png':'webp');
  }
+ // Reuse only a view already earned in this local journey. Preview never
+ // opens the player's album. A deleted print falls back to another sight.
+ async function keepsake(at){
+   for(const id of printOrder(cards,at)){
+     try{
+       const s=vistas.find(v=>v.id===id);
+       if(!photos.has(id)&&storage){
+         const raw=await storage(id);
+         if(!photos.has(id)&&raw instanceof Blob&&['image/webp','image/png'].includes(raw.type))cache(s,raw);
+       }
+       const link=photos.get(id);
+       if(!link)continue;
+       const image=new Image();image.src=link;await image.decode();
+       if(image.naturalWidth&&image.naturalHeight)return {id,name:s.name,image};
+     }catch{} // Optional, like the gallery thumbnail.
+   }
+ }
  function label(s){
    const warning=temporary.has(s.id)?' · 이번 탐험에서만 보관':'';
    $('postmark').textContent='무무 행성  /  '+s.place+'  ·  '+cards.count+' / '+vistas.length+warning;
@@ -56,7 +73,7 @@ export function viewfinder({camera,renderer,ids,save,ownsSave,clear,sound,announ
  });
  function gallery(){
    $('albumTitle').textContent='풍경 엽서　'+cards.count+' / '+vistas.length;
-   $('stampHint').textContent=cards.full?'한 바퀴 다 돌았다. 다시 고개에서 날면 제비들이 곁을 지켜 줄 거야.':
+   $('stampHint').textContent=cards.full?'고개에서 날면 제비들이 따라와요. 마지막 수첩에 이 풍경을 한 장 넣어 보낼 수 있어요.':
       '황동 관측경으로 세 곳의 풍경을 담으면 활공할 때 제비들이 따라와요.';
    $('prints').replaceChildren(...vistas.map(s=>{
      const got=cards.has(s),row=document.createElement('article');
@@ -213,5 +230,5 @@ export function viewfinder({camera,renderer,ids,save,ownsSave,clear,sound,announ
      copy.toBlob(finish,'image/webp',.89);
    }catch{finish(null)}
  }
- return {cards,open,frame,afterFrame,gallery,get active(){return scope.open},get viewing(){return proof.open}};
+ return {cards,open,frame,afterFrame,gallery,keepsake,get active(){return scope.open},get viewing(){return proof.open}};
 }

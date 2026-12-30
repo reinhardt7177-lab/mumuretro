@@ -118,7 +118,7 @@ console.log('Checking', base.href, out);
     assert.deepEqual(dyed.bad,[]);
     console.log('PASS 나눠 쓴 재료 '+dyed.all+'개 · 만든 뒤 색이 바뀐 것 없음');
     for(const asset of ['assets/v2/landscape.wasm','assets/v2/horizon.png','assets/v2/meadow.png',
-       'assets/v2/navigator.css','assets/characters/sky-navigator/navigator-v04.glb']) {
+       'assets/v2/navigator.css','assets/v2/voyage/navigator-v04.bin']) {
       assert(loaded.has(asset),asset);
     }
     console.log('PASS 2.0 movement, journal, practice, independent save, assets');

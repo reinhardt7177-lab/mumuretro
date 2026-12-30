@@ -1,10 +1,16 @@
 import * as T from 'three';
 import {V} from './paint.js';
-import {joint,expeditionFit,insignia} from './model.js';
+import {joint,expeditionFit,insignia,atDistance} from './model.js';
+import {hasKit,crown,equip,uniform} from './neighbours.js';
 import {expression} from './expression.js';
+import {blinkAt,hail} from './manners.js';
 import {names} from './letters.js';
+import {fixture,prop} from './postalArt.js';
+import {readerBook} from './readerBook.js';
+import {lensDistance} from './coastDetail.js';
 
 const {sin,cos,PI}=Math;
+const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const cream=0xffedc7,gold=0xffb53a,red=0xc73821,navy=0x233c5c,teal=0x156268;
 const skin=0xffbc89,leather=0x713b27,sole=0x41261f;
 const coats={baker:0xd55127,fisher:teal,porter:navy,keeper:0xbd3628,next:0x2f8a83};
@@ -79,7 +85,7 @@ function portrait(body,id){
  }
  const head=j.finish(),anchor=new T.Group();
  anchor.position.y=-1.35;head.add(anchor);
- const paint=expression(anchor,id==='fisher');
+ const paint=expression(anchor,id);
  paint(false,0,false,false);
  return {head,paint};
 }
@@ -146,7 +152,7 @@ function bakery(parent,stand){
    ball(i%2?red:cream,i*.15,.635,.306,.151,.113,.041);
  }
  for(const x of [-.317,0,.317])for(const z of [-.139,.139])bun(j,x,.947,z);
- j.finish();
+ const counter=j.finish();
  // 흰솔의 답장. 전해 준 뒤에만 오븐 옆에 걸린다.
  const reply=joint(root,V(0,0,0),'흰솔의 답장');
  for(const s of [-1,1])reply.beam(leather,V(.5*s,.86,-.27),V(.5*s,1.72,-.27),.045);
@@ -165,10 +171,10 @@ function bakery(parent,stand){
    const v=(t*.72+i*.2)%1;
    puff.position.set(.28*(i%3-1)+v*.094*sin(4*t+i),1.036+v*.618,.09*cos(i));
    puff.scale.set(.04+.047*v,.089+.05*v,.047);puff.material.opacity=.246*sin(v*PI);
- }),{letter});
+ }),{letter,root,counter});
 }
 
-function arms(body,id){
+function arms(body,id,model=false){
  const held=joint(body,V(-.205,1.207,0),'일손'),free=id==='porter'||id==='next'?held:joint(body,V(.205,1.207,0),'인사');
  const mitt=id==='keeper'?teal:skin,coat=coats[id];
  for(const s of [-1,1]){
@@ -181,6 +187,7 @@ function arms(body,id){
    ball(mitt,x-s*.05,1.073,.38,.082,.095,.086);
    if(mitt===skin)for(let i=-1;i<=1;i++)ball(skin,x+s*.025,1.017+.037*i,.402,.106,.043,.045);
  }
+ if(model)return {held:held.finish(),free:free===held?null:free.finish()};
  const {box,beam,ball}=held;
  if(id==='baker'){
    ball(leather,-.357,1.112,.359,.408,.053,.348);
@@ -200,15 +207,7 @@ function arms(body,id){
    for(let i=0;i<3;i++)box(cream,-.195,1.081,.451,.13,.015,.017,-.53,0,i*PI/3);
    free.beam(gold,V(.145,1.173,.355),V(.445,.916,.339),.034);
    free.beam(sole,V(.105,1.209,.357),V(.151,1.167,.355),.029);
- }else if(id==='next'){
-   // 두 손으로 받쳐 든 새 수첩. 물음이 적힌 장이 펼쳐져 있다.
-   for(const s of [-1,1]){
-     box(0xa8452c,.155*s,1.1,.45,.32,.03,.42,.52,0,s*.17);
-     box(cream,.15*s,1.122,.443,.29,.03,.38,.52,0,s*.17);
-     for(let i=0;i<4;i++)box(0xb8a27a,.15*s,1.176-.036*i,.36+.062*i,.19,.008,.014,.52,0,s*.17);
-   }
-   box(red,.02,1.02,.62,.03,.012,.14,.9);
- }else{
+ }else if(id!=='next'){
    beam(leather,V(-.314,.959,.19),V(-.445,1.143,.69),.056);
    beam(0xd4842c,V(-.445,1.143,.69),V(-.776,1.459,1.949),.038);
    beam(0xfcb743,V(-.776,1.459,1.949),V(-1,1.53,2.841),.024);
@@ -216,6 +215,25 @@ function arms(body,id){
    ball(red,-.472,1.027,.473,.059,.112,.112);
  }
  return {held:held.finish(),free:free===held?null:free.finish()};
+}
+function dressBakery(kit,shop,parent,state){
+ const counter=fixture(kit,'ChestnutCart'),bundle=fixture(kit,'ForSol');
+ const pages=fixture(kit,'LetterRack'),oven=fixture(kit,'StarOven'),fire=fixture(kit,'WarmHearth',false,'fire');
+ if(!counter||!pages||!bundle||!oven||!fire)return;
+ const old=shop.letter.children[0];
+ shop.root.add(counter,bundle);shop.letter.add(pages);
+ oven.position.set(-6.89,1.51,1.59);fire.position.set(-6.89,2.691,2.164);
+ parent.add(oven,fire);
+ const scale=fire.scale.y;
+ return (t,camera)=>{
+   const distance=shop.root.position.distanceTo(camera.position)*lensDistance(camera);
+   const close=distance<33;
+   shop.counter.visible=old.visible=!close;
+   counter.visible=pages.visible=close;
+   bundle.visible=close&&state.bread===0;
+   fire.visible=distance<39;oven.visible=distance<82;
+   if(fire.visible)fire.scale.y=scale*(.91+.072*sin(6*t)+.052*sin(9*t));
+ };
 }
 
 function angling(body,held){
@@ -237,17 +255,26 @@ function angling(body,held){
  };
 }
 
-function inhabitant(parent,id,x,z,phase){
+function inhabitant(parent,id,x,z,phase,kit,state){
  const body=new T.Group(),block={id,x,z,w:.6,d:.6,h:3.5};
  body.position.set(x,1.5,z);body.name=names[id];parent.add(body);
- const legs=outfit(body,id),{head,paint}=portrait(body,id),{held,free}=arms(body,id);
- expeditionFit(body,head,id==='fisher'||id==='baker');
+ const model=hasKit(kit,id),suit=uniform(body,id,kit),legs=suit?.legs??outfit(body,id);
+ const {head,paint}=model?crown(body,id,kit):portrait(body,id),{held,free}=suit??arms(body,id,model);
+ expeditionFit(body,head,id==='fisher'||id==='baker',!!suit);
  const fishing=id==='fisher'?angling(body,held):null;
- let direction=-1,pace=0,rest=0,attention=0;
+ const mark=equip(kit,id,held,free);
+ atDistance(body,fixture(kit,'Across_'+id));
+ let direction=-1,pace=0,rest=0,attention=0,greeting=0,away=.9;
  if(id==='porter')body.rotation.y=PI;
- return {block,update(t,p,active,dt){
+ return {block,update(t,p,active,dt,mouth){
+   if(mark)mark.visible=!!state?.replied;
    const dx=p.x-x,dz=p.z-block.z,near=Math.hypot(dx,dz)<2.75,talk=active===id;
    const time=t+phase,breath=sin(time*2.96),greet=near||talk;
+   // Greet a visitor once, then settle into the conversation. Stay near
+   // the paper with the quill. Stepping over the boundary cannot loop the wave.
+   if(greet&&away>.72)greeting=0;
+   away=greet?0:away+dt;
+   greeting+=dt;
    attention+=((greet?1:0)-attention)*(1-Math.exp(-7*dt));
    let home=0;
    if(id==='porter'){
@@ -275,41 +302,67 @@ function inhabitant(parent,id,x,z,phase){
    const diff=yaw-body.rotation.y;
    body.rotation.y+=Math.atan2(sin(diff),cos(diff))*(talk?1:1-Math.exp(-8*dt));
    const study=id==='keeper'?.316:fishing?.134:.081;
-   head.rotation.set(study*(1-attention)+.029*breath+(talk?.063*sin(8*time):0),
+   head.rotation.set(study*(1-attention)+.029*breath+(talk&&mouth?.044*sin(7*time):0),
      fishing&&near&&!talk?T.MathUtils.clamp(look,-1.1,1.1):.077*sin(time*1.6),
-     (talk?.117:.053)*cos(time*2.21));
+     (talk?.064:.053)*cos(time*2.21));
    head.position.y=1.35+.011*breath;
    if(free){
      const write=id==='keeper'?(1-attention):0;
+     const wave=still?.matches?0:attention*hail(id,greeting),show=id==='keeper'?.38:.16;
      free.rotation.y=write*(-.55+.08*cos(time*6));
-     free.rotation.z=attention*(1.47+.21*sin(time*8))-write*.32;
-     free.rotation.x=-.42*attention+.083*breath;
+     if(suit&&id!=='keeper'){
+       // The fingers extend along the forearm. Turn at the shoulder
+       // so the palm faces the visitor only for the short greeting.
+       free.rotation.z=.173+wave*(.57+.21*sin(greeting*9));
+       free.rotation.x=1.16-.25*attention-1.99*wave+.054*breath;
+     }else{
+       free.rotation.z=attention*show+wave*(1.18+.19*sin(greeting*8))-write*.32;
+       free.rotation.x=-.35*wave+.054*breath-.12*attention;
+     }
    }
-   paint(time%3.61<.12,talk?Math.round(1.5+1.42*sin(time*15)):0,near&&!talk,talk&&sin(time*2.58)>.87);
+   if(head.visible||talk)paint(blinkAt(id,t),talk?mouth:0,near&&!talk,
+     near&&!talk&&greeting>.38&&greeting<.78,!greet&&(fishing||id==='keeper')?-1:0);
  }};
 }
 
 // 다음 여행자. read가 0에서 1로 갈수록 수첩으로 고개를 숙인다.
-export function newcomer(parent){
+export function newcomer(parent,art,post){
  const body=new T.Group();body.name='다음 여행자';parent.add(body);
  outfit(body,'next');
  const {head,paint}=portrait(body,'next'),{held}=arms(body,'next');
  expeditionFit(body,head,false);
- return {body,update(t,read){
+ const sleeves=prop(art,'ReadersSleeves','sky');
+ if(sleeves){
+   held.children[0].visible=false;held.add(sleeves);
+   sleeves.castShadow=true;sleeves.receiveShadow=true;
+ }
+ const journal=readerBook(held,art,post);
+ const pin=prop(art,'StarBarrette','sky'),bag=prop(art,'TravellersSatchel','sky');
+ if(pin){pin.position.set(-.229,.48,.214);pin.rotation.y=-.5;head.add(pin)}
+ if(bag)body.add(bag);
+ const behind=body.children.filter(o=>o!==held);
+ return {body,journal,update(t,read,close=false,page){
    const breath=sin(t*2.96);
    head.rotation.set(.34*read+.029*breath,.07*sin(t*1.3)*(1-read),.05*cos(t*2.2));
    head.position.y=1.35+.011*breath;
-   held.visible=read>.02;held.rotation.x=.5*(1-read)+.022*breath;
-   paint(t%3.61<.12,0,read<.9,false);
+   // Hands belong to the traveller even before the parcel is opened.
+   // The insert is a first-person view, so the hair is behind the lens.
+   for(const part of behind)part.visible=!close;
+   held.rotation.x=.78*(1-read)+.016*breath;
+   journal.book.visible=read>.02;
+   if(page)journal.write(page);
+   paint(blinkAt('next',t),0,read<.9,false);
  }};
 }
-export function residents(village,glacier){
+export function residents(village,glacier,kit,state){
  const stand={x:-4.58,z:.24,w:1.04,d:.61,h:2.57},steam=bakery(village,stand);
- const people=[inhabitant(village,'baker',-3.65,.2,.5),inhabitant(village,'fisher',-11,3.71,1.58),
-   inhabitant(village,'porter',-2.6,-5,2.9),inhabitant(glacier,'keeper',-5,-2,2.12)];
+ const people=[inhabitant(village,'baker',-3.65,.2,.5,kit,state),inhabitant(village,'fisher',-11,3.71,1.58,kit,state),
+   inhabitant(village,'porter',-2.6,-5,2.9,kit,state),inhabitant(glacier,'keeper',-5,-2,2.12,kit,state)];
+ let dress;
  return {town:people.slice(0,3).map(n=>n.block),ice:[people[3].block],props:[stand],reply:steam.letter,
-   update(t,p,id,dt){
-     steam(t);
-     for(const n of people)n.update(t,p,id,dt);
+   dress(kit,state){dress??=dressBakery(kit,steam,village,state)},
+   update(t,p,id,dt,camera,mouth){
+     steam(t);dress?.(t,camera);
+     for(const n of people)n.update(t,p,id,dt,mouth);
    }};
 }

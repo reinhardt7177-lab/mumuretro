@@ -10,6 +10,24 @@ export const seat={x:-3.25,z:-14,h:.42},knot={x:1.85,z:-12.4};
 export const area={x:.75,z:-13.25,w:12.5,d:3};
 // 끝난 뒤 내 발자국이 찍힐 눈길.
 export const trail={x:.4,z:-9.9,w:7.4,d:1};
+// The west path is clear once the thread is returned. In moonlight only,
+// let a missed trace reach that surface without resetting the excavation.
+export const moonprints=['yellow','violet','red'].map((era,i)=>({era,x:[-4.75,-1.75,-.25][i],z:-12.48}));
+// A rubbing left on the west edge of the shelf. Neither the notebook
+// pedestal nor the stone overlaps its little clearing.
+export const waxLeaf={x:-4.851,y:BASE+H+.008,z:-12.375};
+const none=Object.freeze([]);
+// The parcel and its camera follow a single trajectory, including skipped frames.
+export function firstDispatch(t){
+ const a=Math.min(1,Math.max(0,(t-7.16)/4.24));
+ return a*(.4+.6*a*(3-2*a));
+}
+export function throughSnow(u,out={}){
+ out.x=seat.x-.42+1.26*Math.sin(u*4.2)+3.78*u;
+ out.y=BASE+H+seat.h+.99+13.6*u*u+3.8*u;
+ out.z=seat.z+1.24-5.25*u;
+ return out;
+}
 
 // 발자국. 앞사람은 노란 눈에 왔고, 붉은 눈에 떠났다. a는 발끝이 향한 쪽이다.
 function walk(era,points){
@@ -33,12 +51,29 @@ export const prints=[
 export function layers(blocks,saved){
  const seen=new Set(eras.filter(e=>Array.isArray(saved?.seen)&&saved.seen.includes(e)));
  let string=[1,2].includes(saved?.string)?saved.string:0,up=false,told=false;
+ // The knot and the bottom stone are already evidence for these two
+ // surfaces, even in saves written before individual prints were tracked.
+ if(string)seen.add('white');
+ if(string===2)seen.add('blue');
+ const paperReady=()=>string===2&&seen.size===eras.length;
+ let imprint=paperReady()&&saved?.imprint===true;
  const columns=xs.flatMap((x,c)=>zs.map((z,r)=>({x,z,c,r,w:W,d:W,n:tall[c],full:tall[c],low:c<4?0:1,h:0})));
+ // Save only validated block counts. Heights, walkable bounds and the
+ // seat corridor all derive from the same counts, including old journeys.
+ const counts=saved?.levels;
+ if(Array.isArray(counts)&&counts.length===columns.length){
+   for(const [i,b] of columns.entries()){
+     const n=counts[i];
+     if(Number.isInteger(n)&&n>=(b.low?0:1)&&n<=b.full)b.n=n;
+   }
+ }
  const at=(x,z)=>columns.find(b=>Math.abs(x-b.x)<=W/2&&Math.abs(z-b.z)<=W/2);
  const top=b=>b.low+b.n-1,home=at(seat.x,seat.z),stone={x:seat.x,z:seat.z,w:.86,d:.86,h:BASE+H+seat.h,step:true};
  const bare=()=>home.n===1;
  const put=(b,on)=>{const i=blocks.indexOf(b);if(on&&i<0)blocks.push(b);if(!on&&i>=0)blocks.splice(i,1)};
+ let revision=0;
  function settle(){
+   revision++;
    for(const b of columns){b.h=BASE+b.n*H;put(b,up&&b.n>0)}
    put(stone,up);
  }
@@ -56,9 +91,17 @@ export function layers(blocks,saved){
    }
  }
  const hill={columns,prints,seen,aim,top,stone,home,
+   get revision(){return revision},
    get opened(){return !!saved},get up(){return up},get string(){return string},get done(){return string===2},get bare(){return bare()},
    get knotY(){const b=at(knot.x,knot.z);return BASE+b.n*H},
-   save:()=>saved&&{seen:[...seen],string},
+   get paperReady(){return paperReady()},
+   get imprint(){return imprint},
+   press(){
+     if(!up||!paperReady()||imprint)return false;
+     imprint=true;return true;
+   },
+   save:()=>saved&&{seen:[...seen],string,imprint,levels:columns.map(b=>b.n)},
+   traces:night=>night&&string===2&&seen.size<5?moonprints.filter(q=>!seen.has(q.era)):none,
    open(){saved??={}},
    // 루미라와 겨루던 날을 떠올리는 동안에는 언덕이 아직 없다.
    show(on){
@@ -77,14 +120,19 @@ export function layers(blocks,saved){
      return 'melt';
    },
    // 드러난 자국에 다가서면 읽은 것이다.
-   read(p){
+   read(p,night=false){
      if(!up||!p.grounded)return;
+     if(night&&string===2&&Math.abs(p.y-BASE-H)<.4){
+       const mark=moonprints.find(q=>!seen.has(q.era)&&Math.hypot(q.x-p.x,q.z-p.z)<.66);
+       if(mark){seen.add(mark.era);return mark.era}
+     }
      const q=prints.find(q=>!seen.has(eras[q.era])&&Math.hypot(q.x-p.x,q.z-p.z)<1.05&&hill.shown(q)&&Math.abs(p.y-at(q.x,q.z).h)<.6);
      if(q){seen.add(eras[q.era]);return eras[q.era]}
    },
    near(p){
      if(!up||!p.grounded)return;
      if(!string&&Math.hypot(p.x-knot.x,p.z-knot.z)<1.25&&Math.abs(p.y-hill.knotY)<1)return 'string';
+     if(paperReady()&&Math.hypot(p.x-waxLeaf.x,p.z-waxLeaf.z)<1.49&&Math.abs(p.y-waxLeaf.y)<1.085)return 'paper';
      if(bare()&&Math.hypot(p.x-seat.x,p.z-seat.z)<1.6&&Math.abs(p.y-home.h)<.6)return 'seat';
    },
    take(){string=1;seen.add('white')},

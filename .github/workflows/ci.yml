@@ -20,16 +20,31 @@ jobs:
           node tools/check-web-rebuild.cjs
           node tools/check-planet-v2.mjs
           node tools/check-journey.mjs
+          node tools/check-story-roads.mjs
+          node tools/check-local-trail.mjs
+          node tools/check-scene-memory.mjs
           node tools/pack-waymarks.mjs --check
           node tools/pack-shrine-models.mjs --check
+          node tools/pack-voyage.mjs --check
+          node tools/pack-enamel.mjs --check
           node tools/check-wind-post.mjs
           node --experimental-vm-modules tools/check-scene-ray-query.cjs --tmp
           node tools/check-terrain-corners.mjs
           node tools/check-world-stream.mjs
+          node tools/check-village-draw.mjs
+          node tools/check-welcome.mjs
           node tools/check-current.mjs
           node tools/check-wind-song.mjs
           node tools/check-frost.mjs
           node tools/check-chapters.mjs
+          node tools/check-postmark.mjs
+          node tools/check-lake-notes.mjs
+          node tools/check-question-page.mjs
+          node tools/check-unseal.mjs
+          node tools/check-return-letter.mjs
+          node tools/check-room-batches.mjs
+          node tools/check-enamel-motion.mjs
+          node tools/check-starlit-assets.mjs
           node tools/check-gale.mjs
           node tools/check-hidden.mjs
           node tools/check-mane.mjs
@@ -45,6 +60,7 @@ jobs:
           node tools/check-tern.mjs
           node tools/check-dispatch.mjs
           node tools/check-pad.mjs
+          node tools/check-dodge-input.mjs
           node tools/check-gear.mjs
           node tools/check-score.mjs
           node tools/check-foes.mjs

@@ -21,7 +21,7 @@ async function run(){
    const cd=await c.newCDPSession(p);
    const mix=record?await effects(p,out):null;
    await p.route('**/counter.js',r=>r.fulfill({body:''}));
-   if(flags.has('--fallback'))for(const file of ['armory.glb','landscape.wasm'])
+   if(flags.has('--fallback'))for(const file of ['armory.glb','armory.bin','landscape.wasm'])
      await p.route('**/'+file,r=>r.fulfill({body:'fallback',contentType:'application/octet-stream'}));
    await p.addInitScript(()=>{
      const keys=['mumuplanet.journey.v2','mumuplanet.progress.v1','mumuplanet.progress.v2'];

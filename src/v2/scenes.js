@@ -6,45 +6,47 @@ import {sites} from './stir.js';
 import {BEATS,SPARK} from './nextship.js';
 import {stirLines,heaveLines,seatLines,lastLayer,bindLines,sendLines} from './chapters.js';
 import {perch,path} from './last.js';
-import {seat,area} from './layers.js';
+import {seat,area,firstDispatch,throughSnow} from './layers.js';
 import {combatSfx} from './combatSfx.js';
+import {victoryWords,warped} from './unseal.js';
 
 const SOUND_KEY='mumuplanet.audio.muted.v1'; // core/Audio.js와 같은 칸
 const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-export const duration={dawn:14.2,touch:9,rise:3.8,cross:4.8,home:4.8,meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12,burst:7.4,lee:6.6,moth:6,wake:12.4,stir:6.8,hours:8.4,heave:8.6,seat:18.4,bind:8.4,send:34};
+export const duration={dawn:14.2,touch:9,rise:3.8,cross:4.8,home:4.8,meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12,burst:7.4,lee:7.55,moth:6,wake:12.4,stir:6.8,hours:8.4,heave:8.6,seat:18.4,bind:8.4,send:34};
 // 소포가 별바다로 사라지고 다음 여행자의 아침이 시작되는 때, 그리고 끝 카드가 뜨는 때.
 export const MORNING=14,CARD=32.5;
-export function caption({id,t,heard,site,line,at,far},up){
+export function caption({id,t,heard,site,line,at,far,rescued,freed,leaked},up){
  switch(id){
-   case 'stir':return stirLines[site][t<3.4?0:1];
+   case 'stir':return freed?(t<3.4?victoryWords(site):warped[site].trace):stirLines[site][t<3.4?0:1];
    case 'heave':return heaveLines[t<2.6?0:t<5.2?1:2];
-   case 'seat':return t<14.6?'시간의 지킴이　'+seatLines[t<3.6?0:t<7.2?1:t<11.2?2:3]:lastLayer;
+   case 'seat':return t<14.6?'시간의 여신　'+seatLines[t<3.6?0:t<7.2?1:t<11.2?2:3]:lastLayer;
    case 'bind':return bindLines[t<2.8?0:t<5.6?1:2];
    case 'send':return t<3.6?sendLines[0]:t<8.4?sendLines[1]:t<MORNING?'':t<MORNING+BEATS[1]?far?sendLines[t<MORNING+BEATS[0]?4:5]:sendLines[2]:t<MORNING+BEATS[2]?'새 수첩　“'+line+'”':t<CARD?sendLines[3]:'';
    case 'hours':return t<2.8?'다섯 지킴이가 모두 눈을 떴다.':t<5.8?'쌍봉 빙하 서쪽, 잠겨 있던 고리가 천천히 돌기 시작한다.':'시간의 문이 열렸다.';
    case 'cross':return '돛에 별가루가 차자 배가 물을 떠났다. 별나무가 선 섬이 별들판이다.';
    case 'home':return '두 봉우리와 폭포가 다시 보인다. 배가 나루로 내려앉는다.';
-   case 'dawn':return t<2.7?'구름 아래는 온통 바다다. 저기 내리자.':t<TOUCH?'':t<6.9?'닿았다. 드디어 이 별이다.':t<9.1?'그런데 조용하다. 폭포만 빼고.':
+   case 'dawn':return t<2.7?(rescued?'수첩 속 별 옆에 작은 글씨. “먼저 걷는 이.”':'구름 아래는 온통 바다다. 저기 내리자.'): t<TOUCH?'':t<6.9?'닿았다. 드디어 이 별이다.':t<9.1?'그런데 조용하다. 폭포만 빼고.':
      t<11.3?'물레가 멈췄다. 종도, 우편배도.':'누가 이 별을 멈춰 세운 걸까.';
    case 'rise':return '돛에 별가루가 차자 범선이 물을 떠난다.';
    case 'touch':return t<2.7?{field:'저 아래가 별들판이다.',ice:'얼음 문과 쌍둥이 폭포가 보인다.'}[at]??'나루가 보인다. 두 봉우리와 폭포도.':t<TOUCH?'':{field:'별들판 바닷가에 내려앉았다.',ice:'빙하 나루 옆에 내려앉았다.'}[at]??'나루 옆에 내려앉았다.';
    case 'burst':return t<2.3?'서리갈기가 비켜서자, 막혀 있던 바람이 쏟아졌다.':t<4.7?'우체통이 벌컥 열리고 흰 종이가 날아올랐다.':
      '저렇게 높은 데까지. 바람이 어디로 불었기에?';
-   case 'lee':return t<2?'도장을 찍자 나비 무늬가 반짝였다.':t<4.2?'바람이 뚝 그쳤다. 서리갈기가 돌아와 앉아 있었다.':
+   case 'lee':return t<2.92?'흰솔의 답장에 눈꽃 도장을 찍었다.':t<5.2?'나비가 날개를 펴자 서리갈기가 돌아와 앉았다.':
      '길을 막은 게 아니었다. 등으로 바람을 막고 있었다.';
    case 'moth':return t<2.8?'두 봉우리 사이에 누가 떠 있다. 눈을 꼭 감고 있다.':'깊은 잠 속에서 길게 숨을 내쉰다. 그 숨이 바람이 된다.';
    // heard: 앞사람의 젖은 편지 세 통을 모두 가져왔다.
-   case 'wake':return t<3.1?'서리가 녹아내리고, 감긴 눈이 천천히 열린다.':t<6.4?(heard?'루미라　…답장이 있었구나.':'루미라　오래 기다렸어. 내 편지에는 아직 답장이 없니?'):
-     t<9.4?(heard?'루미라　겨울은 건네주는 거라고. 그래, 봄에게 잠깐 맡길게.':'루미라　너무 오래 붙잡고 있었나 봐. 이제 봄에게 맡길게.'):'눈이 녹은 자리마다 노란 꽃이 고개를 들었다. 별빛 훈장을 받았다.';
+   case 'wake':return t<3.1?'서리가 녹아내리고, 감긴 눈이 천천히 열린다.':t<6.4?(heard?'루미라　…그 아이 글씨다. 읽어 줄래?':'루미라　내가 잠든 사이에… 답장이 왔니?'):
+     t<9.4?(heard?'루미라　“겨울은 건네주는 거야.” 그래, 봄에게 맡길게.':'루미라　아직인가 봐. 그래도 봄까지 기다리게 할 순 없지.'):'눈이 녹은 자리마다 노란 꽃이 고개를 들었다. 별빛 훈장을 받았다.';
    case 'meet':return t<2.7?'여울　손으로 밀면 잘 도는데…':'여울　홈통이 말랐어. 내 물의 팔찌를 써 볼래?';
    case 'ride':return up?'물돌마을  ·  선착장':'물돌마을  ·  갈림 수문';
    case 'leak':return t<1.33?'얼음이 녹았다!':'물이 새고 있어. 저 조각이 자꾸 흔들려!';
    case 'wet':return '물살이 너무 세다. 잠깐 물을 막을 수 있을까?';
    case 'freeze':return '물이 멎었다. 이제 홈통을 끼울 수 있겠어.';
-   case 'fit':return '딸깍! 걸쇠가 잠겼다.';
-   case 'flow':return t<2.24?'이번엔 틈을 지나서…':'여울　봐! 손을 뗐는데도 돌아가!';
+   case 'fit':return t<.7?'':'딸깍! 걸쇠가 잠겼다.';
+   case 'flow':return t<2.24?(leaked?'아까 그 틈으로 한 방울도 안 새!':'걸쇠 아래로 물이 흐른다!'):
+     leaked?'여울　봐! 손을 뗐는데도 돌아가!':'여울　홈통부터 봤구나! 이젠 혼자서도 돌아가!';
    case 'sail':return t<2.5?'모래 선장　자, 밀린 편지를 보내 볼까?':
-     t<7.95?'':t<10?'뎅— 노란 깃발이 올랐다!':'첫 우편배가 높은 물길에 올랐다.';
+     t<8?'':t<10?'뎅— 노란 깃발이 올랐다!':'첫 우편배가 높은 물길에 올랐다.';
  }
 }
 const aim=V(),offset=V();
@@ -83,21 +85,33 @@ export function frameShot(camera,{id,t,site,from,at},p){
      else shot(.7,3.3,area.z+1.4,3.6-.5*(t-5.2),.9,6.6-.2*(t-5.2),1.4);
      break;
    case 'seat':
-     if(t<3.6)shot(seat.x+.3,3.8,seat.z,-3.7+.22*t,.25,5.3-.3*t,1.25);
-     else if(t<7.2)shot(seat.x+2.6,2.6,-7,-5.6+.25*(t-3.6),4.1,-11,1.2);
-     else if(t<11.2)shot(seat.x+1.6,4.6+2.1*(t-7.2),seat.z,1.2,-1.9-1.15*(t-7.2),9.2,1.2);
-     else if(t<14.6)shot(seat.x+.5,4.3,-13.6,-2.9+.12*(t-11.2),.1,4.1-.15*(t-11.2),1.3);
+     if(t<3.6)shot(seat.x+.38,3.96,seat.z+.3,-1.9+.18*t,.32,5.02-.28*t,1.32);
+     else if(t<7.16){
+       const u=smooth(3.6,7.12,t);
+       shot(seat.x-.42,3.98,seat.z+1.24,-1.27+.57*u,1.39,2.16-.41*u,1.39);
+     }else if(t<11.2){
+       const u=firstDispatch(t),q=throughSnow(u);
+       shot(q.x,q.y+.09,q.z,-1.18+3*u,1.29-3.91*u,2.87+5.8*u,1.48);
+     }else if(t<14.6)shot(seat.x,4.66,seat.z+.12,-1.51+.16*(t-11.2),.39,2.76-.15*(t-11.2),1.36);
      else shot(.6,1.7,-10.2,-3.6+.3*(t-14.6),2.3,5.2,1.3);
      break;
    case 'bind':
      if(t<2.8)shot(0,15.1,48.7,-4.8+.35*t,.5,5.4-.2*t,1.35);
-     else if(t<5.6)shot(0,14.7,50.2,3.5-.2*(t-2.8),.45,-2.9,1.4);
+     else if(t<5.6)shot(0,14.76,49.52,2.22-.24*(t-2.8),1.5,-2.55,1.34);
      else shot(0,15.3,56,3.9-.3*(t-5.6),.2,-9.4,1.2);
      break;
    case 'send':
-     if(t<3.6)shot(from.x,from.y+1.7+.5*t,from.z+1.2,-3.6+.2*t,-.9,-6.8,1.3);
-     else if(t<8.4)shot(2,25,70,-20+.9*(t-3.6),12,64,1.1);
-     else if(t<MORNING){const q=path(from,Math.min(1,t/13));shot(q.x,q.y-1.2,q.z,-2.4,-3.4,-8.6-.5*(t-8.4),1.2)}
+     if(t<3.6){
+       const q=path(from,t/13);
+       shot(q.x,q.y+.31,q.z,-2.6+.21*t,1.56-.21*t,-3.96-.38*t,1.35);
+     }else if(t<MORNING){
+       const a=path(from,3.35/13),u=smooth(3.6,8.4,t);
+       if(t<8.4)shot(a.x+4.45+1.05*u,a.y+4.8+2.03*u,a.z+11.24,-3.1+2.2*u,1.1+1.13*u,-22+2.66*u,1.66);
+       else{
+         const k=smooth(8.4,12.66,t);
+         shot(a.x+11,a.y+6.64,a.z+24.5,-5.93+2.24*k,2.43-k,-15.8+3.6*k,1.54);
+       }
+     }
      else if(t<MORNING+BEATS[1])shot(0,3.6,92,.9,1.9,8.2-.2*(t-MORNING),1.1);
      else if(t<MORNING+BEATS[2])shot(0,3.05,94,1.15-.08*(t-MORNING-BEATS[1]),.3,3.5-.08*(t-MORNING-BEATS[1]),1.25);
      else shot(0,8,70,-11+.3*(t-MORNING-BEATS[2]),6.5,42-.6*(t-MORNING-BEATS[2]),1.2);
@@ -122,7 +136,7 @@ export function frameShot(camera,{id,t,site,from,at},p){
      else shot(-15,5.4,-4.5,6.6-.35*t,3.6,-9.2,1.25);
      break;
    case 'lee':
-     if(t<2)shot(3,2.9,-20,-1.1+.2*t,.35,3.6,1.3);
+     if(t<2.92)shot(3,2.81,-19.09,-.44+.081*t,.23,1.59+.055*t,1.72);
      else shot(-3.8,2.9,-18.6,4.4-.3*t,.9,6.2-.2*t,1.3);
      break;
    case 'moth':
@@ -215,6 +229,15 @@ export function chimes(){
  return {get muted(){return muted},get device(){return ctx&&!muted?{ctx,mix}:null},toggle(){
      muted=!muted;try{localStorage.setItem(SOUND_KEY,String(muted))}catch{}if(!muted)prepare();
      if(mix)mix.gain.setTargetAtTime(muted?0:1,ctx.currentTime,.018);
+   },
+   // A glass lip flexes and rattles. The same short, inharmonic
+   // impact passes from bottle to bottle through the existing effects bus.
+   glass(i){
+     if(muted||!ctx||ctx.state!=='running')return;
+     const tap=1528+Math.sin(i*2.44)*17;
+     rasp(4370,2010,.047,.098,.87);
+     tone(tap,.287,.027,'sine',tap*.991);
+     tone(tap*2.691,.128,.009);
    },
    start(id){
      prepare();
@@ -310,6 +333,7 @@ export function chimes(){
      if(id==='sail'&&before<8&&t>=8){
        tone(523.25,3.55,.119);tone(1052,2.79,.059);tone(1391,2.16,.046);tone(2181,1.64,.023);
      }
+     if(id==='lee'&&before<.88&&t>=.88)this.start('snap');
      if(id==='fit'&&before<.7&&t>=.7){tone(260,.23,.128,'triangle');tone(1245,.128)}
      if(id==='sail'&&t>=2&&t<8){
        const beat=u=>Math.floor(29*smooth(2,8,u));

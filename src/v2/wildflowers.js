@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {voyageModel} from './packedModel.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {noise} from './paint.js';
 import {grass,road,paved} from './ground.js';
@@ -8,9 +9,7 @@ import {grass,road,paved} from './ground.js';
 async function kit(file,extract,warning,timeout=4500){
  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),timeout);
  try{
-   const res=await fetch(file,{signal:abort.signal});
-   if(!res.ok)throw Error(res.status);
-   const model=await new GLTFLoader().parseAsync(await res.arrayBuffer(),'');
+   const model=await voyageModel(new GLTFLoader(),file,abort.signal);
    return extract(model);
  }catch(e){
    console.warn(warning,e);
@@ -153,6 +152,8 @@ function plots(scene,models,rows){
    const m=new T.InstancedMesh(models[kind],mat,batch.length);
    batch.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)});
    m.name='들꽃 · '+kind;m.receiveShadow=true;m.userData.bed=true;
+   const distance={Fern:26,Reeds:34,Cosmos:39,Poppy:39}[kind];
+   if(distance)m.userData.horizon=['Far'+kind,distance];
    m.computeBoundingSphere();m.boundingSphere.radius+=.7;scene.add(m);
  }
  return (t,p)=>{time.value=t;step.value.set(p.x,p.y,p.z)};

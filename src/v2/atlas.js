@@ -27,9 +27,10 @@ const paths={
 export const icon=id=>'<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[id]+'"/></svg>';
 const by=id=>document.getElementById(id);
 function at(element,[u,v]){element.style.setProperty('--map-x',u+'%');element.style.setProperty('--map-y',v+'%');return element}
-export function placeNames({p,yaw,ice,wild,book,select,destinations,here,inside,fieldGoal,waypoint,trail}){
+export function placeNames({p,yaw,ice,wild,book,select,destinations,here,inside,fieldGoal,waypoint,trail,leg,following}){
  const ink=by('ink'),label=by('here'),paper=by('mapPaper');
- const status=waypoint?'안내 중 · '+waypoint.name:'목적지를 눌러 길을 표시하세요';
+ const step=leg?.key&&leg.key!=='free';
+ const status=step?(following?'금빛 길 · ':'다음 · ')+leg.name:waypoint?'안내 중 · '+waypoint.name:'목적지를 눌러 길을 표시하세요';
  const readout=wild?'별들판 · '+fieldGoal.name:(inside?'입구 · ':'')+here+'　/　'+status;
  label.textContent=readout;ink.replaceChildren();
  paper.classList.toggle('wild-map',wild);
@@ -46,18 +47,41 @@ export function placeNames({p,yaw,ice,wild,book,select,destinations,here,inside,
  if(trail?.length>1){
    const points=[plot(p.x,p.z,ice)];
    for(let i=0;i<trail.length;i+=3)points.push(plot(trail[i].x,trail[i].z,ice));
-   points.push(plot(waypoint.x,waypoint.z,ice));
-   if(stamps[waypoint.id])points.push(stamps[waypoint.id]);
+   const ending=trail.at(-1);
+   // Plot only the current shore. Stop at the last walkable point, never
+   // draw a straight line from a ferry terminal through open water.
+   points.push(plot(ending.x,ending.z,ice));
    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
    svg.setAttribute('aria-hidden','true');svg.setAttribute('viewBox','0 0 100 125');
-   for(const [color,width] of [['#552a18',1.45],['#ffdf69',.86]]){
+   for(const [color,width] of [['#113438',1.95],['#fbd55b',1.2],['#fffbd9',.6]]){
      const line=document.createElementNS(ns,'polyline');
      line.setAttribute('points',points.map(([x,y])=>x.toFixed(2)+','+(1.25*y).toFixed(2)).join(' '));
      line.setAttribute('stroke',color);line.setAttribute('stroke-width',width);
-     if(width<1)line.setAttribute('stroke-dasharray','1.4 1');
+     if(width<1)line.setAttribute('stroke-dasharray','1.3 1.4');
      svg.append(line);
    }
+   // Several roads run exactly along the painted yellow causeway.
+   // A directional sign stays legible there without covering its full length.
+   if(!ice&&points.length>9){
+     const length=[0];
+     points.forEach(([x,y],i)=>{if(i){const [a,b]=points[i-1];length.push(length[i-1]+Math.hypot(x-a,1.25*(y-b)))}});
+     const total=length.at(-1);
+     for(let d=10;d<total-7;d+=18){
+       const j=length.findIndex(v=>v>=d),[x,y]=points[j],[a,b]=points[j-1];
+       const mark=document.createElementNS(ns,'path');
+       mark.setAttribute('d','M -1.68 -1.95 L 2.28 0 -1.68 1.95 -1 0 Z');
+       mark.setAttribute('fill','#fff8bb');mark.setAttribute('stroke','#103538');mark.setAttribute('stroke-width','.71');
+       mark.setAttribute('transform','translate('+x+' '+(1.25*y)+') rotate('+(Math.atan2(1.25*(y-b),x-a)*180/Math.PI)+')');
+       svg.append(mark);
+     }
+   }
    ink.append(svg);
+ }
+ if(step&&leg.ice===ice&&leg.zone!=='field'&&!leg.target?.site&&!stamps[leg.key]&&
+    Math.hypot(leg.x-p.x,leg.z-p.z)>2.5){
+   const mark=at(document.createElement('span'),plot(leg.x,leg.z,ice));
+   mark.className='way-pin';mark.setAttribute('role','img');mark.setAttribute('aria-label',leg.name);
+   ink.append(mark);
  }
  if(waypoint?.site&&!ice){
    const star=at(document.createElement('span'),plot(waypoint.x,waypoint.z));
@@ -73,6 +97,7 @@ export function placeNames({p,yaw,ice,wild,book,select,destinations,here,inside,
    button.setAttribute('aria-label',tip);button.setAttribute('aria-pressed',String(active));
    button.innerHTML='<i>'+icon(done?'done':locked?'lock':g.id)+'</i>';
    button.classList.toggle('done',done);button.classList.toggle('locked',locked);
+   button.classList.toggle('next',leg?.key===g.id);
    button.onclick=()=>select(g);
    const row=destinations.children[i];
    const preview=()=>{label.textContent=tip;button.classList.add('hot');row.classList.add('hot')};

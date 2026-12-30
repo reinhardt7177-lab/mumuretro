@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {lensDistance,villageLevel} from './coastDetail.js';
+import {villageBuilder} from './villageBuilder.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const tau = Math.PI * 2;
@@ -22,7 +24,7 @@ export function buildVillage(scene,models) {
   let seed = 407;
   const rand = () => (seed = Math.imul(seed,1664525) + 1013904223 >>> 0) / 4294967296;
   const pick = a => a[Math.floor(rand()*a.length)];
-  const pieces = [];
+  const pieces = villageBuilder();
   const material = new T.MeshLambertMaterial({vertexColors:true});
   const unit = new T.BoxGeometry().toNonIndexed();
   const pebble = new T.IcosahedronGeometry(1,0);
@@ -44,40 +46,37 @@ export function buildVillage(scene,models) {
 
   // Lower edges pick up warm reflected wood and occlusion. All colours are linear here.
   function part(base, color, x,y,z, w,h,d, rotation, surface) {
-    const g = base.clone();
-    g.deleteAttribute('uv');
-    const p = g.attributes.position;
-    const cols = new Float32Array(p.count*3);
-    const grain = new Float32Array(p.count*3);
+    const tile=surface==='tile'&&!small;
+    const lod=small?2:!tile&&(base===leaf||base===pebble||base===round&&w<.2||
+            base===unit&&Math.max(w,h)<.18)?1:0;
+    const {g,p,page,offset}=pieces.begin(base,lod,tile);
+    const {color:cols,plank:grain}=page;
     paint.setHex(color).multiplyScalar(.92 + rand()*.15);
     for (let i=0;i<p.count;i++) {
       const k = Math.min(1.06,.89 + .27*p.getY(i) - .055*p.getX(i));
-      cols[3*i] = paint.r*k;
-      cols[3*i+1] = paint.g*k;
-      cols[3*i+2] = paint.b*(.1+.9*k);
+      cols[offset+3*i] = paint.r*k;
+      cols[offset+3*i+1] = paint.g*k;
+      cols[offset+3*i+2] = paint.b*(.1+.9*k);
       const a=w*p.getX(i),b=h*p.getY(i),c=d*p.getZ(i);
       if(surface){
-        grain[3*i]=surface==='tile'?p.getX(i):a;
-        grain[3*i+1]=surface==='deck'?z+c:surface==='tile'?p.getZ(i):b;
-        grain[3*i+2]=surface==='deck'?w+2:surface==='sail'?-1:surface==='pane'?-2:-3;
+        grain[offset+3*i]=surface==='tile'?p.getX(i):a;
+        grain[offset+3*i+1]=surface==='deck'?z+c:surface==='tile'?p.getZ(i):b;
+        grain[offset+3*i+2]=surface==='deck'?w+2:surface==='sail'?-1:surface==='pane'?-2:-3;
       }else{
-        grain[3*i]=x+(w>Math.max(d,h)?a:h>d?b:c);
-        grain[3*i+1]=z+(w>Math.max(d,h)?b+c:h>d?a+c:a+b);
-        grain[3*i+2]=base===unit?1:0;
+        grain[offset+3*i]=x+(w>Math.max(d,h)?a:h>d?b:c);
+        grain[offset+3*i+1]=z+(w>Math.max(d,h)?b+c:h>d?a+c:a+b);
+        grain[offset+3*i+2]=base===unit?1:0;
       }
     }
-    g.setAttribute('plank',new T.BufferAttribute(grain,3));
-    g.setAttribute('color',new T.BufferAttribute(cols,3));
     g.scale(w,h,d);
     if (typeof rotation === 'number') g.rotateZ(rotation);
     else if (rotation) g.applyQuaternion(rotation);
     g.translate(x,y,z).applyMatrix4(frame);
-    if(small)g.userData.small=true;
-    pieces.push(g);
+    page.position.set(g.attributes.position.array,offset);
+    page.normal.set(g.attributes.normal.array,offset);
   }
-  function batch(name) {
-    const mesh = new T.Mesh(mergeGeometries(pieces),material);
-    pieces.length = 0;
+  function batch(name,levels) {
+    const mesh = new T.Mesh(pieces.finish(levels),material);
     mesh.name = name;
     mesh.receiveShadow = mesh.castShadow = true;
     scene.add(mesh);
@@ -146,6 +145,7 @@ export function buildVillage(scene,models) {
     solid(x,4.58,.44,.44,2.75);
   }
   batch('물돌 선착장');
+  pieces.levels();
 
   function flowers(x,y,z,w) {
     box(oak,x,y,z,w,.31,.4);
@@ -296,12 +296,13 @@ export function buildVillage(scene,models) {
   house(-27,-19.5,6.3,6.4,2,0,false,kiln.plum);
   house(-1.8,-21.5,7.3,6.4,1,0,false,kiln.pear);
   house(15.3,-15,7.4,6.7,2,0,false,kiln.plum);
-  // Only the tiny flower heads fall away. Roofs, windows and the green
-  // silhouettes of the boxes stay visible. Keep one material and draw.
-  pieces.sort((a,b)=>Number(!!a.userData.small)-Number(!!b.userData.small));
-  const masonry=pieces.reduce((n,g)=>n+(g.userData.small?0:g.attributes.position.count),0);
-  const houses=batch('기와 골목').geometry;
-  const complete=houses.attributes.position.count;
+  // Keep the outline, windows and each tile's glazed face at every distance.
+  // The extra five faces of a tile, ironwork and petals come back before
+  // they fill a few pixels. One immutable index, still a single draw.
+  const sizes=[];
+  const houses=batch('기와 골목',sizes).geometry;
+  houses.setDrawRange(0,sizes[0]);houses.computeBoundingBox();
+  let alleyLevel=0;
 
   // Bell loft, with an open belfry and a swallow-tail weather vane.
   frame.makeTranslation(17.55,0,-9.65);
@@ -429,9 +430,8 @@ export function buildVillage(scene,models) {
   let previous;
   return {blocks,wheel,update(t,active,camera) {
     if(camera){
-      const reach=camera.position.z/camera.projectionMatrix.elements[5];
-      if(reach>63)houses.drawRange.count=masonry;
-      if(reach<58)houses.drawRange.count=complete;
+      alleyLevel=villageLevel(alleyLevel,houses.boundingBox.distanceToPoint(camera.position)*lensDistance(camera));
+      houses.drawRange.count=sizes[alleyLevel];
     }
     if(billow)billow.value=t;
     if(active && previous!==undefined) wheel.rotation.z+=Math.min(.1,Math.max(0,t-previous))*.48;

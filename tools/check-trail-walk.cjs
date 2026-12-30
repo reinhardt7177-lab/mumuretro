@@ -95,7 +95,7 @@ async function walk(b,base,touch){
  try{
     async function dock(){
    const key='mumuplanet.journey.v2';
-   if(flags.includes('--late-tern'))await p.route('**/tern.glb',async r=>{
+   if(flags.includes('--late-tern'))await p.route(/\/tern\.(?:bin|glb)$/,async r=>{
      await new Promise(resolve=>setTimeout(resolve,5630));
      await r.continue().catch(()=>{});
    });
@@ -118,7 +118,7 @@ async function walk(b,base,touch){
    await map();await p.waitForSelector('#ink svg[viewBox="0 0 100 125"]');await shot('chart');
    await act('#close','m');
    await go('gangway','돛새');
-   const files=await p.evaluate(()=>performance.getEntriesByType('resource').filter(e=>/tern\.glb|duelling-deck/.test(e.name)).map(e=>[
+   const files=await p.evaluate(()=>performance.getEntriesByType('resource').filter(e=>/tern\.(?:glb|bin)|duelling-deck/.test(e.name)).map(e=>[
      e.name.split('/').pop(),e.startTime.toFixed(0),e.duration.toFixed(0),e.transferSize,e.responseStatus]));
    console.log('Blender',files);
    assert(await p.evaluate(()=>preview.scene.getObjectByName('TernCoat').geometry.attributes.position.count>250),'Blender coat expected');

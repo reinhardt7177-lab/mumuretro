@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {buried} from './pace.js';
+import {distantRow,lensDistance} from './coastDetail.js';
 
 // A clump of ferns can cover both sides of a hill. Keep a single draw for
 // the species but only submit the instances inside a padded camera frustum.
@@ -41,7 +42,23 @@ export function visibleBeds(root,{snow=false}={}){
       pose:matrices.array.slice(),tone:colors?.array.slice()});
  });
  let stamp=0;
- return (camera,land)=>{
+ function place(row,source,i){
+   const {matrices,colors,ids,actual}=row;
+   if(ids[actual]!==i){
+     for(let j=0;j<16;j++)matrices.array[actual*16+j]=source.pose[16*i+j];
+     if(colors)for(let j=0;j<3;j++)colors.array[actual*3+j]=source.tone[3*i+j];
+     ids[actual]=i;row.changed=true;
+   }
+   row.actual++;
+ }
+ function send(row){
+   row.mesh.count=row.actual;
+   if(row.changed){
+     row.matrices.needsUpdate=true;
+     if(row.colors)row.colors.needsUpdate=true;
+   }
+ }
+ const update=(camera,land)=>{
    if(!root.visible)return;
    // A change in zoom, aspect or the telescope's bearing matters even
    // when the pilot stands still. A camera roll counts as a turn.
@@ -52,12 +69,16 @@ export function visibleBeds(root,{snow=false}={}){
    view.setFromProjectionMatrix(clip.multiplyMatrices(lens,camera.matrixWorldInverse));
    for(const submit of surfaces)submit(view,eye);
    stamp++;
-   for(const {mesh,matrices,colors,ids,circles,pose,tone,groups} of beds){
-     let actual=0,changed=false;
+   const distance=lensDistance(camera);
+   for(const row of beds){
+     const {circles,groups,far}=row;
+     row.actual=0;row.changed=false;
+     if(far){far.actual=0;far.changed=false}
      for(let i=0;i<circles.length;i++){
        const b=circles[i];
        // Bound the next .8 m of travel plus a .067 radian turn.
-       const margin=b.radius+.84+eye.distanceTo(b.center)*.071;
+       const range=eye.distanceTo(b.center);
+       const margin=b.radius+.84+range*.071;
        let visible=true;
        for(let k=0;k<6;k++)if(view.planes[k].distanceToPoint(b.center)<-margin){visible=false;break}
        if(!visible)continue;
@@ -69,20 +90,24 @@ export function visibleBeds(root,{snow=false}={}){
          }
          if(cell.hidden)continue;
        }
-       if(ids[actual]!==i){
-         for(let j=0;j<16;j++)matrices.array[actual*16+j]=pose[16*i+j];
-         if(colors)for(let j=0;j<3;j++)colors.array[actual*3+j]=tone[3*i+j];
-         ids[actual]=i;changed=true;
+       if(far){
+         // Different offsets keep a whole field from changing on the same frame.
+         const switchAt=row.meters*(.975+.05*((i*1031)%73)/72)+(row.distant[i]?-2:2);
+         row.distant[i]=Math.max(0,range-b.radius)*distance>switchAt?1:0;
+         if(row.distant[i]){place(far,row,i);continue}
        }
-       actual++;
+       place(row,row,i);
      }
-     mesh.count=actual;
-     if(changed){
-       matrices.needsUpdate=true;
-       if(colors)colors.needsUpdate=true;
-     }
+     send(row);
+     if(far){send(far);far.mesh.visible=far.actual>0}
    }
  };
+ update.detail=kit=>{
+   if(!kit)return;
+   for(const row of beds)distantRow(row,kit);
+   last.x=Infinity;
+ };
+ return update;
 }
 
 // Authored ridges and distant shrine scenery have one draw per layer.

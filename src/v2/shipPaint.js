@@ -1,10 +1,12 @@
 import * as T from 'three';
+import {voyageModel} from './packedModel.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 // 우주 범선을 그리는 재질. 선체는 통째로 한 덩어리, 한 재질이다.
 // 나무·쇠붙이·옻칠·등불은 꼭짓점에 적힌 종류(_kind)로 갈리고, 그늘은 색의 네 번째 칸에 미리 구워 두었다.
 let packed;
-export const shipModel=()=>packed??=new GLTFLoader().loadAsync('assets/models/starsail-v04.glb');
+export const shipModel=()=>packed??=voyageModel(new GLTFLoader(),'assets/models/starsail-v04.glb')
+ .catch(error=>{packed=null;throw error});
 export const clock={value:0};
 const UNIT=1024; // 모델의 자리는 1/1024m 단위 정수다.
 const skies={

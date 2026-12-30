@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {palette,V,noise} from './paint.js';
 import {smooth} from './ground.js';
+import {lensDistance} from './coastDetail.js';
 
 // Small-scale details clustered at the water line; the landing strip stays clear.
 export function dressQuay(parent){
@@ -83,14 +84,26 @@ export function dressQuay(parent){
  beam(oak,V(18.74,9.23,6.43),V(17.36,9.23,6.43),.124);
  beam(wood,V(18.74,8.7,6.43),V(18.17,9.23,6.43),.093);
  put('pole',wood,17.621,9.014,6.43,.067,.381,.067);
- finish();
+ const {rock:leaves,bud:petals}=finish();
+ leaves.name='나루의 담쟁이';petals.name='나루의 데이지';
+ leaves.computeBoundingBox();petals.computeBoundingBox();
+ const fine=[leaves.geometry,petals.geometry];
+ const simple=new T.OctahedronGeometry(.5);
+ let near=true;
  const bell=new T.Group();bell.position.set(17.621,9.064,6.43);parent.add(bell);
  const cast=palette(bell);
  cast.put('peak',0xffaf24,0,-.544,0,.745,.749,.745);
  cast.put('pole',0xffcd5c,0,-.897,0,.89,.119,.89);
  cast.put('pole',0x9a4a1d,0,-.787,0,.759,.06,.759);
  cast.put('round',0xf3891c,0,-1.017,0,.213,.21,.218);cast.finish();
- return {blocks,update(seconds){
+ return {blocks,update(seconds,camera){
+   if(camera){
+     const d=leaves.boundingBox.distanceToPoint(camera.position)*lensDistance(camera);
+     if(near?d>48:d<42){
+       near=!near;
+       leaves.geometry=near?fine[0]:simple;petals.geometry=near?fine[1]:simple;
+     }
+   }
    const t=Math.max(0,seconds-7.81);
    bell.rotation.z=Math.sin(10*t)*Math.exp(-1.81*t)*.73*smooth(12,11.62,seconds);
  }};

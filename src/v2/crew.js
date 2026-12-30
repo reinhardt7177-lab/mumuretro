@@ -2,8 +2,11 @@ import * as T from 'three';
 import {V} from './paint.js';
 import {spots} from './mill.js';
 import {smooth} from './ground.js';
-import {joint,expeditionFit,insignia} from './model.js';
+import {joint,expeditionFit,insignia,atDistance} from './model.js';
+import {hasKit,crown,equip,uniform} from './neighbours.js';
+import {fixture} from './postalArt.js';
 import {expression} from './expression.js';
+import {blinkAt} from './manners.js';
 
 const skin=0xffbb88,red=0xd64321,gold=0xffbc46,cream=0xffebba,navy=0x273c5c;
 function hairdo(body,captain){
@@ -56,7 +59,7 @@ function hairdo(body,captain){
  lock(hair,[[.073,1.91,.117],[.05,1.86,.244],[-.044,1.79,.308],[-.14,1.749,.265]],.039,.61);
  const head=j.finish(),faceAnchor=new T.Group();
  faceAnchor.position.y=-1.35;head.add(faceAnchor);
- return {head,paint:expression(faceAnchor,captain)};
+ return {head,paint:expression(faceAnchor,captain?'captain':'yeoul')};
 }
 
 function costume(body,captain){
@@ -99,7 +102,7 @@ function costume(body,captain){
  j.finish();
 }
 
-function sleeve(body,captain,s){
+function sleeve(body,captain,s,model){
  const j=joint(body,V(s*.203,1.218,0),s>0?'도구를 든 팔':'인사하는 팔');
  const {ball,box,beam,lathe}=j,shirt=captain?0x17626a:0xf8a01e;
  const x=s*.354,y=s===1?1.113:1.016;
@@ -112,12 +115,12 @@ function sleeve(body,captain,s){
    box(red,-.218,1.114,.302,.034,.338,.287);
    box(red,-.218,1.114,.302,.38,.039,.287);
    ball(gold,-.218,1.114,.452,.065,.066,.026);
- }else if(s>0&&captain){
+ }else if(s>0&&captain&&!model){
    beam(0x713321,V(.374,1,.324),V(.374,1.221,.324),.074);
    lathe(gold,.374,.324,[[0,.813],[.143,.819],[.151,.841],[.116,.865],[.079,.989],[.032,1.013]]);
    lathe(0xc56614,.374,.324,[[.132,.853],[.112,.876]]);
    ball(gold,.374,.791,.324,.079,.08,.079);
- }else if(s>0){
+ }else if(s>0&&!model){
    for(let i=-2;i<=2;i++){
      const q=i*.148;
      box(i%2?0xb22d1c:0xcd3921,.328+.266*q+.22*q*q,1.17+q,.305,.231,.163,.084,0,0,-.26-.4*q);
@@ -133,12 +136,17 @@ function sleeve(body,captain,s){
  ball(skin,x-s*.042,y+.043,.369,.071,.078,.054);
  return j.finish();
 }
-function person(parent,captain){
+function person(parent,captain,kit){
  const body=new T.Group(),[x,z]=spots[captain?'captain':'yeoul'];
  body.position.set(x,1.5,z);body.name=captain?'모래 선장':'여울';parent.add(body);
- costume(body,captain);
- const {head,paint}=hairdo(body,captain),tool=sleeve(body,captain,1),free=sleeve(body,captain,-1);
- expeditionFit(body,head,captain);
+ const id=captain?'captain':'yeoul',model=hasKit(kit,id);
+ const suit=uniform(body,id,kit);
+ if(!suit)costume(body,captain);
+ const {head,paint}=model?crown(body,id,kit):hairdo(body,captain);
+ const tool=suit?.held??sleeve(body,captain,1,model),free=suit?.free??sleeve(body,captain,-1,model);
+ expeditionFit(body,head,captain,!!suit);
+ equip(kit,id,tool,free);
+ atDistance(body,fixture(kit,'Across_'+id));
  const home=captain?-2.36:-.85;
  body.rotation.y=home;
  return {block:{x,z,w:.55,d:.55,h:3.5},update(t,p,film,dt){
@@ -147,27 +155,34 @@ function person(parent,captain){
    const portrait=captain?sail&&f<1.94:meet;
    const talking=portrait&&(captain?f<1.75:f<2.15||f>2.77&&f<5.21);
    const cheer=sail&&f>2||film?.id==='flow'&&f>2.3;
-   const target=portrait?(captain?-2.8:-.42):sail?Math.atan2(5+13*smooth(2,8,f)-x,8.5-z):near?Math.atan2(a,b):home;
+   const target=portrait?(captain?-2.8:film.dialogue?-.28:-.42):sail?Math.atan2(5+13*smooth(2,8,f)-x,8.5-z):near?Math.atan2(a,b):home;
    const delta=target-body.rotation.y;
    body.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(portrait?1:1-Math.exp(-9*dt));
-   const nod=talking?.049*Math.sin(f*8):0;
+   const beat=film?.dialogue?t:f;
+   const speaking=talking&&(!film.dialogue||film.mouth>0);
+   const nod=speaking?.044*Math.sin(beat*7):0;
    head.rotation.set(nod+.022*Math.sin(t*3)-(cheer?.18:0),.048*Math.sin(t*1.75),
-     portrait?.105*Math.cos(f*1.62):.025*Math.sin(t*2));
+     portrait?(film.dialogue?.054:.105)*Math.cos(beat*1.62):.025*Math.sin(t*2));
    head.position.y=1.35+.007*Math.sin(3*t);
    const lift=portrait?smooth(.14,.71,f)*smooth(captain?2:5.42,captain?1.26:4.77,f):0;
    tool.rotation.x=-(captain?.93:.13)*lift-.04*Math.sin(3*t);
-   tool.rotation.z=lift*(captain?.49+.119*Math.sin(f*15):.25);
+   tool.rotation.z=lift*(captain?.49+(film?.dialogue?.023:.119)*Math.sin(beat*(film?.dialogue?3:15)):film?.dialogue?-.24:.25);
    const wave=!captain&&(cheer||meet&&f>2.6)?smooth(2.6,3.25,f)*(meet?smooth(5.49,4.8,f):1):0;
-   free.rotation.z=-(1.53+.23*Math.sin(t*8))*wave-.029*Math.cos(2*t);
-   free.rotation.x=-.42*wave;
-   if(near||portrait||cheer||t<.1){
-     const blink=(t+x)%3.6<.125;
-     const mouth=talking?Math.round(1.48+1.46*Math.sin(16*f)):cheer?2:0;
-     paint(blink,mouth,meet&&f<2.59,cheer);
+   if(suit&&!captain){
+     free.rotation.z=-.184-(.623+.215*Math.sin(t*8))*wave;
+     free.rotation.x=1.07-(near||portrait?.27:0)-1.89*wave-.034*Math.cos(2*t);
+   }else{
+     free.rotation.z=-(1.53+.23*Math.sin(t*8))*wave-.029*Math.cos(2*t);
+     free.rotation.x=-.42*wave;
+   }
+   if((head.visible||portrait)&&(near||portrait||cheer||t<.1)){
+     const blink=blinkAt(id,t);
+     const mouth=film?.dialogue?film.mouth:talking?Math.round(1.48+1.46*Math.sin(16*beat)):cheer?2:0;
+     paint(blink,mouth,meet&&f<2.59,cheer,portrait||near?0:captain?-1:1);
    }
  }};
 }
-export function crew(parent){
- const people=[person(parent,false),person(parent,true)];
+export function crew(parent,kit){
+ const people=[person(parent,false,kit),person(parent,true,kit)];
  return {blocks:people.map(n=>n.block),update(t,p,film,dt){people.forEach(n=>n.update(t,p,film,dt))}};
 }

@@ -203,7 +203,7 @@ export function lumira(scene){
    root.position.set(e.x,1.5,e.z);
    lift+=((e.air||waiting?1:0)-lift)*(waiting?1:1-Math.exp(-6*dt));
    const wind=e.mode==='wind'?1-e.timer/e.delay:0;
-   open=e.calm==='wake'?Math.min(1,open+dt*.62):a.trial||waiting?0:open;
+   open=e.calm==='travel'?1:e.calm==='wake'?Math.min(1,open+dt*.62):a.trial||waiting?0:open;
    beat+=((a.blowing?1:0)-beat)*(1-Math.exp(-dt*4));
    const spread=(pose?.[2]??0)*(quiet.matches?.24:1),power=pose?.[3]??0;
    body.position.y=2.24+lift*1.21+(.083+.047*lift)*Math.sin(t*4)+3*(1-fade)+wind*.49+(pose?.[1]??0)*(quiet.matches?.18:1);

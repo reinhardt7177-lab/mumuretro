@@ -7,19 +7,19 @@ import {navigatorBelt} from './NavigatorBelt.js';
 let source,props,clips,flightKit,flightKitReady;
 // Three r160 parse overwrites UUID with json.uuid, even when absent.
 // Missing IDs make AnimationMixer reuse idle for every named action.
-export async function loadNavigator(){
+export async function loadNavigator(transport=(loader,path)=>loader.loadAsync(path)){
   if(source&&props&&clips)return true;
   try {
     const loader=new GLTFLoader(),dir='assets/characters/sky-navigator/';
-    if(!flightKitReady)flightKitReady=loader.loadAsync(dir+'flight-kit-v01.glb').then(({scene})=>{
+    if(!flightKitReady)flightKitReady=transport(loader,dir+'flight-kit-v01.glb').then(({scene})=>{
       scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material.userData.outlineParameters={visible:false};}});
       flightKit={wing:scene.getObjectByName('Windseed'),clasp:scene.getObjectByName('NavigatorClasp')};
     }).catch(()=>{flightKitReady=null;});
     const [s,p,response]=await Promise.all([
-      loader.loadAsync(dir+'navigator-v04.glb')
+      transport(loader,dir+'navigator-v04.glb')
         .catch(()=>loader.loadAsync(dir+'navigator-v03.glb'))
         .catch(()=>loader.loadAsync(dir+'navigator-v02.glb')),
-      loader.loadAsync(dir+'props-v02.glb'),fetch(dir+'motions-v01.json'),
+      transport(loader,dir+'props-v02.glb'),fetch(dir+'motions-v01.json'),
       loadActionPoses(loader),
     ]);
     if(!response.ok)throw Error('Motion download failed');

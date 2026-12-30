@@ -1,6 +1,7 @@
 // A single scene clock drives captions, Foley, the score and recalls.
 // Only the first voyage and the last letter need the decoded sound files.
-import {MORNING,CARD as END_CARD} from './scenes.js';
+import {CARD as END_CARD} from './scenes.js';
+import {sendCaption} from './postmark.js';
 const OPENING=9.55,DECK=4.4;
 
 export function signalTime(temple,film){
@@ -10,18 +11,7 @@ export function signalTime(temple,film){
    return ['flight',OPENING+temple.film.t-DECK];
  return null;
 }
-export function farewellLine({t,far}){
- if(t<3.6)return '소포를 놓자, 별고리가 거꾸로 돌기 시작했다.';
- if(t<8.4)return '내가 처음 이 배에 탔던 날로 돌아가고 있어.';
- if(t<11.15)return '시간의 여신　그날 널 구한 건…';
- if(t<MORNING)return '시간의 여신　오늘의 너였어.';
- if(!far&&t<28.5)return null; // Keep the harbour caption if the ship failed to load.
- if(t<18.9)return '별바다에 엔진이 꺼진 범선이 떠 있다.';
- if(t<23.5)return '저 배에서 날아온 소포야.';
- // Leave the player's handwritten question on screen.
- if(t<28.5)return null;
- return t<END_CARD?'시간의 여신　이제 넌, 누군가의 내일이야.':'';
-}
+export function farewellLine({t,far}){return sendCaption(t,far)}
 
 const cues={
  flight:[['tides',0,0,14.75,.71],['storm',0,0,14.72,.40],['oracle',1.45,0,7.75,1]],
@@ -98,13 +88,13 @@ export function signalScore(fx){
    }
    return buffers.has('tides');
  }
- function invite(finale,begin){
+ function invite(finale,begin,continuing=false){
    const prompt=document.createElement('dialog');
    prompt.id='signalStart';
    prompt.setAttribute('aria-labelledby','signalTitle');
    prompt.innerHTML='<h1 id="signalTitle"></h1><button type="button" autofocus></button>';
    prompt.firstChild.textContent=finale?'내일의 너에게':'내일의 조난 신호';
-   prompt.lastChild.textContent=finale?'소포 보내기':'신호 수신하기';
+   prompt.lastChild.textContent=continuing?'종장 이어 보기':finale?'소포 보내기':'신호 수신하기';
    document.body.append(prompt);waiting=true;
    prompt.onkeydown=e=>e.stopPropagation();
    prompt.oncancel=e=>e.preventDefault();

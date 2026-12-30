@@ -34,6 +34,15 @@ export function postcardBook(ids){
  };
 }
 
+// The first question determines the photo tucked into the cover. A missing
+// thumbnail or a quota failure can never prevent the next reader's turn.
+export function printOrder(cards,at){
+ const preferred=['ridge','wheel','lake','water'].includes(at)?'mill':
+   ['hill','winter','wind'].includes(at)?'arch':'pier';
+ const ids=cards.save();
+ return ids.includes(preferred)?[preferred,...ids.filter(id=>id!==preferred)]:ids;
+}
+
 // Keep the composing gesture and the tolerance proportional to the short side,
 // even in a split-screen window. Positive angles turn right and up.
 export function sight(site){
