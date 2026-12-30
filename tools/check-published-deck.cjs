@@ -74,6 +74,7 @@ async function read(url){
    await page.keyboard.press('n');
    await page.locator('#taskBrief').waitFor({state:'visible'});
    assert.ok((await page.locator('#taskBrief').innerText()).trim().length);
+   await page.locator('#coastMap').evaluate(image=>image.decode());
    await page.screenshot({path:path.join(output,'journal.jpg')});
    await page.locator('#close').click();
    await page.locator('#guideAction').waitFor({state:'hidden'});
@@ -83,7 +84,8 @@ async function read(url){
    const saved=()=>page.evaluate(()=>localStorage.getItem('mumuplanet.journey.v2'));
    const before=await saved();
    await page.goto(host+'/?chapter=4&court=balance',{waitUntil:'domcontentloaded'});
-   await page.waitForFunction(()=>document.querySelector('#load').hidden&&
+   // The controls render behind the arrival veil before input is enabled.
+   await page.waitForFunction(()=>document.querySelector('#load').hidden&&!document.querySelector('#mist.passage')&&
      document.querySelector('#monster').textContent==='저울추'&&document.querySelector('#gun').dataset.rounds==='3');
    assert.equal(await page.locator('#tech .command:visible').count(),4);
    await page.screenshot({path:path.join(output,'court.jpg')});
