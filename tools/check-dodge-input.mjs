@@ -24,8 +24,8 @@ function end(id=pointer){stick.onlostpointercapture({pointerId:id})}
 const next=(battle=true)=>controls.read(0,1/60,battle).x;
 const s=encounter('balance');
 start();move(-1);end();
-advance(s,1/60,next(),false);
-assert.equal(s.lane,0,'두 프레임 사이 손가락을 떼도 한 번은 피한다');
+advance(s,1/60,{x:-next(),y:0});
+assert(s.x<0&&s.z===4.15,'두 프레임 사이에 떼어도 왼쪽으로 움직인다');
 assert.equal(next(),0);
 start(1);end();assert.equal(next(),1);assert.equal(next(),0);
 start();move(1);assert.equal(next(),1);move(1);end();
@@ -41,4 +41,4 @@ start();move(1);stick.onpointercancel({pointerId:pointer});end();assert.equal(ne
 start(-1);end(pointer-1);assert.equal(next(),-1);
 assert.equal(next(),-1);end();assert.equal(next(),0);
 start(-1);end();listeners.blur.forEach(cb=>cb());assert.equal(next(),0);
-console.log('PASS touch · short flick · one lane · continuous input · stale capture · cancel · blur · deck unchanged');
+console.log('PASS touch · short flick · one movement sample · continuous input · stale capture · cancel · blur · deck unchanged');

@@ -1,5 +1,9 @@
 # 무무 행성 — 현재 작업 상태
 
+**자유 전투와 여행 수첩 · 2026-12-30** [바람종과 활공](reports/2026-12-30/sky-current/README.md) · [여섯 여신 공략](reports/2026-12-30/free-court/README.md) · [수첩 안내](reports/2026-12-30/travel-notes/README.md) · [전투 화면 검수](reports/2026-12-30/combat-ui/README.md)
+
+[균형의 여신 연습](https://mumuretro.vercel.app/?chapter=4&court=balance)은 본편 저장과 분리된다. WASD로 이동하고 K로 회피한다. J로 검을 휘두르고 G로 별총을 쏘며 I로 마법을 모은다. N으로 현재 목표와 단서를 읽고 M으로 지도를 펼친다. 바람종과 전투 소품의 제작 원본은 [art/sky-current](art/sky-current)에 있다.
+
 **로컬 통합판 · 2026-12-30** [시나리오와 이동 지도](SCENARIO.md) · [처음부터 후일담까지 플레이 검수](reports/2026-12-30/through/README.md) · [이전 검수](reports/2026-12-29/starlit-post/README.md) · [Blender 원본](art/starlit-post/README.md)
 
 수첩의 금빛 길, 나루·다리·빙하의 경유지, 도중에 닫은 장면 이어 보기, 여신 여섯의 답장과 종이배 후일담이 연결됐다. 이 항목은 아래 정식 배포본 이후의 로컬 변경이다. `node tools/serve-local.cjs 5512`로 실행한다.

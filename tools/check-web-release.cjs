@@ -57,6 +57,9 @@ assert.match(page('index.html'), /src="src\/v2\/start\.js"/);
 assert(!/classic\.html|2\.0/.test(page('index.html')), '첫 화면에 다른 판이나 버전 숫자가 보인다');
 assert.match(page('classic.html'), /src="src\/core\/loader\.js"/);
 for (const name of ['src/v2/play.js','src/v2/navigator.js','assets/v2/horizon.png',
+   'src/v2/arenaFloor.js','src/v2/arenaWeapons.js','src/v2/bellTrail.js','src/v2/courtOmens.js',
+   'src/v2/courts.js','src/v2/skyCurrent.js','src/v2/strikeWake.js','src/v2/travelNotes.js',
+   'assets/models/sky-current/courts.glb','assets/models/sky-current/omens.glb','assets/models/sky-current/wind.glb',
   'src/v2/shrinePaths.js','src/v2/temple.js','src/v2/templeLight.js','src/v2/field.js','src/v2/fieldscape.js','src/v2/slash.js','src/data/shrineColors.js','src/core/Journey.js',
   'src/sphere/TerrainCorners.js',
   'assets/ui/journey.css','assets/ui/expedition.css','src/world/WindSong.js',

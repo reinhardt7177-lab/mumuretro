@@ -1,0 +1,1685 @@
+{
+  "report": [
+    {
+      "id": "balance",
+      "w": 1280,
+      "h": 720,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.123,
+          "right": 0.123,
+          "foot": 0.126,
+          "head": 0.684,
+          "travel": 0,
+          "calls": 52
+        },
+        {
+          "key": "gather",
+          "left": -0.118,
+          "right": 0.138,
+          "foot": 0.104,
+          "head": 0.68,
+          "travel": 0.102,
+          "calls": 60
+        },
+        {
+          "key": "cast",
+          "left": -0.148,
+          "right": 0.106,
+          "foot": 0.092,
+          "head": 0.671,
+          "travel": 0.156,
+          "calls": 54
+        },
+        {
+          "key": "recoil",
+          "left": -0.025,
+          "right": 0.222,
+          "foot": 0.131,
+          "head": 0.693,
+          "travel": 0.133,
+          "calls": 53
+        },
+        {
+          "key": "answer",
+          "left": -0.218,
+          "right": 0.264,
+          "foot": -0.556,
+          "head": 0.606,
+          "travel": 0.112,
+          "calls": 54
+        }
+      ],
+      "vertices": 24736,
+      "joints": 11,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "balance",
+      "w": 390,
+      "h": 844,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.252,
+          "right": 0.252,
+          "foot": 0.059,
+          "head": 0.352,
+          "travel": 0,
+          "calls": 52
+        },
+        {
+          "key": "gather",
+          "left": -0.247,
+          "right": 0.258,
+          "foot": 0.065,
+          "head": 0.359,
+          "travel": 0.102,
+          "calls": 60
+        },
+        {
+          "key": "cast",
+          "left": -0.272,
+          "right": 0.233,
+          "foot": 0.056,
+          "head": 0.354,
+          "travel": 0.156,
+          "calls": 54
+        },
+        {
+          "key": "recoil",
+          "left": -0.065,
+          "right": 0.43,
+          "foot": 0.073,
+          "head": 0.365,
+          "travel": 0.133,
+          "calls": 53
+        },
+        {
+          "key": "answer",
+          "left": -0.497,
+          "right": 0.602,
+          "foot": -0.33,
+          "head": 0.36,
+          "travel": 0.112,
+          "calls": 50
+        }
+      ],
+      "vertices": 24736,
+      "joints": 11,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "balance",
+      "w": 1024,
+      "h": 768,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.164,
+          "right": 0.164,
+          "foot": 0.126,
+          "head": 0.684,
+          "travel": 0,
+          "calls": 52
+        },
+        {
+          "key": "gather",
+          "left": -0.157,
+          "right": 0.183,
+          "foot": 0.104,
+          "head": 0.68,
+          "travel": 0.102,
+          "calls": 60
+        },
+        {
+          "key": "cast",
+          "left": -0.198,
+          "right": 0.141,
+          "foot": 0.092,
+          "head": 0.671,
+          "travel": 0.156,
+          "calls": 54
+        },
+        {
+          "key": "recoil",
+          "left": -0.033,
+          "right": 0.296,
+          "foot": 0.131,
+          "head": 0.693,
+          "travel": 0.133,
+          "calls": 53
+        },
+        {
+          "key": "answer",
+          "left": -0.29,
+          "right": 0.352,
+          "foot": -0.556,
+          "head": 0.606,
+          "travel": 0.112,
+          "calls": 53
+        }
+      ],
+      "vertices": 24736,
+      "joints": 11,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "balance",
+      "w": 768,
+      "h": 1024,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.209,
+          "right": 0.209,
+          "foot": 0.078,
+          "head": 0.476,
+          "travel": 0,
+          "calls": 52
+        },
+        {
+          "key": "gather",
+          "left": -0.206,
+          "right": 0.215,
+          "foot": 0.086,
+          "head": 0.488,
+          "travel": 0.102,
+          "calls": 60
+        },
+        {
+          "key": "cast",
+          "left": -0.227,
+          "right": 0.193,
+          "foot": 0.074,
+          "head": 0.479,
+          "travel": 0.156,
+          "calls": 54
+        },
+        {
+          "key": "recoil",
+          "left": -0.053,
+          "right": 0.357,
+          "foot": 0.096,
+          "head": 0.492,
+          "travel": 0.133,
+          "calls": 53
+        },
+        {
+          "key": "answer",
+          "left": -0.365,
+          "right": 0.441,
+          "foot": -0.392,
+          "head": 0.428,
+          "travel": 0.112,
+          "calls": 52
+        }
+      ],
+      "vertices": 24736,
+      "joints": 11,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "balance",
+      "w": 844,
+      "h": 390,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.101,
+          "right": 0.101,
+          "foot": 0.126,
+          "head": 0.684,
+          "travel": 0,
+          "calls": 52
+        },
+        {
+          "key": "gather",
+          "left": -0.097,
+          "right": 0.113,
+          "foot": 0.104,
+          "head": 0.68,
+          "travel": 0.102,
+          "calls": 60
+        },
+        {
+          "key": "cast",
+          "left": -0.122,
+          "right": 0.087,
+          "foot": 0.092,
+          "head": 0.671,
+          "travel": 0.156,
+          "calls": 54
+        },
+        {
+          "key": "recoil",
+          "left": -0.02,
+          "right": 0.183,
+          "foot": 0.131,
+          "head": 0.693,
+          "travel": 0.133,
+          "calls": 53
+        },
+        {
+          "key": "answer",
+          "left": -0.179,
+          "right": 0.217,
+          "foot": -0.556,
+          "head": 0.606,
+          "travel": 0.112,
+          "calls": 54
+        }
+      ],
+      "vertices": 24736,
+      "joints": 11,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "shadow",
+      "w": 1280,
+      "h": 720,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.155,
+          "right": 0.155,
+          "foot": 0.105,
+          "head": 0.651,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.159,
+          "right": 0.173,
+          "foot": 0.078,
+          "head": 0.655,
+          "travel": 0.243,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.186,
+          "right": 0.141,
+          "foot": 0.062,
+          "head": 0.621,
+          "travel": 0.274,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.153,
+          "right": 0.158,
+          "foot": 0.093,
+          "head": 0.668,
+          "travel": 0.208,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.302,
+          "right": 0.339,
+          "foot": -0.621,
+          "head": 0.578,
+          "travel": 0.255,
+          "calls": 51
+        }
+      ],
+      "vertices": 14693,
+      "joints": 7,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "shadow",
+      "w": 390,
+      "h": 844,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.327,
+          "right": 0.327,
+          "foot": 0.051,
+          "head": 0.346,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.337,
+          "right": 0.339,
+          "foot": 0.055,
+          "head": 0.353,
+          "travel": 0.243,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.369,
+          "right": 0.314,
+          "foot": 0.044,
+          "head": 0.337,
+          "travel": 0.274,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.323,
+          "right": 0.324,
+          "foot": 0.055,
+          "head": 0.356,
+          "travel": 0.208,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.71,
+          "right": 0.795,
+          "foot": -0.367,
+          "head": 0.346,
+          "travel": 0.255,
+          "calls": 47
+        }
+      ],
+      "vertices": 14693,
+      "joints": 7,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "shadow",
+      "w": 1024,
+      "h": 768,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.207,
+          "right": 0.207,
+          "foot": 0.105,
+          "head": 0.651,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.211,
+          "right": 0.231,
+          "foot": 0.078,
+          "head": 0.655,
+          "travel": 0.243,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.248,
+          "right": 0.188,
+          "foot": 0.062,
+          "head": 0.621,
+          "travel": 0.274,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.204,
+          "right": 0.211,
+          "foot": 0.093,
+          "head": 0.668,
+          "travel": 0.208,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.403,
+          "right": 0.451,
+          "foot": -0.621,
+          "head": 0.578,
+          "travel": 0.255,
+          "calls": 50
+        }
+      ],
+      "vertices": 14693,
+      "joints": 7,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "shadow",
+      "w": 768,
+      "h": 1024,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.29,
+          "right": 0.29,
+          "foot": 0.069,
+          "head": 0.499,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.301,
+          "right": 0.302,
+          "foot": 0.075,
+          "head": 0.519,
+          "travel": 0.243,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.32,
+          "right": 0.278,
+          "foot": 0.059,
+          "head": 0.489,
+          "travel": 0.274,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.285,
+          "right": 0.287,
+          "foot": 0.075,
+          "head": 0.521,
+          "travel": 0.208,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.557,
+          "right": 0.625,
+          "foot": -0.484,
+          "head": 0.45,
+          "travel": 0.255,
+          "calls": 47
+        }
+      ],
+      "vertices": 14693,
+      "joints": 7,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "shadow",
+      "w": 844,
+      "h": 390,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.127,
+          "right": 0.127,
+          "foot": 0.105,
+          "head": 0.651,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.13,
+          "right": 0.142,
+          "foot": 0.078,
+          "head": 0.655,
+          "travel": 0.243,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.153,
+          "right": 0.116,
+          "foot": 0.062,
+          "head": 0.621,
+          "travel": 0.274,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.126,
+          "right": 0.13,
+          "foot": 0.093,
+          "head": 0.668,
+          "travel": 0.208,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.248,
+          "right": 0.278,
+          "foot": -0.621,
+          "head": 0.578,
+          "travel": 0.255,
+          "calls": 51
+        }
+      ],
+      "vertices": 14693,
+      "joints": 7,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "sift",
+      "w": 1280,
+      "h": 720,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.172,
+          "right": 0.172,
+          "foot": 0.095,
+          "head": 0.658,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.168,
+          "right": 0.195,
+          "foot": 0.068,
+          "head": 0.675,
+          "travel": 0.195,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.213,
+          "right": 0.15,
+          "foot": 0.055,
+          "head": 0.647,
+          "travel": 0.267,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.113,
+          "right": 0.228,
+          "foot": 0.101,
+          "head": 0.67,
+          "travel": 0.224,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.311,
+          "right": 0.368,
+          "foot": -0.599,
+          "head": 0.62,
+          "travel": 0.209,
+          "calls": 53
+        }
+      ],
+      "vertices": 22941,
+      "joints": 9,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "sift",
+      "w": 390,
+      "h": 844,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.352,
+          "right": 0.352,
+          "foot": 0.042,
+          "head": 0.335,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.346,
+          "right": 0.372,
+          "foot": 0.046,
+          "head": 0.354,
+          "travel": 0.195,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.403,
+          "right": 0.32,
+          "foot": 0.037,
+          "head": 0.338,
+          "travel": 0.267,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.21,
+          "right": 0.475,
+          "foot": 0.056,
+          "head": 0.349,
+          "travel": 0.224,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.685,
+          "right": 0.811,
+          "foot": -0.343,
+          "head": 0.356,
+          "travel": 0.209,
+          "calls": 49
+        }
+      ],
+      "vertices": 22941,
+      "joints": 9,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "sift",
+      "w": 1024,
+      "h": 768,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.23,
+          "right": 0.23,
+          "foot": 0.095,
+          "head": 0.658,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.224,
+          "right": 0.26,
+          "foot": 0.068,
+          "head": 0.675,
+          "travel": 0.195,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.285,
+          "right": 0.2,
+          "foot": 0.055,
+          "head": 0.647,
+          "travel": 0.267,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.151,
+          "right": 0.304,
+          "foot": 0.101,
+          "head": 0.67,
+          "travel": 0.224,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.414,
+          "right": 0.491,
+          "foot": -0.599,
+          "head": 0.62,
+          "travel": 0.209,
+          "calls": 52
+        }
+      ],
+      "vertices": 22941,
+      "joints": 9,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "sift",
+      "w": 768,
+      "h": 1024,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.292,
+          "right": 0.292,
+          "foot": 0.056,
+          "head": 0.458,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.288,
+          "right": 0.31,
+          "foot": 0.061,
+          "head": 0.484,
+          "travel": 0.195,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.336,
+          "right": 0.265,
+          "foot": 0.049,
+          "head": 0.463,
+          "travel": 0.267,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.174,
+          "right": 0.394,
+          "foot": 0.074,
+          "head": 0.475,
+          "travel": 0.224,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.52,
+          "right": 0.616,
+          "foot": -0.423,
+          "head": 0.438,
+          "travel": 0.209,
+          "calls": 51
+        }
+      ],
+      "vertices": 22941,
+      "joints": 9,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "sift",
+      "w": 844,
+      "h": 390,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.142,
+          "right": 0.142,
+          "foot": 0.095,
+          "head": 0.658,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.138,
+          "right": 0.16,
+          "foot": 0.068,
+          "head": 0.675,
+          "travel": 0.195,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.175,
+          "right": 0.123,
+          "foot": 0.055,
+          "head": 0.647,
+          "travel": 0.267,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.093,
+          "right": 0.187,
+          "foot": 0.101,
+          "head": 0.67,
+          "travel": 0.224,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.255,
+          "right": 0.302,
+          "foot": -0.599,
+          "head": 0.62,
+          "travel": 0.209,
+          "calls": 53
+        }
+      ],
+      "vertices": 22941,
+      "joints": 9,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "water",
+      "w": 1280,
+      "h": 720,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.116,
+          "right": 0.111,
+          "foot": 0.112,
+          "head": 0.658,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.141,
+          "right": 0.097,
+          "foot": 0.084,
+          "head": 0.663,
+          "travel": 0.168,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.137,
+          "right": 0.098,
+          "foot": 0.071,
+          "head": 0.626,
+          "travel": 0.156,
+          "calls": 57
+        },
+        {
+          "key": "recoil",
+          "left": -0.048,
+          "right": 0.187,
+          "foot": 0.101,
+          "head": 0.663,
+          "travel": 0.12,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.239,
+          "right": 0.25,
+          "foot": -0.563,
+          "head": 0.598,
+          "travel": 0.101,
+          "calls": 51
+        }
+      ],
+      "vertices": 29278,
+      "joints": 7,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "water",
+      "w": 390,
+      "h": 844,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.252,
+          "right": 0.241,
+          "foot": 0.054,
+          "head": 0.342,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.28,
+          "right": 0.226,
+          "foot": 0.053,
+          "head": 0.353,
+          "travel": 0.168,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.272,
+          "right": 0.228,
+          "foot": 0.047,
+          "head": 0.339,
+          "travel": 0.156,
+          "calls": 57
+        },
+        {
+          "key": "recoil",
+          "left": -0.094,
+          "right": 0.394,
+          "foot": 0.069,
+          "head": 0.362,
+          "travel": 0.12,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.568,
+          "right": 0.582,
+          "foot": -0.336,
+          "head": 0.359,
+          "travel": 0.101,
+          "calls": 47
+        }
+      ],
+      "vertices": 29278,
+      "joints": 7,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "water",
+      "w": 1024,
+      "h": 768,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.155,
+          "right": 0.148,
+          "foot": 0.112,
+          "head": 0.658,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.189,
+          "right": 0.129,
+          "foot": 0.084,
+          "head": 0.663,
+          "travel": 0.168,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.183,
+          "right": 0.131,
+          "foot": 0.071,
+          "head": 0.626,
+          "travel": 0.156,
+          "calls": 57
+        },
+        {
+          "key": "recoil",
+          "left": -0.064,
+          "right": 0.249,
+          "foot": 0.101,
+          "head": 0.663,
+          "travel": 0.12,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.319,
+          "right": 0.334,
+          "foot": -0.563,
+          "head": 0.598,
+          "travel": 0.101,
+          "calls": 50
+        }
+      ],
+      "vertices": 29278,
+      "joints": 7,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "water",
+      "w": 768,
+      "h": 1024,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.217,
+          "right": 0.208,
+          "foot": 0.075,
+          "head": 0.504,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.241,
+          "right": 0.195,
+          "foot": 0.074,
+          "head": 0.522,
+          "travel": 0.168,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.234,
+          "right": 0.198,
+          "foot": 0.064,
+          "head": 0.493,
+          "travel": 0.156,
+          "calls": 57
+        },
+        {
+          "key": "recoil",
+          "left": -0.081,
+          "right": 0.345,
+          "foot": 0.095,
+          "head": 0.526,
+          "travel": 0.12,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.441,
+          "right": 0.462,
+          "foot": -0.438,
+          "head": 0.466,
+          "travel": 0.101,
+          "calls": 49
+        }
+      ],
+      "vertices": 29278,
+      "joints": 7,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "water",
+      "w": 844,
+      "h": 390,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.096,
+          "right": 0.091,
+          "foot": 0.112,
+          "head": 0.658,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.116,
+          "right": 0.08,
+          "foot": 0.084,
+          "head": 0.663,
+          "travel": 0.168,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.113,
+          "right": 0.081,
+          "foot": 0.071,
+          "head": 0.626,
+          "travel": 0.156,
+          "calls": 57
+        },
+        {
+          "key": "recoil",
+          "left": -0.039,
+          "right": 0.153,
+          "foot": 0.101,
+          "head": 0.663,
+          "travel": 0.12,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.196,
+          "right": 0.206,
+          "foot": -0.563,
+          "head": 0.598,
+          "travel": 0.101,
+          "calls": 51
+        }
+      ],
+      "vertices": 29278,
+      "joints": 7,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "fire",
+      "w": 1280,
+      "h": 720,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.119,
+          "right": 0.119,
+          "foot": 0.084,
+          "head": 0.669,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.114,
+          "right": 0.139,
+          "foot": 0.057,
+          "head": 0.666,
+          "travel": 0.088,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.159,
+          "right": 0.097,
+          "foot": 0.045,
+          "head": 0.643,
+          "travel": 0.195,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.195,
+          "right": 0.052,
+          "foot": 0.049,
+          "head": 0.65,
+          "travel": 0.123,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.194,
+          "right": 0.281,
+          "foot": -0.608,
+          "head": 0.599,
+          "travel": 0.063,
+          "calls": 51
+        }
+      ],
+      "vertices": 31345,
+      "joints": 8,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "fire",
+      "w": 390,
+      "h": 844,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.256,
+          "right": 0.256,
+          "foot": 0.039,
+          "head": 0.351,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.249,
+          "right": 0.273,
+          "foot": 0.043,
+          "head": 0.358,
+          "travel": 0.088,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.307,
+          "right": 0.225,
+          "foot": 0.034,
+          "head": 0.346,
+          "travel": 0.195,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.432,
+          "right": 0.084,
+          "foot": 0.029,
+          "head": 0.347,
+          "travel": 0.123,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.469,
+          "right": 0.658,
+          "foot": -0.354,
+          "head": 0.361,
+          "travel": 0.063,
+          "calls": 46
+        }
+      ],
+      "vertices": 31345,
+      "joints": 8,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "fire",
+      "w": 1024,
+      "h": 768,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.159,
+          "right": 0.159,
+          "foot": 0.084,
+          "head": 0.669,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.152,
+          "right": 0.185,
+          "foot": 0.057,
+          "head": 0.666,
+          "travel": 0.088,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.212,
+          "right": 0.13,
+          "foot": 0.045,
+          "head": 0.643,
+          "travel": 0.195,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.26,
+          "right": 0.07,
+          "foot": 0.049,
+          "head": 0.65,
+          "travel": 0.123,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.259,
+          "right": 0.375,
+          "foot": -0.608,
+          "head": 0.599,
+          "travel": 0.063,
+          "calls": 51
+        }
+      ],
+      "vertices": 31345,
+      "joints": 8,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "fire",
+      "w": 768,
+      "h": 1024,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.223,
+          "right": 0.223,
+          "foot": 0.053,
+          "head": 0.513,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.22,
+          "right": 0.24,
+          "foot": 0.059,
+          "head": 0.527,
+          "travel": 0.088,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.27,
+          "right": 0.198,
+          "foot": 0.046,
+          "head": 0.507,
+          "travel": 0.195,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.383,
+          "right": 0.074,
+          "foot": 0.04,
+          "head": 0.507,
+          "travel": 0.123,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.358,
+          "right": 0.519,
+          "foot": -0.473,
+          "head": 0.467,
+          "travel": 0.063,
+          "calls": 48
+        }
+      ],
+      "vertices": 31345,
+      "joints": 8,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "fire",
+      "w": 844,
+      "h": 390,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.098,
+          "right": 0.098,
+          "foot": 0.084,
+          "head": 0.669,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.094,
+          "right": 0.114,
+          "foot": 0.057,
+          "head": 0.666,
+          "travel": 0.088,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.13,
+          "right": 0.08,
+          "foot": 0.045,
+          "head": 0.643,
+          "travel": 0.195,
+          "calls": 53
+        },
+        {
+          "key": "recoil",
+          "left": -0.16,
+          "right": 0.043,
+          "foot": 0.049,
+          "head": 0.65,
+          "travel": 0.123,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.16,
+          "right": 0.231,
+          "foot": -0.608,
+          "head": 0.599,
+          "travel": 0.063,
+          "calls": 51
+        }
+      ],
+      "vertices": 31345,
+      "joints": 8,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "strata",
+      "w": 1280,
+      "h": 720,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.144,
+          "right": 0.144,
+          "foot": 0.049,
+          "head": 0.674,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.151,
+          "right": 0.157,
+          "foot": -0.022,
+          "head": 0.65,
+          "travel": 0.207,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.15,
+          "right": 0.148,
+          "foot": 0.024,
+          "head": 0.664,
+          "travel": 0.597,
+          "calls": 55
+        },
+        {
+          "key": "recoil",
+          "left": -0.105,
+          "right": 0.186,
+          "foot": 0.051,
+          "head": 0.671,
+          "travel": 0.603,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.36,
+          "right": 0.364,
+          "foot": -0.713,
+          "head": 0.583,
+          "travel": 0.621,
+          "calls": 53
+        }
+      ],
+      "vertices": 26066,
+      "joints": 6,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "strata",
+      "w": 390,
+      "h": 844,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.306,
+          "right": 0.306,
+          "foot": 0.018,
+          "head": 0.354,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.303,
+          "right": 0.342,
+          "foot": -0.001,
+          "head": 0.35,
+          "travel": 0.207,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.311,
+          "right": 0.3,
+          "foot": 0.027,
+          "head": 0.356,
+          "travel": 0.597,
+          "calls": 55
+        },
+        {
+          "key": "recoil",
+          "left": -0.21,
+          "right": 0.397,
+          "foot": 0.031,
+          "head": 0.361,
+          "travel": 0.603,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.796,
+          "right": 0.817,
+          "foot": -0.406,
+          "head": 0.348,
+          "travel": 0.621,
+          "calls": 48
+        }
+      ],
+      "vertices": 26066,
+      "joints": 6,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "strata",
+      "w": 1024,
+      "h": 768,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.193,
+          "right": 0.193,
+          "foot": 0.049,
+          "head": 0.674,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.202,
+          "right": 0.209,
+          "foot": -0.022,
+          "head": 0.65,
+          "travel": 0.207,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.2,
+          "right": 0.198,
+          "foot": 0.024,
+          "head": 0.664,
+          "travel": 0.597,
+          "calls": 55
+        },
+        {
+          "key": "recoil",
+          "left": -0.14,
+          "right": 0.248,
+          "foot": 0.051,
+          "head": 0.671,
+          "travel": 0.603,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.48,
+          "right": 0.485,
+          "foot": -0.713,
+          "head": 0.583,
+          "travel": 0.621,
+          "calls": 52
+        }
+      ],
+      "vertices": 26066,
+      "joints": 6,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "strata",
+      "w": 768,
+      "h": 1024,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.27,
+          "right": 0.27,
+          "foot": 0.024,
+          "head": 0.517,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.262,
+          "right": 0.301,
+          "foot": -0.003,
+          "head": 0.514,
+          "travel": 0.207,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.275,
+          "right": 0.266,
+          "foot": 0.036,
+          "head": 0.527,
+          "travel": 0.597,
+          "calls": 55
+        },
+        {
+          "key": "recoil",
+          "left": -0.185,
+          "right": 0.35,
+          "foot": 0.043,
+          "head": 0.524,
+          "travel": 0.603,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.664,
+          "right": 0.671,
+          "foot": -0.555,
+          "head": 0.454,
+          "travel": 0.621,
+          "calls": 50
+        }
+      ],
+      "vertices": 26066,
+      "joints": 6,
+      "ended": true,
+      "earned": false
+    },
+    {
+      "id": "strata",
+      "w": 844,
+      "h": 390,
+      "rows": [
+        {
+          "key": "listen",
+          "left": -0.119,
+          "right": 0.119,
+          "foot": 0.049,
+          "head": 0.674,
+          "travel": 0,
+          "calls": 51
+        },
+        {
+          "key": "gather",
+          "left": -0.124,
+          "right": 0.129,
+          "foot": -0.022,
+          "head": 0.65,
+          "travel": 0.207,
+          "calls": 59
+        },
+        {
+          "key": "cast",
+          "left": -0.123,
+          "right": 0.122,
+          "foot": 0.024,
+          "head": 0.664,
+          "travel": 0.597,
+          "calls": 55
+        },
+        {
+          "key": "recoil",
+          "left": -0.086,
+          "right": 0.153,
+          "foot": 0.051,
+          "head": 0.671,
+          "travel": 0.603,
+          "calls": 58
+        },
+        {
+          "key": "answer",
+          "left": -0.296,
+          "right": 0.299,
+          "foot": -0.713,
+          "head": 0.583,
+          "travel": 0.621,
+          "calls": 53
+        }
+      ],
+      "vertices": 26066,
+      "joints": 6,
+      "ended": true,
+      "earned": false
+    }
+  ],
+  "errors": []
+}

@@ -401,8 +401,38 @@ body.trial #fight #meter{background:#211d3af5;border-color:#c09ed3}
 #fight #enemy::-webkit-progress-bar{background:transparent}
 #fight #enemy::-webkit-progress-value{background:#ffd67b;border-bottom:2px solid #e69f50}
 #fight #enemy::-moz-progress-bar{background:#ffd67b}
-#fight #tech button{touch-action:none;user-select:none;position:relative;box-shadow:none}
-#fight #art i{background:#e5ac31}
+/* One command, one hit area. The emblem and key legend share a centreline. */
+#fight #tech{
+ --brass:#dcbb7d;--inlay:#59989660;--face:#194b50;--base:#0b2931;
+ --glyph:22px;--legend:14px;--key:18px;--curve:15px;
+}
+#fight #tech button{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--glyph) auto;
+ justify-items:center;align-content:center;align-items:center;row-gap:3px;
+ position:relative;isolation:isolate;touch-action:none;user-select:none;
+ min-width:0;min-height:44px;padding:2px 0 5px;
+ border-radius:var(--curve);border:1px solid var(--brass);
+ background:radial-gradient(ellipse at 50% 0,var(--face),transparent 90%),linear-gradient(#10383dfc,var(--base));
+ color:#fff4d8;font:700 var(--legend)/1.18 system-ui,sans-serif;
+ box-shadow:inset 0 0 0 2px #092c31,inset 0 0 0 3px var(--inlay),0 2px 0 #05232b,0 3px 8px #04192359;
+}
+#fight #tech button:disabled{opacity:1;--face:#284249;--base:#162e35;--brass:#869894;color:#d1ded8}
+#fight #tech .command{
+ display:flex;align-items:center;gap:5px;white-space:nowrap;position:relative;z-index:1;
+ font-size:inherit;line-height:inherit;letter-spacing:-.02em
+}
+#fight #tech kbd{
+ display:inline-grid;place-items:center;background:#ffefc9;color:#123a3b;min-width:var(--key);height:var(--key);
+ padding:0 3px 1px;border-radius:4px;border:0;box-shadow:0 1px #b3864f;
+ font:800 12px/1 system-ui;letter-spacing:0
+}
+#fight #tech kbd:empty{display:none}
+#fight #tech button:disabled kbd{background:#c5d2c9;box-shadow:none}
+#fight #tech #art i{background:#ffd476;inset:auto auto 3px 11%;height:3px;width:calc(var(--fill,0%)*.78);opacity:1;border-radius:6px}
+#fight #tech #art:enabled{background:#ffda80;color:#283127}
+#fight #tech #art:disabled{color:#d4dfd8}
+#fight #tech #art:enabled kbd{background:#173d41;color:#ffe2a4}
+#fight #tech #art:enabled i{background:#8e6029}
 #fight #dodge:disabled::after{
  content:'';position:absolute;bottom:3px;left:12%;width:76%;height:3px;transform-origin:left;
  transform:scaleX(var(--ready,0));background:#ffdead;border-radius:2px
@@ -415,13 +445,6 @@ body.trial #fight #meter{background:#211d3af5;border-color:#c09ed3}
 }
 body.battling #hud #quest.locked .compass{border-color:#a1fffb}
 body.battling #hud #quest{background:#0c2931ef;border:1px solid #aeb7a9;box-shadow:none}
-@media(pointer:fine) and (min-width:761px) and (min-height:481px){
- body.navigator #fight #tech{background:#0c2931ef;overflow:visible;border-radius:3px;border-color:#aeb7a9}
- body.navigator #fight #tech #art{border-radius:0}
-}
-@media(pointer:coarse),(max-width:760px),(max-height:480px){
- body #fight #tech button{border-radius:14px}
-}
 #note :is(#spar,#range){
  display:flex;min-height:44px;align-items:center;justify-content:center;
  padding:8px 12px;background:#164746;color:#fff1c3;font-weight:700;text-decoration:none;border-radius:6px
@@ -463,15 +486,15 @@ body.sparring:not(.battling) #hint.over{
 #fight #tech #bow:enabled{color:#bcf7dc}
 #fight #tech #strike{--rim:var(--sea)}
 #fight #tech #gun i{
- display:block;position:absolute;bottom:5px;left:50%;transform:translateX(-50%);
- height:4px;width:7px;border-radius:2px;
+ display:block;position:absolute;bottom:4px;left:50%;transform:translateX(-50%);
+ height:3px;width:7px;border-radius:2px;
  background:var(--m,var(--ember));box-shadow:-10px 0 var(--l,var(--ember)),10px 0 var(--r,var(--ember))
 }
 #gun[data-rounds="2"] i{--r:#557070}
 #gun[data-rounds="1"] i{--r:#557070;--m:#557070}
 #gun[data-rounds="0"] i{--r:transparent;--l:transparent;--m:transparent}
 #fight.loadingGun #tech #gun[data-rounds="0"] i{
- left:50%;bottom:2px;height:6px;width:74%;box-shadow:none;
+ left:50%;bottom:2px;height:4px;width:74%;box-shadow:none;
  background:linear-gradient(to right,#fff3 var(--notch),#fff9d9bd var(--notch) var(--edge),#fff3 var(--edge))
 }
 #fight.quick #tech #gun[data-rounds="0"]{background:#b1fdf2;color:#113535;box-shadow:inset 0 0 0 2px #eefffa}
@@ -503,24 +526,18 @@ body.sparring:not(.battling) #hint.over{
 #fight.windShot #tech #gun[data-rounds="0"] i{background:#65480966}
 @media(pointer:fine) and (min-width:761px) and (min-height:481px){
  body.navigator #fight #tech{
-   display:grid;grid-template-columns:repeat(5,1fr) 1.25fr;width:min(640px,calc(100% - 210px));
-   background:linear-gradient(180deg,#112e37ed,#0a232bdd);border-color:#d2cdb07a;box-shadow:0 3px 14px #041f3066
+   display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(616px,calc(100% - 210px));
+   left:50%;right:auto;transform:translateX(-50%);gap:8px;
+   --glyph:26px;--legend:15px;--key:19px;--curve:18px;
  }
- body.navigator #fight #tech button{min-width:0;min-height:49px;padding:4px 2px;font-size:15px}
-}
-@media(pointer:coarse),(max-width:760px),(max-height:480px){
- #fight #tech button{background:#102d34ea;color:#fff3db;border:1px solid #f8ecbb8a;border-radius:16px}
- #fight #tech button:disabled{opacity:.84;background:#1b303ceb;color:#cad8ce}
- #fight #tech #gun{color:#ffdfa3}
- #fight #tech #strike{background:#174e5bef;color:#cdfff5}
-
+ body.navigator #fight #tech button{height:70px;min-width:0}
 }
 @media(pointer:coarse) and (min-width:289px) and (min-height:481px),(min-width:289px) and (max-width:760px) and (min-height:481px){
  body.battling #tech{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:min(228px,78vw)}
  body.battling #tech button{min-width:0;min-height:53px;padding:3px}
 }
 @media(min-width:482px) and (max-height:480px) and (min-height:301px){
- body.battling #tech{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(423px,calc(100% - 228px))}
+ body.battling #tech{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:clamp(284px,calc(100% - 228px),423px)}
  body.battling #tech button{min-width:0;padding:3px}
 }
 @media(min-width:400px) and (max-width:414px) and (max-height:300px){
@@ -558,38 +575,42 @@ body.sparring:not(.battling) #hint.over{
 #fight #tech #bow{--tile:80%}
 #fight #tech #art{--tile:100%}
 #fight #tech button::before{
- content:"";display:inline-block;width:21px;height:21px;position:relative;z-index:1;vertical-align:-5px;
- margin-right:7px;background:currentColor;mask:url(./actions.svg) var(--tile) center / 600% 100% no-repeat
+ content:"";display:block;width:var(--glyph);height:var(--glyph);margin:0;position:relative;
+ background:linear-gradient(145deg,#fffcde 8%,var(--enamel,#ffd687) 68%,#e8a858);
+ mask:url(./actions.svg) var(--tile) center / 600% 100% no-repeat;
 }
+#fight #tech #strike{--enamel:#8ff4da}
+#fight #tech #spell{--enamel:#efb9ff}
+#fight #tech #bow{--enamel:#afeed9}
+#fight #tech button:disabled::before{background:#b7c9c5}
+#fight:is(.quick,.windShot,[data-post="gun"]) #tech #gun:enabled::before,
+#fight:is(.primed,.windBud) #tech #spell:enabled::before,
+#fight:is(.swordMark,.accent,[data-timing="return"],[data-timing="parry"]) #tech #strike::before,
+#fight[data-timing="step"] #tech #dodge:enabled::before,#fight #tech #art:enabled::before{background:currentColor}
 #fight #tech button>*{pointer-events:none}
-#fight #art i{pointer-events:none;opacity:.5}
 #fight #tech button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 #fight #meter .vital{height:8px;display:flex;background:#405254}
 #fight #meter #enemy{height:100%}
 #fight #meter #tell{min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
-@media(pointer:fine) and (min-width:761px) and (min-height:481px){
- body.navigator #fight #tech{
-   border-radius:10px;overflow:hidden;gap:0;
-   box-shadow:inset 0 0 0 2px #0f292f82,0 3px 9px #04253b6e
- }
- #fight #tech button{white-space:normal}
- #fight #tech #gun i{left:64%;bottom:6px}
-}
-@media(pointer:fine) and (min-width:761px) and (max-width:849px) and (min-height:481px){
- #fight #tech button::before{margin-right:3px;width:17px;height:17px;vertical-align:-3px}
- body.navigator #fight #tech button{font-size:14px}
-}
 @media(pointer:coarse),(max-width:760px),(max-height:480px){
- #fight #tech button::before{display:block;margin:0 auto 1px;height:18px;width:18px}
- #fight #tech button{line-height:17px}
- #fight #tech #gun{padding-bottom:8px}
- #fight #tech #gun i{bottom:4px}
- #fight #tech #art span{z-index:1}
- #fight #tech #art:enabled span{font-size:13px}
+ #fight #tech{--glyph:19px;--curve:13px;--legend:14px}
+ #fight #tech button{row-gap:1px;padding:1px 0 6px}
+ #fight #tech .command{gap:3px}
 }
-@media(max-height:300px),(max-width:288px){
- #fight #tech button::before{width:15px;height:15px}
- #fight #tech #gun i{height:3px;bottom:3px}
+@media(max-height:300px),(max-width:481px) and (max-height:700px),(max-width:565px) and (max-height:480px){
+ #fight #tech{--glyph:16px;--curve:10px;--legend:13px}
+ #fight #tech #gun i{height:2px;bottom:3px}
+}
+/* Leave a dedicated strip for ammunition and charging below the caption. */
+@media(min-width:289px) and (min-height:301px){
+ body.battling #fight #tech button{min-height:50px}
+}
+@media(min-height:701px) and (pointer:coarse), (min-height:701px) and (max-width:760px){
+ body.battling #fight #tech button{min-height:58px}
+}
+@media(min-width:482px) and (max-width:650px) and (min-height:301px) and (max-height:480px){
+ body.battling #stick,body.battling #leap{width:74px;height:74px}
+ body.battling #tech{right:50%;translate:50% 0}
 }
 @media(max-height:480px) and (min-width:400px){
  #fight #meter .vital{height:6px}
@@ -744,14 +765,44 @@ body:has(#signalStart[open]) :is(#hint,#use,#hud,#controls,#stick,#chapter,#leap
 }
 
 /* 수첩에 끼운 길 표지. 다음 경유지와 목적지가 다를 때 한 줄을 덧붙인다. */
+/* A brass compass and a short entry on the current page of the log. */
 #guideStep:not([hidden]){
- clear:both;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 13px;align-items:center;
- padding:11px 0;margin:12px 0;border-block:1px solid #b69556;
+ clear:both;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;
+ padding:12px 0 5px;margin:13px 0 0;border-top:1px solid #b69556;
  color:#124842;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere;line-height:1.4;
 }
+#guideStep .bearing{position:relative;padding-left:50px}
+#guideStep .bearing::before{
+ content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:39px;height:39px;
+ background:#144a49 url('../ui/navigation-rose.webp') center/113% no-repeat;border:1px solid #a7702b;
+ box-shadow:0 0 0 2px #dec395;border-radius:50%
+}
 #guideStep small,#guideStep strong,#beyond:not(:empty){display:block}
-#guideStep small,#beyond{font-size:14px;color:#83411c}
-#guideStep strong{font-size:17px}
+#guideStep small,#beyond{font:600 14px/1.5 system-ui;color:#83411c}
+#guideStep strong{font:700 20px/1.46 var(--letter)}
+#taskDetail{padding:0 0 3px;border-bottom:1px solid #b69556;margin:0 0 12px;overflow-wrap:anywhere;word-break:keep-all}
+#note #taskBrief{margin:4px 0 6px;color:#123e40;font-weight:600}
+#milestones{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;margin:7px 0 0;font:600 14px/1.55 system-ui;color:#266054}
+#milestones:empty{display:none}
+#milestones li::before{content:"✓";margin-right:.38em;color:#21715f;font-weight:900}
+#milestones li[data-count]::before{content:"◆";font-size:11px}
+#guideStep:has(#guideAction[hidden]){grid-template-columns:minmax(0,1fr)}
+#routeHelp summary{font-size:15px;line-height:22px;min-height:44px;padding:11px 0;cursor:pointer;color:#80401b;font-weight:700}
+#routeHelp summary:focus-visible{outline:2px solid #165753}
+#note #wayHelp{white-space:pre-line;margin:0 0 10px;padding-left:10px;border-left:3px solid #bc8951}
+#targetFlag{
+ position:fixed;top:0;left:0;pointer-events:none;z-index:2;white-space:nowrap;
+ padding:3px 11px 4px;border-radius:18px;border:1px solid #ffdb85;box-shadow:0 2px 6px #102c3490;
+ background:#0b3436ed;color:#fff5d5;font:700 15px/1.35 system-ui
+}
+#targetFlag::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);
+ border:6px solid transparent;border-top:8px solid #ffdb85;filter:drop-shadow(0 1px 1px #18222d)}
+body:is(.filming,.inside,.battling,.sailing) #targetFlag,body:has(#chat[open],#note[open]) #targetFlag{display:none}
+@media(max-width:330px),(min-width:500px) and (max-width:810px) and (max-height:480px){
+ #guideStep .bearing{padding-left:0}
+ #guideStep .bearing::before{display:none}
+ #guideStep strong{font-size:17px}
+}
 #guideAction{
  min-width:44px;min-height:44px;padding:8px 13px;max-width:100%;white-space:normal;
  font:700 15px/1.36 system-ui;border:1px solid #135551;border-radius:7px;background:#135551;color:#fff7dd
@@ -773,4 +824,58 @@ body:has(#signalStart[open]) :is(#hint,#use,#hud,#controls,#stick,#chapter,#leap
  body.navigator:not(.battling) #hud #quest{min-width:44px;white-space:normal}
  body #hud #quest>span:not(.compass){min-width:0;overflow-wrap:anywhere}
  body #hud #goal{word-break:keep-all;overflow-wrap:anywhere}
+}
+
+/* A single shared weapon pad for field and court. Keep four live controls
+   inside the safe area, even while the player holds the stick. */
+body.inside.purifying #fight #tech{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;
+ width:min(386px,54vw);left:auto;right:max(18px,env(safe-area-inset-right));
+ bottom:max(18px,env(safe-area-inset-bottom));transform:none;translate:none;
+}
+body.inside.purifying #fight #tech :is(#bow,#art){display:none}
+body.inside.purifying #fight #tech button{min-width:44px;height:70px}
+body.inside.purifying #fight #tech #spell::after{
+ content:"";position:absolute;left:13%;bottom:3px;width:74%;height:3px;transform-origin:left;
+ transform:scaleX(var(--charge,0));background:var(--petal);border-radius:3px
+}
+body.inside.purifying #fight #meter{
+ width:min(350px,40vw);top:var(--top);left:50%;padding:7px 12px;
+ grid-template-columns:1fr auto;gap:4px;transform:translateX(-50%);
+  background:linear-gradient(105deg,#0b2932f7,#173c3bf5,#0e2b33f7);border-radius:14px;border-color:#dfbe82;
+}
+body.inside.purifying #meter #tell{grid-area:3/1/4/3;min-width:0;width:100%;text-align:center;white-space:normal;line-height:1.2}
+body.inside.purifying #meter #monster{grid-area:1/2}
+body.inside.purifying #meter .vital{grid-area:2/1/3/3}
+body.inside.purifying #meter #hearts{font-size:16px}
+body.inside.purifying #hint:empty,body.inside.purifying #chapter{display:none}
+@media(max-width:760px),(max-height:530px){
+ body.inside.purifying #fight #tech{
+  --glyph:19px;--legend:14px;--key:16px;--curve:13px;
+  grid-template-columns:repeat(2,minmax(44px,1fr));gap:7px;width:min(148px,48vw);
+  bottom:max(10px,env(safe-area-inset-bottom));right:max(10px,env(safe-area-inset-right))
+ }
+ body.inside.purifying #fight #tech button{height:clamp(50px,7dvh,58px);row-gap:1px;padding:1px 0 6px}
+ body.inside.purifying #quest{display:none}
+ body.inside.purifying #fight #meter{
+  left:max(6px,env(safe-area-inset-left));top:max(5px,env(safe-area-inset-top));transform:none;
+  width:min(256px,calc(100% - 118px));padding:5px 8px;font-size:13px
+ }
+ body.inside.purifying #meter #hearts{font-size:14px}
+}
+@media(max-width:310px){
+ body.inside.purifying #fight #meter{width:calc(100% - 65px);padding:4px}
+ body.inside.purifying #meter #monster{display:none}
+ body.inside.purifying #fight #tech{right:4px;width:96px;gap:4px}
+ body.inside.purifying #fight #tech button{font-size:13px}
+ body.inside.purifying #stick{width:66px;height:66px;left:5px}
+}
+@media(max-height:265px){
+ body.inside.purifying #fight #meter{width:124px;padding:3px 5px}
+ body.inside.purifying #fight #tech{width:101px;right:4px;bottom:4px}
+ body.inside.purifying #meter #monster{display:none}
+ body.inside.purifying #meter #tell{font-size:12px;display:block;word-break:normal}
+ body.inside.purifying #fight #meter{grid-template-columns:minmax(0,1fr) auto}
+ body.inside.purifying #fight #tech{--glyph:16px;--legend:13px}
+ body.inside.purifying #fight #tech button{height:44px}
 }

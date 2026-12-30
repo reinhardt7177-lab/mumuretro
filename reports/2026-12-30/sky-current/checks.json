@@ -1,0 +1,404 @@
+[
+  {
+    "cmd": "node --experimental-vm-modules tools/check-source.cjs",
+    "status": 0,
+    "time": 674,
+    "summary": "PASS 429 source modules, 1380 local imports, 19 vendor hashes, music paths\n"
+  },
+  {
+    "cmd": "node tools/check-save.mjs",
+    "status": 0,
+    "time": 78,
+    "summary": "PASS save roundtrip, backup, invalid JSON/version/vector/dials, unavailable storage, quota preserves original\n"
+  },
+  {
+    "cmd": "node tools/check-audio.cjs",
+    "status": 0,
+    "time": 85,
+    "summary": "{\"pass\":true,\"checks\":[\"combat samples, counters and spell release\",\"crossfade immediate mute\",\"mute throughout fades\",\"custom volume restoration\",\"rapid transition cleanup\",\"persistent mute\",\"storage-denied fallback\",\"nine scene mappings and unknown scene fallback\"],\"pendingFrames\":0}\n"
+  },
+  {
+    "cmd": "node --experimental-vm-modules tools/check-state.cjs",
+    "status": 0,
+    "time": 405,
+    "summary": "n\",\"MapPage\"],\"checks\":[\"lab real interaction and portal visuals\",\"reseeded harvested site restore\",\"bait is not charged twice\",\"approaching and caught trap visuals\",\"invalid inventory rejected\",\"kitchen plates and made recipes\",\"map 20000-cell roundtrip and canvas reconstruction\",\"invalid map remains unchanged\",\"map view scale, meridian, south pole and damaged survey fallback\"],\"map\":{\"seen\":936,\"total\":20000,\"percent\":4.7}}\n"
+  },
+  {
+    "cmd": "node --experimental-vm-modules tools/check-twin-guidance-unit.cjs",
+    "status": 0,
+    "time": 111,
+    "summary": "a nearest empty cell\nPASS guide approach has a small interaction tolerance\nPASS wrong full layout explains heavier side and retry\nPASS solved points past second door\nPASS crossed door resumes lever guidance\nPASS held box excluded from two per-pan counts\nPASS near placement keeps touch action prefix\nPASS guidance is read-only\nPASS existing codec validity and solve requirements\nPASS nearest empty choice does not use box weights\n"
+  },
+  {
+    "cmd": "node tools/check-web-rebuild.cjs",
+    "status": 0,
+    "time": 297,
+    "summary": "PASS clean and repeat builds in a Korean path\n"
+  },
+  {
+    "cmd": "node tools/check-planet-v2.mjs",
+    "status": 0,
+    "time": 92,
+    "summary": "PASS 2.0 mill, restored progress, Lumira, bow and dodge\n"
+  },
+  {
+    "cmd": "node tools/check-journey.mjs",
+    "status": 0,
+    "time": 75,
+    "summary": "PASS shared progress, original saves, stale tabs, practice, gate locks and recovery\n"
+  },
+  {
+    "cmd": "node tools/check-story-roads.mjs",
+    "status": 0,
+    "time": 129,
+    "summary": "PASS | 2 repairs, 6 leaf orders, 120 shrine orders, 5184 manual routes, all six winds and 3 return ports\n"
+  },
+  {
+    "cmd": "node tools/check-local-trail.mjs",
+    "status": 0,
+    "time": 185,
+    "summary": "PASS local pier, glacier, obstructions and fallback to full search\n"
+  },
+  {
+    "cmd": "node tools/check-scene-memory.mjs",
+    "status": 0,
+    "time": 57,
+    "summary": "PASS | interrupted scenes, cabin and temple precedence, no replay writes, old or invalid saves\n"
+  },
+  {
+    "cmd": "node tools/pack-waymarks.mjs --check",
+    "status": 0,
+    "time": 80,
+    "summary": "5 waymarks, 401832 bytes, full balance library 11369920 bytes\n"
+  },
+  {
+    "cmd": "node tools/pack-shrine-models.mjs --check",
+    "status": 0,
+    "time": 680,
+    "summary": "PASS 47 coast models, exact geometry and base maps 151647724 48956728\n"
+  },
+  {
+    "cmd": "node tools/pack-voyage.mjs --check",
+    "status": 0,
+    "time": 133,
+    "summary": "PASS 19 lossless voyage packs 10573784 → 5118130 bytes\n"
+  },
+  {
+    "cmd": "node tools/pack-enamel.mjs --check",
+    "status": 0,
+    "time": 231,
+    "summary": "shadow 1536 1536 3772660 -> 2583557 verified payload\nsift 1536 1536 4037984 -> 2711306 verified payload\nbalance 1536 1712 4835004 -> 2975846 verified payload\nwater 1536 1712 4865952 -> 2965935 verified payload\nfire 1536 1536 4350648 -> 3038412 verified payload\nstrata 1536 1536 3975884 -> 2729711 verified payload\nPASS | 6 figures 14696448 pixels 25838132 -> 17004767 bytes\n"
+  },
+  {
+    "cmd": "node tools/check-wind-post.mjs",
+    "status": 0,
+    "time": 160,
+    "summary": "PASS 3 lenses, journal, isolated saves, walking directions, map, 146 Blender meshes and 3 paintings\n"
+  },
+  {
+    "cmd": "node --experimental-vm-modules tools/check-scene-ray-query.cjs --tmp",
+    "status": 0,
+    "time": 236,
+    "summary": "ve\nPASS direct instance transforms parent movement and instance count changes refit immediately\nPASS raw vertex edits attribute replacement and draw ranges update without mutating geometry boxes\nPASS membership duplicates and equal-distance order match original object arrays\nPASS custom morph and skinned meshes retain original fallback queries\nPASS spatial broad phase cuts distant mesh queries while preserving hits and misses\n"
+  },
+  {
+    "cmd": "node tools/check-terrain-corners.mjs",
+    "status": 0,
+    "time": 58,
+    "summary": "PASS exact terrain corners, shared positions, subarrays, seams and distinct coordinates\n"
+  },
+  {
+    "cmd": "node tools/check-world-stream.mjs",
+    "status": 0,
+    "time": 79,
+    "summary": "PASS terrain seams, feature retention, LOD hysteresis, prefetch and eviction\n"
+  },
+  {
+    "cmd": "node tools/check-village-draw.mjs",
+    "status": 0,
+    "time": 420,
+    "summary": "PASS watermill town · deck, tiled houses, belfry, wheel 8283948 bytes · alleys [ 53580, 42480, 29248 ]\n"
+  },
+  {
+    "cmd": "node tools/check-welcome.mjs",
+    "status": 0,
+    "time": 54,
+    "summary": "PASS seven faces, 15120 eyelid samples, working hands and a single greeting\n"
+  },
+  {
+    "cmd": "node tools/check-current.mjs",
+    "status": 0,
+    "time": 61,
+    "summary": "PASS first flight, six distinct purification sequences, dodge, counter, retry\n"
+  },
+  {
+    "cmd": "node tools/check-sky-current.mjs",
+    "status": 0,
+    "time": 100,
+    "summary": "balance moves 10 sec 15.20 stationary seals 2\nshadow moves 7 sec 15.20 stationary seals 2\nsift moves 6 sec 15.90 stationary seals 1\nwater moves 7 sec 17.57 stationary seals 2\nfire moves 7 sec 15.20 stationary seals 1\nstrata moves 9 sec 19.80 stationary seals 1\nPASS Blender meshes, bells, six active victories and six stationary losses at 30/60/120 Hz\n"
+  },
+  {
+    "cmd": "node tools/check-wind-song.mjs",
+    "status": 0,
+    "time": 51,
+    "summary": "PASS wind song order, duplicates, incomplete song, reload, legacy and malformed saves\n"
+  },
+  {
+    "cmd": "node tools/check-frost.mjs",
+    "status": 0,
+    "time": 86,
+    "summary": "PASS 헤엄 불가 24방향 · 바위 셋 · 떠오르는 우체통 · 발판 한도 · 땅 제외\n"
+  },
+  {
+    "cmd": "node tools/check-chapters.mjs",
+    "status": 0,
+    "time": 67,
+    "summary": "PASS 장 일곱 · 겪은 일만 기록 · 목표창 10상태 · 말투\n"
+  },
+  {
+    "cmd": "node tools/check-postmark.mjs",
+    "status": 0,
+    "time": 56,
+    "summary": "PASS 붉은 매듭과 흰 실 · 선택 편지 64갈래 · 늦은 밤빵 · 기록 복원 · 두 결말 화면\n"
+  },
+  {
+    "cmd": "node tools/check-lake-notes.mjs",
+    "status": 0,
+    "time": 58,
+    "summary": "PASS | 1,024 seasonal cases, submerged box, no premature discovery, no duplicate rewards\n"
+  },
+  {
+    "cmd": "node tools/check-question-page.mjs",
+    "status": 0,
+    "time": 68,
+    "summary": "PASS | eleven places, ink layout with 40 letters, punctuation and supplementary characters\n"
+  },
+  {
+    "cmd": "node tools/check-unseal.mjs",
+    "status": 0,
+    "time": 54,
+    "summary": "PASS 여신 여섯 · 배운 물음과 구한 여신 분리 · 연습전과 중복 저장 필터\n"
+  },
+  {
+    "cmd": "node tools/check-return-letter.mjs",
+    "status": 0,
+    "time": 60,
+    "summary": "PASS 128 combinations of postmark, orb and reply. Each shelf contains six places.\n"
+  },
+  {
+    "cmd": "node tools/check-room-batches.mjs",
+    "status": 0,
+    "time": 103,
+    "summary": "PASS | shrine render batches, restored layers, shared changes, doors, transforms, shadows and frustum\n"
+  },
+  {
+    "cmd": "node tools/check-enamel-motion.mjs",
+    "status": 0,
+    "time": 335,
+    "summary": "balance 24736 vertices 11 joints 18 cm at launch\nshadow 14693 vertices 7 joints 25 cm at launch\nsift 22941 vertices 9 joints 23 cm at launch\nwater 29278 vertices 7 joints 14 cm at launch\nfire 31345 vertices 8 joints 19 cm at launch\nstrata 26066 vertices 6 joints 58 cm at launch\nPASS | 6 Blender actions, exact rest poses, rigid pivots, optical geometry unchanged, quiet mode\n"
+  },
+  {
+    "cmd": "node tools/check-starlit-assets.mjs",
+    "status": 0,
+    "time": 476,
+    "summary": "airworks 10 253404 => 75433\ndistance 6 31412 => 8724\ndrifts 10 263428 => 77015\nletters 8 548284 => 189210\nminnows 4 141008 => 48219\nneighbours 21 750984 => 304586\nobservatories 18 613544 => 217000\norchard 20 1329056 => 533474\nreader 5 245436 => 89029\nstations 10 437388 => 144631\ntailoring 20 653624 => 263475\nwaterworks 9 305372 => 92029\ntackle 13 672320 => 236285\nPASS 165 meshes 243602 triangles 6386760 bytes => 2318185 bytes\n"
+  },
+  {
+    "cmd": "node tools/check-gale.mjs",
+    "status": 0,
+    "time": 678,
+    "summary": "PASS 맨몸 최북 -11.1 · 벽으로 건너기 최장 14.0초 · 지붕 18 · 기둥 9 · 벽 자리\n"
+  },
+  {
+    "cmd": "node tools/check-hidden.mjs",
+    "status": 0,
+    "time": 420,
+    "summary": "PASS 언덕에 가린 것 1129/4000, 보이는 것을 뺀 일 없음\n"
+  },
+  {
+    "cmd": "node tools/check-mane.mjs",
+    "status": 0,
+    "time": 1096,
+    "summary": "PASS 서리갈기: 연타·피하기만으로 0/160 · 눈벽 40/40, 보통 17초 · 서툰 아이 25/40\n"
+  },
+  {
+    "cmd": "node tools/check-blade.mjs",
+    "status": 0,
+    "time": 72,
+    "summary": "PASS 3단 칼질 · 피해 1/2/4 · 밀림 0.23→0.94m · 굳음 0.32→0.68초\n"
+  },
+  {
+    "cmd": "node tools/check-footwork.mjs",
+    "status": 0,
+    "time": 127,
+    "summary": "PASS 회피와 되베기 · 기본/네이티브 · 30/60/90/144Hz · 선입력, 헛손질, 사거리, 벽, 약점, 초기화\n"
+  },
+  {
+    "cmd": "node tools/check-wind-return.mjs",
+    "status": 0,
+    "time": 207,
+    "summary": "PASS 바람 반격 · 기본/네이티브 30/60/90/144 Hz · 한 번에 한 무기, 빈 약실, 별무늬, 짧게/길게, 취소, 엄폐, 기한\n"
+  },
+  {
+    "cmd": "node tools/check-pilot-face.mjs",
+    "status": 0,
+    "time": 95,
+    "summary": "PASS · eye lids, lashes, smile, focus, glance, hair and quiet mode at 30, 60, 90, 144 Hz\n"
+  },
+  {
+    "cmd": "node tools/check-pilot-rig.mjs",
+    "status": 0,
+    "time": 224,
+    "summary": "PASS · 24 joints, identical hands, packed maps and live expression ranges {\n  tris: 83490,\n  verts: 57871,\n  bytes: 4054848,\n  shapes: { Blink: 29.1, Drift: 37.3, Smile: 5.3, Engage: 8, Glance: 7.9 }\n}\n"
+  },
+  {
+    "cmd": "node tools/check-pilot-lids.mjs",
+    "status": 0,
+    "time": 678,
+    "summary": "97%\n45° 19511 px squint 84.68%, half 46.55%, closed 0%, pain 0%, glance 100.19%\n-75° 8385 px squint 84.2%, half 46.23%, closed 0%, pain 0%, glance 99.61%\n75° 8687 px squint 84.13%, half 46.09%, closed 0%, pain 0%, glance 100.35%\n-90° 5952 px squint 84.61%, half 46.45%, closed 0%, pain 0%, glance 99.4%\n90° 5986 px squint 84.45%, half 46.39%, closed 0%, pain 0%, glance 100.42%\nPASS · corneas and lids across seven viewing angles\n"
+  },
+  {
+    "cmd": "node tools/check-pilot-grip.mjs",
+    "status": 0,
+    "time": 71,
+    "summary": "PASS · independent gloves, 30–144 Hz, trigger, reload, charge and release { triggerMm: 27.23, openMm: 94.41 }\n"
+  },
+  {
+    "cmd": "node tools/check-pilot-fittings.mjs",
+    "status": 0,
+    "time": 1837,
+    "summary": "ntact distances in mm {\n  wrist: 52.71,\n  axis: 2.93,\n  trigger: 10.1,\n  stock: 9.59,\n  seat: 6.58,\n  refill: 10.06,\n  hilt: 2.18,\n  pistol: 4.13,\n  magic: 42.2\n}\nPASS · 1220 travel frames, reading and holstering · closest book/scope clearance in mm 16.68 16.39\nPASS · belt pins, max distance to uniform in mm { travelError: 1.1, poseError: 1.1, locations: 1259 }\nPASS · 1110 complete weapon views, smallest screen margin 11.3 px\n"
+  },
+  {
+    "cmd": "node tools/check-arsenal.mjs",
+    "status": 0,
+    "time": 159,
+    "summary": "PASS 별총 30/60/90/144 Hz · 사선/재장전 · 무늬 연계 · 충전 3단계 · 중단/회피 · 박자 베기\n"
+  },
+  {
+    "cmd": "node tools/check-tern.mjs",
+    "status": 0,
+    "time": 152,
+    "summary": "PASS 나루 대련장 · 진입, 세 자세와 세 가지 무기, 맨몸 회피, 승패·기권·소인 복원 (30/60/90/144 Hz)\n"
+  },
+  {
+    "cmd": "node tools/check-dispatch.mjs",
+    "status": 0,
+    "time": 152,
+    "summary": "PASS 역풍의 편지 · 24가지 순서·주사율 조합, 중복·회피·실패·중단·자동 발사·복원\n"
+  },
+  {
+    "cmd": "node tools/check-pad.mjs",
+    "status": 0,
+    "time": 50,
+    "summary": "PASS 게임패드 · 스틱, 방아쇠, 중단과 기기 전환, 진동 요청·거절, 전투 문구\n"
+  },
+  {
+    "cmd": "node tools/check-dodge-input.mjs",
+    "status": 0,
+    "time": 55,
+    "summary": "PASS touch · short flick · one lane · continuous input · stale capture · cancel · blur · deck unchanged\n"
+  },
+  {
+    "cmd": "node tools/check-gear.mjs",
+    "status": 0,
+    "time": 175,
+    "summary": "PASS 옷 4벌 · 별빛은 닿아야 참 · 필살기로도 갑옷은 못 뚫음 · 별들판 방울이 · 걸어가야 친해짐 · 물길은 두 발로\n"
+  },
+  {
+    "cmd": "node tools/check-score.mjs",
+    "status": 0,
+    "time": 64,
+    "summary": "PASS 악보 10곡 · 조각과 전곡 · 싸움은 바로 · 경계에서 안 널뜀 · 끄면 조용\n"
+  },
+  {
+    "cmd": "node tools/check-foes.mjs",
+    "status": 0,
+    "time": 97,
+    "summary": "PASS 새 적 셋 · 연타로는 안 되고 약점으로는 된다: 돌등이 2초 물렁이 2초 깃털이 2초(활 없이 3초)\n"
+  },
+  {
+    "cmd": "node tools/check-seeds.mjs",
+    "status": 0,
+    "time": 108,
+    "summary": "PASS 별씨 12 · 다섯 가지 모두 실제 걸음으로 닿음 · 걸어서는 늦고 달리면 됨 · 넷마다 생명 한 칸\n"
+  },
+  {
+    "cmd": "node tools/check-pace.mjs",
+    "status": 0,
+    "time": 109,
+    "summary": "PASS 느린 기기: 일감 먼저, 흐리기는 효과가 있을 때만 · 먼 점은 빼고 다가가면 돌려놓음\n"
+  },
+  {
+    "cmd": "node tools/check-lane.mjs",
+    "status": 0,
+    "time": 51,
+    "summary": "PASS 범선 항로: 3·5, 4·5, 3·4, 5·4, 3·6, 셋째는 더하기, 단서에 답 없음\n"
+  },
+  {
+    "cmd": "node tools/check-engine.mjs",
+    "status": 0,
+    "time": 105,
+    "summary": "PASS 엔진: 숫자 6300가지가 모두 풀림, 불 다섯 답 하나씩, 켠 불은 남음, 수첩은 답을 안 흘림, 별바다는 놓쳐도 도착\n"
+  },
+  {
+    "cmd": "node tools/check-field.mjs",
+    "status": 0,
+    "time": 140,
+    "summary": "PASS 땅 · 최고 25.1 · 골 0.4 · 끝까지 117u\nPASS 후보 99 개를 걸어서 만져 봄\nPASS 덫 넷 · 맞는 미끼와 틀린 미끼\nPASS 요리 6 가지\nPASS 활공 한 번에 깃털 셋, 8초\nPASS 별나무 둥지는 노래 뒤에만 열리고 편지는 읽은 뒤에만 남는다\nPASS 저장과 1.0 기록 이어받기\n"
+  },
+  {
+    "cmd": "node tools/check-lumira.mjs",
+    "status": 0,
+    "time": 1150,
+    "summary": "PASS 루미라 · 벽 없이 0승 · 읽으면 30/30승 44초 · 서툴러도 3번 안에 · 나비춤 · 말\n"
+  },
+  {
+    "cmd": "node tools/check-crown.mjs",
+    "status": 0,
+    "time": 134,
+    "summary": "PASS 루미라 보석 · 30/60/90/144 Hz · 저공 반사 · 가림 · 세 발 · 움직이며 만개 · 화살 · 초기화\n"
+  },
+  {
+    "cmd": "node tools/check-plunge.mjs",
+    "status": 0,
+    "time": 128,
+    "summary": "PASS 낙하 베기 · 30/60/90/144 Hz · 사전 입력 · 3거리 · 착지 동기 · 높은 벽·낮은 턱 · 뒤늦은 장애물 · 초기화\n"
+  },
+  {
+    "cmd": "node tools/check-moon-lesson.mjs",
+    "status": 0,
+    "time": 79,
+    "summary": "PASS camera-relative wall hints, real shelter and lift at 366 headings, keyboard, touch and gamepad\n"
+  },
+  {
+    "cmd": "node tools/check-stir.mjs",
+    "status": 0,
+    "time": 145,
+    "summary": "PASS stir: 지렛대·그림자·자석돌·얼음 뚜껑·용암이 배운 대로만 풀리고, 건너뛰면 안 풀린다\n"
+  },
+  {
+    "cmd": "node tools/check-layers.mjs",
+    "status": 0,
+    "time": 804,
+    "summary": "PASS 눈언덕: 위에서부터만 녹음 · 높이가 같아도 다른 때 · 어떻게 파도 막히지 않음(144번 파기) · 자국 66\n"
+  },
+  {
+    "cmd": "node tools/check-last.mjs",
+    "status": 0,
+    "time": 386,
+    "summary": "PASS 종장: 겪은 자리에서만 세 장 · 바람 넷을 12초에 갈아탐 · 떨어져도 다시 뜸 · 저장\n"
+  },
+  {
+    "cmd": "node tools/build-web.cjs",
+    "status": 0,
+    "time": 5091,
+    "summary": "Built 918 runtime files into dist; source, reports, Blender originals and classroom server excluded.\n"
+  },
+  {
+    "cmd": "node tools/check-web-release.cjs",
+    "status": 0,
+    "time": 2480,
+    "summary": "PASS 2.0 terrain, three visit tags and 918 published file hashes\n"
+  }
+]

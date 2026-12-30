@@ -23,6 +23,7 @@ const start=process.env.HORIZONTAL?landscape:portrait;
    p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
    p.on('console',e=>{if(e.type()==='error'&&!e.text().includes('favicon')){errors.push(e.text().slice(0,300));console.error(errors.at(-1))}});
    await p.route('**/counter.js',r=>r.fulfill({body:'',contentType:'application/javascript'}));
+   await p.addInitScript({path:require.resolve('./arena-pilot.cjs')});
    await p.addInitScript(()=>{
      const raf=window.requestAnimationFrame.bind(window);
      const samples=window.samples={};let last,links=0,buffers=0;
@@ -31,7 +32,7 @@ const start=process.env.HORIZONTAL?landscape:portrait;
        window.addEventListener(type,e=>{
          const a=window.preview?.temple?.battle;
          if(!a)return;
-         input.push({at:Date.now(),time:performance.now(),event:type,id:e.pointerId,target:e.target.id,x:e.clientX,y:e.clientY,phase:a.phase,lane:a.lane,safe:a.safe,remaining:a.left});
+         input.push({at:Date.now(),time:performance.now(),event:type,id:e.pointerId,target:e.target.id,x:e.clientX,y:e.clientY,phase:a.phase,player:[a.x,a.z],remaining:a.left});
        },true);
      }
      const proto=WebGL2RenderingContext.prototype,link=proto.linkProgram,create=proto.createBuffer;
@@ -48,7 +49,7 @@ const start=process.env.HORIZONTAL?landscape:portrait;
            const rig=s&&a.actor.body;
            const pose=rig&&(!samples[key]||samples[key].length<25)?[rig.position.toArray(),rig.matrixWorld.elements.slice(12,15),rig.userData.head?.matrixWorld.elements.slice(12,15)]:undefined;
            (samples[key]??=[]).push({t:start,gap:last?start-last:0,cpu:performance.now()-start,links,buffers,made,pose,calls,triangles,
-             phase:s?.phase,x:s?.lane??a.actor.position.x,z:a.actor.position.z,width:g.renderer.domElement.width,ratio:g.renderer.domElement.width/innerWidth});
+             phase:s?.phase,x:s?.x??a.actor.position.x,z:s?.z??a.actor.position.z,width:g.renderer.domElement.width,ratio:g.renderer.domElement.width/innerWidth});
          }
          last=start;
        }
@@ -80,14 +81,6 @@ const start=process.env.HORIZONTAL?landscape:portrait;
    };
    const send=(type,touchPoints)=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
    const release=()=>send('touchEnd',[]);
-   async function twoThumbs({stick,use}){
-     const left={id:1,x:stick.x,y:stick.y},right={id:2,x:use.x,y:use.y};
-     await send('touchStart',[left]);
-     try{
-       await send('touchStart',[left,right]);
-       await p.waitForTimeout(80);
-     }finally{await release()}
-   }
    async function steer(dx,dy,until,a,observed){
      const r=observed||await p.locator('#stick').boundingBox();assert.ok(r,'joystick');
      if(observed)assert.ok(observed.active&&r.width>=44&&r.height>=44,'stick covered');
@@ -108,7 +101,7 @@ const start=process.env.HORIZONTAL?landscape:portrait;
      console.log(key,JSON.stringify(summary[key]));
      assert.ok(summary[key].ratio[0]>=1.6,'unexpected loss of detail '+key);
      if(rooms.includes(key)){
-       assert.ok(rows.slice(0,20).every(f=>f.pose&&Math.abs(f.pose[1][2]-4)<.01&&f.pose[2]?.[1]>.8),'traveller off the platform '+key);
+       assert.ok(rows.slice(0,20).every(f=>f.pose&&Math.hypot(f.pose[1][0]-f.x,f.pose[1][2]-f.z)<.055&&f.pose[2]?.[1]>.8),'traveller outside arena position '+key);
      }
      if(rooms.includes(key))assert.equal(summary[key].links,0,'cold combat shader '+key);
      if(rooms.includes(key))assert.equal(summary[key].buffers,0,'cold combat buffer '+key);
@@ -154,51 +147,63 @@ const start=process.env.HORIZONTAL?landscape:portrait;
          await shot('fit-'+width);await checkFit();
        }
        await p.setViewportSize(initial);await p.waitForTimeout(250);
-       await tap('use');await wait(()=>preview.temple.battle.hearts===3);
+       await tap('use');await wait(()=>preview.temple.battle.hearts===5);
        console.log('PASS ten touch viewports and retry');
      }
+     await wait(()=>document.querySelector('#gun').getBoundingClientRect().width>=44);
      const begun=Date.now();
-     let dodges=0,hits=0,health=3,framed=false,actionShot=false;
-     while(Date.now()-begun<55000){
-       // Observe direction, visible targets and their actual hit boxes in
-       // one frame. A round trip per selector is slow enough to miss the
-       // counter window on a busy host, even when the page runs at 60 Hz.
-       const state=await p.evaluate(()=>{
-         const s=preview.temple?.battle;
-         if(!s)return;
-         const target=id=>{
-           const el=document.getElementById(id),a=el.getBoundingClientRect();
-           const x=a.x+a.width*.5,y=a.y+a.height*.5;
-           return {x,y,width:a.width,height:a.height,left:a.left,right:a.right,top:a.top,bottom:a.bottom,active:el.contains(document.elementFromPoint(x,y))};
-         };
-         const aim=s.phase==='open',stick=aim||s.phase==='warn'&&!s.safe.includes(s.lane)?target('stick'):null;
-         const use=aim?target('use'):null,ok=!aim||[stick,use,target('journal')].every(a=>
-           a.width>=44&&a.height>=44&&a.left>=0&&a.top>=0&&a.right<=innerWidth+.5&&a.bottom<=innerHeight+.5&&a.active)
-           &&stick.right<use.left&&document.documentElement.scrollWidth<=innerWidth;
-         return {phase:s.phase,hits:s.hits,hearts:s.hearts,lane:s.lane,safe:s.safe,left:s.left,stick,use,ok};
-       });
-       if(!state)break;
-       health=Math.min(health,state.hearts);hits=Math.max(hits,state.hits);
-       assert.notEqual(state.phase,'lost','lost '+id);
-       if(state.phase==='warn'&&!state.safe.includes(state.lane)){
-         const lane=state.safe.reduce((a,b)=>Math.abs(a-state.lane)<=Math.abs(b-state.lane)?a:b);
-         await steer(Math.sign(lane-state.lane),0,x=>preview.temple.battle.lane===x,lane,state.stick);
-         dodges++;
-       }else if(state.phase==='open'){
-         assert.ok(state.ok,'combat controls '+JSON.stringify(state));
-         if(!actionShot){await shot(id+'-counter');actionShot=true}
-         if(state.hits===1)await twoThumbs(state);else await p.touchscreen.tap(state.use.x,state.use.y);
-         await wait(h=>preview.temple.battle.hits>h,state.hits,1750);
-         if(state.hits===0&&process.env.ROTATE){
-           await p.setViewportSize(p.viewportSize().width===390?landscape:portrait);
+     let dodges=0,hits=0,health=5,down=false,held=null,framed=false,rotated=false;
+     const used=new Set();
+     // Two simultaneous real touch pointers. Keep the movement thumb down
+     // while the other holds a spell or taps the blade.
+     try{
+       while(Date.now()-begun<70000){
+         const s=await p.evaluate(()=>{
+           const s=preview.temple?.battle;if(!s)return;
+           const input=window.arenaPilot(s);
+           const button=['dodge','strike','spell','gun'].find(k=>input[k]);
+           const rect=id=>{
+             const el=document.getElementById(id),box=el.getBoundingClientRect();
+             const x=box.x+box.width/2,y=box.y+box.height/2;
+             return {x,y,w:box.width,h:box.height,ok:box.left>=0&&box.right<=innerWidth+.5&&box.bottom<=innerHeight+.5&&box.top>=0&&el.contains(document.elementFromPoint(x,y))};
+           };
+           return {input,hearts:s.hearts,hits:s.hits,phase:s.phase,art:s.contact,charging:s.charging,
+             stick:rect('stick'),button,key:button&&rect(button)};
+         });
+         if(!s)break;
+         if(s.art)used.add(s.art);
+         health=Math.min(health,s.hearts);hits=Math.max(hits,s.hits);
+         assert.notEqual(s.phase,'lost','lost '+id);
+         if(s.phase==='free'||s.phase==='strike'){
+           if(down){await release();held=null;down=false}
+           if(s.hits===1&&!rotated&&process.env.ROTATE){
+             rotated=true;await p.setViewportSize(p.viewportSize().width===390?landscape:portrait);
+           }
+           await p.waitForTimeout(68);continue;
          }
-       }else if(!framed&&state.phase==='warn'){
-         await shot(id);framed=true;
-       }else await p.waitForTimeout(70);
-     }
+         if(!framed){await shot(id);framed=true}
+         const {x,y,w,ok}=s.stick;
+         assert(ok&&w>=44,'stick covered');
+         const m=Math.max(1,Math.hypot(s.input.x,s.input.y));
+         const left={id:1,x:x-s.input.x*w*.31/m,y:y-s.input.y*w*.31/m};
+         if(!down){await send('touchStart',[left]);down=true}
+         if(held&&(!s.charging||s.button==='dodge')){
+           await send('touchEnd',[held]);held=null;
+         }
+         await send('touchMove',held?[left,held]:[left]);
+         if(s.button&&!held){
+           assert(s.key.ok&&s.key.w>=44&&s.key.h>=44,s.button+' '+JSON.stringify(s.key));
+           held={id:2,x:s.key.x,y:s.key.y};
+           await send('touchStart',[left,held]);
+           if(s.button==='dodge')dodges++;
+           if(s.button!=='spell'){await send('touchEnd',[held]);held=null}
+         }
+         await p.waitForTimeout(34);
+       }
+     }finally{if(down)await release()}
      await measure(id);
      assert.equal(hits,3,id);
-     assert.equal(health,3,'touch input missed a dodge '+id);
+     assert(health>0);assert.equal(used.size,3,'hit with each weapon');
      assert.ok(dodges>0);
      assert.deepEqual(await p.evaluate(()=>[!preview.temple.battle,preview.temple.actor.position.toArray()]),[true,position]);
      console.log('PASS',id,'dodges',dodges,'hits',hits,'hearts',health);

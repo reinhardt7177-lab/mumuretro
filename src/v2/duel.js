@@ -573,7 +573,12 @@ export function duel(data={},emit=()=>{},patterns=null){
    if(gun){a.arm.tag(e);if(wind)a.arm.tag(e)}
    if(blade&&a.combo<3)a.beat=BEAT;
    const heavy=parry||returning||wind||!!gem?.shattered||linked||magic&&rank===2||blade&&a.combo>=3,art4=blade&&a.combo>3;
-   e.contact={art,amount,rank,linked,timed,heavy,quick,wind,parry,gem,dive:!!a.dive&&blade};
+   // Precision links restore spell time only after an actual field hit.
+   // Never grant it on armour, scenery, a miss or a staged fencing lesson.
+   const earned=returning||parry?1.1:timed?.65:quick||gun&&wind?.8:0;
+   const refund=e.tern||!amount?0:Math.min(a.spell,earned);
+   a.spell-=refund;
+   e.contact={art,amount,rank,linked,timed,heavy,quick,wind,parry,gem,refund,dive:!!a.dive&&blade};
    a.zeal=art4?0:Math.min(1,a.zeal+(blade?FILL[a.combo]:gun?.04:.08)+(parry?.2:returning?.15:timed?.09:0)+(linked?.11:0));
    if(e.tern)match.advance(a,amount);
    else e.hp=Math.max(0,e.hp-amount);

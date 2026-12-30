@@ -16,8 +16,13 @@ async function read(url){
  const manifest=JSON.parse(await read(host+'/assets/release.json'));
  assert.equal(manifest.sourceRevision,revision);
  const local=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../dist/assets/release.json')));
+ assert.deepEqual(manifest.files,local.files,'Runtime manifest differs from the verified local build');
  const entries=['index.html','classic.html','fire-trial.html'];
  const runtime=[...entries,'src/v2/play.js','src/v2/starship.js','src/v2/engineRoom.js',
+   'src/v2/arenaFloor.js','src/v2/arenaWeapons.js','src/v2/bellTrail.js','src/v2/courtOmens.js',
+   'src/v2/courts.js','src/v2/skyCurrent.js','src/v2/strikeWake.js','src/v2/travelNotes.js',
+   'assets/models/sky-current/courts.glb','assets/models/sky-current/omens.glb','assets/models/sky-current/wind.glb',
+   'src/v2/battle.js','src/v2/duel.js','src/v2/valley.js','assets/v2/navigator.css',
    'src/v2/start.js','src/v2/prepareDepth.js','src/v2/engine.js','src/v2/last.js','src/v2/chapters.js','src/v2/itinerary.js',
    'src/v2/footpath.js','src/v2/guidance.js','src/v2/returnLetter.js','src/v2/scenes.js','assets/v2/post/letters.bin',
    'src/v2/clothNormals.js','src/v2/breeze.js','src/v2/streamPolicy.js','assets/v2/expedition.css',
@@ -66,5 +71,25 @@ async function read(url){
    await page.screenshot({path:path.join(output,'walk.jpg')});
    assert.equal(scripts,1);assert.deepEqual(visits,[true]);assert.deepEqual(errors,[]);
    console.log('PASS ordinary public entry, helm, landing, movement and one intercepted visit');
+   await page.keyboard.press('n');
+   await page.locator('#taskBrief').waitFor({state:'visible'});
+   assert.ok((await page.locator('#taskBrief').innerText()).trim().length);
+   await page.screenshot({path:path.join(output,'journal.jpg')});
+   await page.locator('#close').click();
+   await page.locator('#guideAction').waitFor({state:'hidden'});
+   assert.equal(scripts,1);assert.deepEqual(visits,[true]);
+   // A separate practice URL is a new page view. Continue intercepting
+   // every write to the counter, even when it recognises the same visitor.
+   const saved=()=>page.evaluate(()=>localStorage.getItem('mumuplanet.journey.v2'));
+   const before=await saved();
+   await page.goto(host+'/?chapter=4&court=balance',{waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>document.querySelector('#load').hidden&&
+     document.querySelector('#monster').textContent==='저울추'&&document.querySelector('#gun').dataset.rounds==='3');
+   assert.equal(await page.locator('#tech .command:visible').count(),4);
+   await page.screenshot({path:path.join(output,'court.jpg')});
+   await page.keyboard.press('g');
+   await page.waitForFunction(()=>document.querySelector('#gun').dataset.rounds==='2',null,{timeout:4500});
+   assert.equal(await saved(),before);assert.deepEqual(errors,[]);
+   console.log('PASS production journal, four commands, shot and isolated practice save');
  }finally{await require('./end-play.cjs')(browser)}
 })().catch(error=>{console.error(error);process.exitCode=1});

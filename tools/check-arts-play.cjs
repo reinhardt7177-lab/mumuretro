@@ -113,11 +113,13 @@ async function run(){
    if(touch)assert(!data.actions.some(s=>s[1].startsWith('key')));
    await tap('later',']');await p.waitForFunction(()=>location.search.includes('spar=coast'));
    await tap('later',']');await p.waitForFunction(()=>location.search.includes('spar=quick'));
+   await tap('later',']');await p.waitForFunction(()=>location.search.includes('spar=wind'));
    await tap('later',']');await p.waitForFunction(()=>location.search.includes('spar=tern'));
    await tap('later',']');await p.waitForFunction(()=>location.search.includes('spar=relay'));
    await tap('later',']');await p.waitForFunction(()=>location.search.includes('spar=sword'));
    await tap('earlier','[');await p.waitForFunction(()=>location.search.includes('spar=relay'));
    await tap('earlier','[');await p.waitForFunction(()=>location.search.includes('spar=tern'));
+   await tap('earlier','[');await p.waitForFunction(()=>location.search.includes('spar=wind'));
    await tap('earlier','[');await p.waitForFunction(()=>location.search.includes('spar=quick'));
    await tap('earlier','[');await p.waitForFunction(()=>location.search.includes('spar=coast'));
    await tap('earlier','[');await p.waitForFunction(()=>location.search.includes('spar=moth'));

@@ -44,7 +44,7 @@ function enamel(tone,clock){
  });
 }
 
-export async function relics(scene,lanes,old,dart,tone){
+export async function relics(scene,old,dart,tone){
  const {scene:source}=await new GLTFLoader().loadAsync('assets/models/keeper-figures/relics.glb');
  const geo=name=>source.getObjectByName(name).geometry;
  const time={value:0};
@@ -55,23 +55,17 @@ export async function relics(scene,lanes,old,dart,tone){
    const item=new T.Mesh(geo(name),mat);item.name=name;parent.add(item);return item;
  }
  place(scene,'Belfry');
- const plinth=place(scene,'Windrose');plinth.scale.set(1.95,1.2,1.95);plinth.position.z=-2;
+ const plinth=place(scene,'Windrose');plinth.scale.set(1.26,.55,1.26);plinth.position.z=-2;
  old.visible=false;
  dart.geometry=geo('Pendant');dart.material=light;
  const twins=[-1,1].map(()=>place(scene,'Seal_balance'));
- for(const q of lanes){
-   q.shell.visible=false;
-   const mat=enamel(tone,time);
-   q.pad=place(q.group,'Windrose',mat);
-   q.bolt.material=mat;
- }
  return {
    equip(id){
      const shape=geo('Seal_'+id);
      for(const m of twins){m.geometry=shape;m.name='Seal_'+id}
-     for(const q of lanes)q.bolt.geometry=shape;
    },
    move(s,u,kick){
+     plinth.position.set(s.bx,-.046,s.bz);
      const t=time.value=s.elapsed,wind=s.phase==='warn'?Math.sin(Math.PI*u):0;
      const sweep=s.phase==='warn'?u*u*u:0;
      metal.uniforms.power.value=wind*.65+kick;
@@ -83,7 +77,7 @@ export async function relics(scene,lanes,old,dart,tone){
        if(s.id==='strata')angle+=t*(s.turn>0?-1:1);
        if(s.id==='water')y+=.5*Math.sin(t*3+d);
        if(s.id==='shadow')angle+=Math.PI*i;
-       m.position.set(d*(width+wind*.36+kick*.54),3.4+y+wind*.88-sweep*1.35,-1.64+sweep*2);
+       m.position.set(s.bx+d*(width+wind*.36+kick*.54),3.4+y+wind*.88-sweep*1.35,s.bz+.36+sweep*1.65);
        m.rotation.set(.07*Math.sin(t),d*.13,-d*angle);
        m.scale.setScalar(.84+wind*.15);
      }

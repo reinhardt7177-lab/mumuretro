@@ -26,21 +26,12 @@ body.navigator #use,body.navigator.rehearsal:not(.battling) #use{background:line
 .navigator #tell{color:#f2e4bc;font-weight:600}
 .navigator #enemy::-webkit-progress-bar{background:#4b5f55}
 .navigator #enemy::-webkit-progress-value,.navigator.trial #enemy::-webkit-progress-value{background:linear-gradient(90deg,#d39a58,#ffe1a0)}
-.navigator #tech :is(#bow,#strike,#spell,#gun,#dodge),.navigator #leap{
- color:#fff4d6;background:#102829de;border:1px solid #cecfb3b0;box-shadow:0 2px 6px #0c262a40;
-}
-.navigator #tech button:disabled{opacity:.7}
+.navigator #leap{color:#fff4d6;background:#102829de;border:1px solid #cecfb3b0;box-shadow:0 2px 6px #0c262a40}
 
 @media(min-width:761px) and (min-height:481px){
  .navigator:not(.battling) #hud #quest{position:absolute;left:50%;transform:translateX(-50%);width:min(370px,50vw);min-height:56px}
  .navigator:not(.battling) #goal{font-size:18px}
  .navigator #meter{width:min(370px,40vw)}
-}
-@media(pointer:fine) and (min-width:761px) and (min-height:481px){
- .navigator #tech{left:50%;right:auto;transform:translateX(-50%);gap:0;border-radius:22px;overflow:hidden;background:#102829da;border:1px solid #cecfb37a}
- .navigator #tech #art{border:0;min-width:128px;min-height:44px;border-radius:0;font-size:14px}
- .navigator #tech :is(#bow,#strike,#spell,#gun,#dodge){background:transparent;box-shadow:none;border:0;min-width:clamp(76px,9vw,96px);min-height:44px;border-radius:0;font-size:14px}
- .navigator #tech button+button{border-left:1px solid #b0b19a77!important}
 }
 @media(max-width:950px),(max-height:480px){
  .navigator.battling #hud #quest{padding:4px;min-width:44px;justify-content:center}

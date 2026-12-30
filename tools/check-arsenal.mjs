@@ -78,13 +78,15 @@ for(const rate of [30,60,90,144]){
 // The trigger must be released and pressed anew as the wheel lights up.
 // Holding from the first burst or tapping outside the notch never fires by itself.
 for(const rate of [30,60,90,144]){
- const {p,e,step,arm,hits}=range({rate});
+ const {a,p,e,step,arm,hits}=range({rate});
  assert(arm.press(p,'gun'));step(.8);
  assert(!arm.quick);assert(!arm.press(p,'gun'));
  step(.34);assert(arm.quick);assert.equal(hits('prime').length,1);
+ a.spell=2;
  arm.release(p,'gun');assert(arm.press(p,'gun'));arm.release(p,'gun');step(.25);
  assert.equal(e.hp,55,'번쩍이는 순간의 한 발은 2 피해');
  assert(arm.ray.quick&&!arm.quick);assert.equal(arm.rounds,2);
+ assert.equal(e.contact.refund,.8);assert(Math.abs(a.spell-.95)<1e-6);
  assert.equal(hits('pistol').length,4);assert.equal(hits('inscribe').length,1);
  assert(arm.press(p,'gun'));step(.86);
  assert(arm.quick);step(.41);assert(!arm.quick);
@@ -206,9 +208,12 @@ for(const rate of [30,60,90,144]){
 }
 function double(mode){
  const {a,p,e,step}=range({offset:2});
+ a.spell=2;
  assert(a.attack(p));step(mode==='early'?.06:.205);
  assert.equal(a.beat>0,mode==='timed');
- assert(a.attack(p));step(.6);assert.equal(a.combo,2);return {hp:e.hp,zeal:a.zeal};
+ assert(a.attack(p));step(.6);assert.equal(a.combo,2);
+ assert.equal(e.contact.refund,mode==='timed'?.65:0);
+ return {hp:e.hp,zeal:a.zeal};
 }
 const early=double('early'),timed=double('timed');
 assert.equal(early.hp-timed.hp,1);assert(timed.zeal>early.zeal);

@@ -3,8 +3,8 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const url=process.env.AUDIT_URL||'http://127.0.0.1:5512';
 assert.match(url,/^http:\/\/(localhost|127\.0\.0\.1):\d+$/);
-const folder=path.resolve('reports/2026-12-29/starlit-post','replies-'+Date.now());
-fs.mkdirSync(folder);console.log(folder);
+const folder=path.resolve('reports/2026-12-30/free-court','replies-'+Date.now());
+fs.mkdirSync(folder,{recursive:true});console.log(folder);
 const ids=['balance','shadow','sift','water','fire','strata'],key='mumuplanet.journey.v2';
 const source=JSON.stringify({version:1,inside:false,door:null,coast:{landed:true,kit:true,arrived:true,
   met:true,sent:true,open:true,fixed:true,glacier:false,stirred:ids,erased:ids.slice(0,5),
@@ -30,6 +30,7 @@ const source=JSON.stringify({version:1,inside:false,door:null,coast:{landed:true
    },[key,source]);
    const coast=()=>p.waitForFunction(()=>window.preview&&document.querySelector('#load').hidden&&!preview.temple&&!preview.film&&!preview.flight);
    const progress=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+   await p.addInitScript({path:require.resolve('./arena-pilot.cjs')});
    await p.goto(url+'/?audit',{waitUntil:'domcontentloaded'});await coast();
    assert.deepEqual(await p.evaluate(()=>preview.book.cleared),ids);
    const chosen=ids.filter(id=>!process.argv.slice(2).length||process.argv.slice(2).includes(id));
@@ -56,7 +57,7 @@ const source=JSON.stringify({version:1,inside:false,door:null,coast:{landed:true
          const intended=s.hits-(s.phase==='strike'&&!s.landed?1:0);
          if(n!==intended||!room.battleHud.goal.includes(n+' / 3'))throw Error(s.id+' '+s.phase+' '+n+' expected '+intended);
          if(n!==last){opening.push(n);hits.push(s.phase);last=n}
-         room.step(1/60,{x:s.safe.includes(s.lane)?0:Math.sign(s.lane-s.safe[0]),y:0,action:['open','lost'].includes(s.phase)});
+         room.step(1/60,window.arenaPilot(s));
        }
        return {opening,hits,ticks:i,ended:!room.battle,bones:rig.length};
      });

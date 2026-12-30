@@ -37,8 +37,8 @@ const setup=async id=>{
   walkCart(x,z){const g=room.gates[2].gate,round=g.round,a=t.actor;let n=0;while(g.held&&g.round===round&&Math.hypot(a.position.x-x,a.position.z-z)>.045&&n++<1800){a.camYaw=Math.atan2(-(x-a.position.x),-(z-a.position.z));S.tick(1,{y:1})}if(n>=1800)throw Error('수레가 막혔다');S.tick(2)},
   face(x,z){const a=t.actor;a.camYaw=Math.atan2(-(x-a.position.x),-(z-a.position.z));S.tick(16,{y:1});S.tick(1)},
   act(){S.tick(1,{action:true});S.tick()},
-  // 구슬을 얻으면 지킴이를 정화하는 대목이 이어진다. 안전한 칸으로 옮기고 빈틈에 누른다(check-purification과 같은 조작).
-  bout(){let n=0;while(preview.temple?.battle&&n++<4200){const s=t.battle;S.tick(1,{x:s.safe.includes(s.lane)?0:Math.sign(s.lane-s.safe[0]),action:['open','lost'].includes(s.phase)})}if(n>=4200)throw Error('정화가 끝나지 않는다')},action(){S.act()},power(p){S.tick(1,{waterPower:p});S.tick(145)},
+  // 구슬 획득 후 자유 전투를 이동 및 무기 입력으로 마친다.
+  bout(){let n=0;while(preview.temple?.battle&&n++<4200){const s=t.battle;S.tick(1,window.arenaPilot(s))}if(n>=4200)throw Error('정화가 끝나지 않는다')},action(){S.act()},power(p){S.tick(1,{waterPower:p});S.tick(145)},
   render(){},shot(){},view(){}};
  window.bj=window.sj=window.st=window.waterTest=window.ft=S;
  return {fresh:!room.gates.some(g=>g.solved),name:t.name};
@@ -58,6 +58,7 @@ const shot=async()=>{},check=(name,pass,details)=>{assert.ok(pass,name+': '+JSON
  await p.route('**/src/shrine/Room.js',async r=>{const w=await r.fetch();await r.fulfill({response:w,body:(await w.text()).replace('seed = Math.floor(Math.random() * 4294967296)','seed = 20261022')})});
  await p.route('**/counter.js',r=>r.fulfill({contentType:'application/javascript',body:''}));
  await p.addInitScript(c=>{if(!localStorage.getItem('mumuplanet.journey.v2'))localStorage.setItem('mumuplanet.journey.v2',c)},${JSON.stringify(JSON.stringify(seed))});
+ await p.addInitScript({path:${JSON.stringify(require.resolve('./arena-pilot.cjs'))}});
  const ready=()=>p.waitForFunction(()=>window.preview&&document.querySelector('#load')?.hidden);
  await p.goto('http://127.0.0.1:${process.env.PORT||5512}/?audit');await ready();
  const entry=await p.evaluate(${setup},${JSON.stringify(id)});check('2.0에서 사당에 들어간다 · '+entry.name,entry.fresh,entry);

@@ -44,6 +44,7 @@
  <button id="journal" aria-label="여행 수첩 열기" aria-keyshortcuts="N"><svg width="23" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/><path d="M17 4v8l-1.5-1-1.5 1V5" fill="#bc4e26" stroke="none"/></svg>수첩 <kbd>N</kbd></button>
  <button id="hush" aria-label="소리 끄기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/><path class="wave" d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="cut" d="m17 9.500 5 5m0-5-5 5"/></svg></button>
 </div>
+<span id="targetFlag" hidden aria-hidden="true"></span>
 <div id="hint" role="status"></div>
 <div id="controls"><span class="pad-help">왼 스틱 이동 · 오른 스틱 시점 · Y 조사 · A 점프와 활공 · 보기 지도</span><span><kbd>WASD</kbd> 이동</span><span>드래그 시점</span><span><kbd>M</kbd> 지도</span><span><kbd>Space</kbd> 점프 · 길게 활공</span></div>
 <div id="stick" aria-label="이동 조이스틱"><i></i></div>
@@ -62,12 +63,12 @@
   <span id="tell">별총 · 마법 · 달빛검</span>
  </div>
  <div id="tech" role="group" aria-label="전투 기술">
-  <button id="dodge" aria-keyshortcuts="K">회피</button>
-  <button id="strike" aria-keyshortcuts="J">달빛검</button>
-  <button id="gun" aria-keyshortcuts="G" title="길게 눌러 세 발 · 속사가 뜨면 다시 눌러 빠른 장전"><span>별총</span><i aria-hidden="true"></i></button>
-  <button id="spell" aria-keyshortcuts="I" title="길게 모았다가 떼면 발사">마법</button>
-  <button id="bow" aria-keyshortcuts="L">별화살</button>
-  <button id="art" aria-keyshortcuts="U" disabled><i></i><span></span></button>
+  <button id="dodge" aria-keyshortcuts="K"><span class="command"><kbd>K </kbd>회피</span></button>
+  <button id="strike" aria-keyshortcuts="J"><span class="command"><kbd>J </kbd>달빛검</span></button>
+  <button id="gun" aria-keyshortcuts="G" title="길게 눌러 세 발 · 속사가 뜨면 다시 눌러 빠른 장전"><span class="command"><kbd>G </kbd>별총</span><i aria-hidden="true"></i></button>
+  <button id="spell" aria-keyshortcuts="I" title="길게 모았다가 떼면 발사"><span class="command"><kbd>I </kbd>마법</span></button>
+  <button id="bow" aria-keyshortcuts="L"><span class="command"><kbd>L </kbd>별화살</span></button>
+  <button id="art" aria-keyshortcuts="U" disabled><i></i><span class="command"><kbd>U </kbd>별빛</span></button>
  </div>
 </div>
 <dialog id="chat" aria-labelledby="who">
@@ -136,11 +137,16 @@
  </button>
  <h1 id="title">물레가 멈춘 날</h1>
  <p class="question">“폭포는 흐르는데 왜 물레는 멈췄을까?”</p>
+ <section id="guideStep" aria-label="지금 할 일" hidden>
+  <div class="bearing"><small id="courseName"></small><strong id="nextStop"></strong><span id="beyond"></span></div>
+  <button type="button" id="guideAction" aria-pressed="false">길 안내 켜기</button>
+ </section>
+ <section id="taskDetail" aria-label="여정 안내" hidden>
+  <p id="taskBrief"></p>
+  <ul id="milestones" aria-label="여행 기록"></ul>
+  <details id="routeHelp"><summary id="helpTitle">길을 잃었다면</summary><p id="wayHelp"></p></details>
+ </section>
  <p id="record"></p>
- <section id="guideStep" aria-label="다음 경유지" hidden>
- <div><small id="courseName"></small><strong id="nextStop"></strong><span id="beyond"></span></div>
- <button type="button" id="guideAction" aria-pressed="false">길 안내 켜기</button>
-</section>
  <p id="errand"></p>
  <section id="lane" aria-label="낡은 수첩에 적힌 것"></section>
  <section id="souvenirs" aria-labelledby="albumTitle">

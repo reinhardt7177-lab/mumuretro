@@ -10,6 +10,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5512';
    p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
    p.on('console',e=>{if(e.type()==='error'&&!e.text().includes('favicon')){errors.push(e.text().slice(0,500));console.log(errors.at(-1))}});
    await p.route('**/counter.js',r=>r.fulfill({body:'',contentType:'application/javascript'}));
+   await p.addInitScript({path:require.resolve('./arena-pilot.cjs')});
    const open=async chapter=>{
      await p.goto(base+'/?chapter='+chapter+'&audit',{waitUntil:'domcontentloaded'});
      await p.waitForFunction(()=>window.preview&&document.querySelector('#load').hidden&&!preview.flight&&!preview.film);
@@ -43,27 +44,24 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5512';
      await p.waitForFunction(()=>preview.temple?.battle);
      assert.ok(await p.evaluate(key=>{
        const scene=preview.temple.scene;
-       return !!scene.getObjectByName('Belfry')&&!!scene.getObjectByName('Windrose')&&!!scene.getObjectByName('Seal_'+key);
+       return scene.getObjectByName('CourtOmens')?.geometry?.attributes.color.count>0&&!!scene.getObjectByName('StarCourt')&&scene.getObjectByName('Court_'+key)?.visible&&!!scene.getObjectByName('Belfry')&&!!scene.getObjectByName('Windrose')&&!!scene.getObjectByName('Seal_'+key);
      },id),'Missing Blender assembly '+id);
      await snap(id);
      if(id==='balance'){
-       await p.keyboard.down('a');await p.waitForFunction(()=>preview.temple.battle.lane===0,null,{timeout:3500});await p.keyboard.up('a');
-       await p.waitForFunction(()=>preview.temple.battle.phase==='open');
-       await p.keyboard.press('e');await p.waitForFunction(()=>preview.temple.battle.hits===1);
+       await p.keyboard.down('a');
+       await p.waitForFunction(()=>preview.temple.battle.x<-.72,null,{timeout:3500});
+       await p.keyboard.up('a');await p.keyboard.press('g');
+       await p.waitForFunction(()=>preview.temple.battle.marks>0);
        const impact=await p.evaluate(()=>{
          const {temple:t,camera,renderer}=preview;
-         for(let i=0;i<240&&t.battle.phase!=='warn';i++)t.step(1/60,{x:0,y:0});
-         const s=t.battle;
-         if(s.safe.includes(s.lane))throw Error('expected incoming weight');
-         while(s.left>.18)t.step(1/60,{x:0,y:0});
-         t.step(1/60,{x:0,y:0,action:true});
-         if(!s.focus||s.phase!=='open')throw Error('missed parry');
-         for(let i=0;i<8;i++)t.step(1/60,{x:0,y:0});
-         t.step(1/60,{x:0,y:0,action:true});
-         for(let i=0;i<25&&s.phase==='strike';i++)t.step(1/60,{x:0,y:0});
-         if(!s.landed||s.hits!==2)throw Error('missed return');
-         renderer.render(t.scene,camera);
-         return renderer.domElement.toDataURL('image/jpeg',.92).split(',')[1];
+         for(let i=0;i<1800&&t.battle;i++){
+           const s=t.battle;t.step(1/60,window.arenaPilot(s));
+           if(s.hits===1&&s.landed&&s.phase==='strike'){
+             renderer.render(t.scene,camera);
+             return renderer.domElement.toDataURL('image/jpeg',.92).split(',')[1];
+           }
+         }
+         throw Error('seal never broke');
        });
        fs.writeFileSync(path.join(out,'counter.jpg'),Buffer.from(impact,'base64'));
      }
@@ -77,7 +75,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5512';
        const t=preview.temple;
        for(let i=0;i<4200&&t.battle;i++){
          const s=t.battle;
-         t.step(1/60,{x:s.safe.includes(s.lane)?0:Math.sign(s.lane-s.safe[0]),y:0,action:['open','lost'].includes(s.phase)});
+         t.step(1/60,window.arenaPilot(s));
        }
        return [!t.battle,t.actor.position.toArray(),t.cleared];
      });
@@ -114,7 +112,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5512';
          const t=preview.temple;
          for(let i=0;i<4200&&t.battle;i++){
            const s=t.battle;
-           t.step(1/60,{x:s.safe.includes(s.lane)?0:Math.sign(s.lane-s.safe[0]),y:0,action:['open','lost'].includes(s.phase)});
+           t.step(1/60,window.arenaPilot(s));
          }
        });
        assert.ok(await p.evaluate(()=>preview.temple.talk.active&&!preview.temple.battle));

@@ -3,8 +3,8 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const base=process.env.AUDIT_URL||'http://127.0.0.1:5512';
 assert.match(base,/^http:\/\/(localhost|127\.0\.0\.1):\d+$/);
-const out=path.resolve('reports/2026-12-29/starlit-post','gestures-'+Date.now());
-fs.mkdirSync(out);console.log(out);
+const out=path.resolve('reports/2026-12-30/free-court','gestures-'+Date.now());
+fs.mkdirSync(out,{recursive:true});console.log(out);
 const errors=[],report=[];
 (async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--mute-audio','--use-angle=d3d11','--ignore-gpu-blocklist']});
@@ -14,6 +14,7 @@ const errors=[],report=[];
    p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
    p.on('console',e=>{if(e.type()==='error'&&!e.text().includes('favicon'))errors.push(e.text().slice(0,420))});
    await p.route('**/counter.js',r=>r.fulfill({body:'',contentType:'application/javascript'}));
+   await p.addInitScript({path:require.resolve('./arena-pilot.cjs')});
    await p.goto(base+'/?chapter=4&audit',{waitUntil:'domcontentloaded'});
    const coast=()=>p.waitForFunction(()=>window.preview&&document.querySelector('#load').hidden&&!preview.temple&&!preview.flight&&!preview.film);
    const ids=['balance','shadow','sift','water','fire','strata'];
@@ -62,7 +63,7 @@ const errors=[],report=[];
            }
            if(s.phase==='strike'&&s.hits===1&&s.landed&&u>=.67&&rows.length===3)sample('recoil');
            if(s.phase==='free'&&u>=.81&&rows.length===4)sample('answer');
-           t.step(1/60,{x:s.safe.includes(s.lane)?0:Math.sign(s.lane-s.safe[0]),y:0,action:['open','lost'].includes(s.phase)});
+           t.step(1/60,window.arenaPilot(s));
          }
          return {rows,vertices:p.count,joints:joints.length,ended:!t.battle,earned:t.cleared};
        },w);

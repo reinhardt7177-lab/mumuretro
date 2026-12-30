@@ -1,12 +1,16 @@
 import * as T from 'three';
-import {advance,encounter,forms} from './purify.js';
+import {advance,encounter,forms,seal} from './purify.js';
+import {arenaFloor} from './arenaFloor.js';
+import {arenaWeapons} from './arenaWeapons.js';
+import {courtOmens} from './courtOmens.js';
 import {relics} from './relics.js';
+import {courts} from './courts.js';
 import {orrery} from './observatories.js';
 import {brokenClasps,warped} from './unseal.js';
 
 // Reuse the actual enamel and traveller, without moving puzzle geometry
 // or changing the position stored by the room. One stage for all six.
-export function purificationScene(camera,avatar,chime,clocks){
+export function purificationScene(camera,avatar,chime,clocks,armory){
  const scene=new T.Scene(),gold=0xffdb85,mint=0x5df8e1,red=0xff483b;
  const sun=new T.DirectionalLight(0xffebd9,2.25);
  sun.position.set(-4,9,6);
@@ -75,48 +79,15 @@ export function purificationScene(camera,avatar,chime,clocks){
    mesh(m,cap,0x4d446d,0,12.73,0,true);
    mesh(m,gem,gold,0,13.69,0).scale.y=1.6;
  }
- const lanes=[-3,0,3].map(x=>{
-   const group=new T.Group();group.position.set(x,0,4);scene.add(group);
-   const base=mesh(group,disc,0x23344b,0,-.2,0,true);
-   const inlay=hoop(group,.9,.013,gold,.018);inlay.rotation.x=Math.PI/2;
-   const etch=mesh(group,new T.RingGeometry(.76,.8,4),0x997654,0,.015,0);etch.rotation.x=-Math.PI/2;
-   const trim=hoop(group,1.14,.031,gold,-.43);trim.rotation.x=Math.PI/2;
-   mesh(group,new T.CylinderGeometry(1.24,.13,2.4,8),0x462743,0,-1.58,0,true);
-   const shell=new T.Group();shell.add(...group.children.slice());group.add(shell);
-   const rim=hoop(group,1.31,.046,gold,.068);rim.rotation.x=Math.PI/2;
-   const sweep=hoop(group,1,.035,red,.04);sweep.rotation.x=Math.PI/2;
-   const sign=mesh(group,gem,gold,0,.45,-.98);
-   const bolt=mesh(scene,new T.OctahedronGeometry(.32),red,x,0,4);
-   const pillar=new T.Mesh(new T.CylinderGeometry(.82,1.3,4,36,1,true),new T.ShaderMaterial({
-     transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
-     uniforms:{ink:{value:tone},pulse:{value:0},kind:{value:0}},
-     vertexShader:`varying vec2 st;void main(){
-       st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-     }`,
-     fragmentShader:`varying vec2 st;uniform vec3 ink;uniform float pulse,kind;
-     void main(){
-       float h=st.y,x=st.x*6.283185;
-       float shape=cos(x*6.+h*4.+pulse*5.);
-       if(kind<.5)shape=cos(12.*x)*cos(h*19.);
-       else if(kind<1.5)shape=cos(x*2.+h*7.-pulse*9.);
-       else if(kind<2.5)shape=cos(11.*x);
-       else if(kind<3.5)shape=sin(16.*h+sin(4.*x-pulse*9.));
-       else if(kind<4.5)shape=cos(9.*x+sin(x*6.+h*4.-pulse*5.));
-       else shape=max(cos(12.*x),cos(30.*h));
-       float beam=smoothstep(.58,.99,shape);
-       float mask=(1.-smoothstep(.03,.94,h))*(1.-pulse);
-       gl_FragColor=vec4(mix(vec3(1.,.085,.034),ink,.62*beam),mask*(.19+.65*beam));
-       #include <colorspace_fragment>
-     }`
-   }));
-   pillar.material.forceSinglePass=true;group.add(pillar);
-   const trail=hoop(group,.56,.04,red);trail.material.transparent=true;
-   return {group,shell,base,rim,sign,sweep,bolt,pillar,trail};
- });
+ const field=arenaFloor(scene,tone,skyTime);
  const dart=mesh(scene,new T.OctahedronGeometry(.25),mint,0,0,0);
- let regalia,instruments;
+ let regalia,instruments,landscape,omens;
  const ready=Promise.all([
-   relics(scene,lanes,old,dart,tone).then(set=>{regalia=set})
+   courtOmens(scene).then(draw=>omens=draw)
+     .catch(error=>console.warn('공격 위치를 바닥에만 표시합니다',error.message)),
+   courts(scene,tone,skyTime).then(set=>{landscape=set;if(state)set.equip(state.id)})
+     .catch(error=>console.warn('여신의 섬 대신 기존 신전을 사용합니다',error.message)),
+   relics(scene,old,dart,tone).then(set=>{regalia=set})
      .catch(error=>console.warn('여신의 장비 대신 기본 표식을 사용합니다',error.message)),
    Promise.resolve(clocks).then(kit=>{instruments=orrery(scene,kit,thorns)})
  ]);
@@ -144,12 +115,30 @@ export function purificationScene(camera,avatar,chime,clocks){
  const hero=new T.Group();scene.add(hero);
  const mark=mesh(hero,new T.CircleGeometry(.46,20),0x161327,0,.03,0);mark.rotation.x=-Math.PI/2;
  let figure,state,owner,model,oldZoom,ornament;
- const missiles={
-   fire:new T.IcosahedronGeometry(.39,1),shadow:new T.TorusGeometry(.41,.14,8,28),
-   strata:new T.OctahedronGeometry(.4),water:new T.TorusGeometry(.4,.13,6,24,Math.PI),
-   balance:new T.CylinderGeometry(.29,.51,.55,8),sift:new T.OctahedronGeometry(.38)
- };
- const origin=new T.Vector3(),destination=new T.Vector3();
+ // Punch a feathered window in the enamel only when it hides the traveller.
+ // Share the animated joint uniforms with the room, never modify its shader.
+ const fighters=new WeakMap(),pilot={value:new T.Vector3()};
+ function combatMaterial(source){
+   if(!source.uniforms?.duel)return source;
+   if(!fighters.has(source)){
+     const mat=new T.ShaderMaterial({
+       vertexShader:source.vertexShader,defines:{...source.defines},side:source.side
+     });
+     mat.onBeforeRender=source.onBeforeRender;
+     mat.uniforms={...source.uniforms,arenaPilot:pilot};
+     mat.fragmentShader='uniform vec3 arenaPilot;\n'+source.fragmentShader.replace(/void main\s*\(\s*\)\s*\{/,match=>match+`
+       vec3 occlusion=(viewMatrix*vec4(P-arenaPilot,0.)).xyz;
+       if(occlusion.z>.22&&length(occlusion.xy*vec2(1.,.72))<1.12){
+         float cover=smoothstep(.64,1.12,length(occlusion.xy*vec2(1.,.72)));
+         if(fract(dot(floor(gl_FragCoord.xy),vec2(.37,.71)))>cover)discard;
+       }
+     `);
+     fighters.set(source,mat);
+   }
+   return fighters.get(source);
+ }
+ const weapons=arenaWeapons(scene,avatar,hero,armory);
+ const destination=new T.Vector3(),events=[];
  const roomOffset=new T.Vector3(),roomRotation=new T.Quaternion();
  function enter(room,priming=false){
    const keeper=room.shrineJewels?.root.getObjectByName('Keeper');
@@ -161,7 +150,7 @@ export function purificationScene(camera,avatar,chime,clocks){
    model=room;owner=avatar.parent;
    roomOffset.copy(avatar.position);roomRotation.copy(avatar.quaternion);
    avatar.position.set(0,0,0);avatar.quaternion.identity();hero.add(avatar);
-   figure=new T.Mesh(keeper.geometry,room.motion?.material??keeper.material);figure.scale.setScalar(3.05);
+   figure=new T.Mesh(keeper.geometry,combatMaterial(room.motion?.material??keeper.material));figure.scale.setScalar(3.05);
    const decoration=room.shrineJewels.root.getObjectByName('Orrery');
    if(decoration){
      ornament=new T.Mesh(decoration.geometry,decoration.material);
@@ -171,9 +160,9 @@ export function purificationScene(camera,avatar,chime,clocks){
      ornament.position.add(new T.Vector3(0,3.4,-5.3));scene.add(ornament);
    }
    instruments?.equip(state.id);
-   if(regalia)regalia.equip(state.id);
-   else for(const q of lanes)q.bolt.geometry=missiles[state.id];
-   for(const q of lanes)q.pillar.material.uniforms.kind.value=['balance','shadow','sift','water','fire','strata'].indexOf(state.id);
+   landscape?.equip(state.id);
+   regalia?.equip(state.id);
+   events.length=0;
    shrine.add(figure);
    if(!priming)document.body.classList.add('purifying');
    draw();return true;
@@ -182,6 +171,7 @@ export function purificationScene(camera,avatar,chime,clocks){
    if(!state)return;
    if(!priming){
      document.body.classList.remove('purifying');
+     weapons.clear();
      avatar.userData.navigator?.update(0,false,false);
    }
    figure.material.uniforms?.duel?.value.set(0,0);
@@ -198,90 +188,56 @@ export function purificationScene(camera,avatar,chime,clocks){
    const view=camera.clone(),flow=room.mood.flow.value;
    try{
      enter(room,true);
-     // The first safe lane has no warning ring until the next cast.
-     // Include it and the counter's instanced shards in the upload pass.
-     for(const q of lanes){
-       q.sweep.visible=q.bolt.visible=q.trail.visible=q.pillar.visible=true;
-     }
+     // Include the counter shards in the upload pass.
      shards.visible=dart.visible=burst.visible=guard.visible=true;
+     const impact=scene.getObjectByName('CourtImpact');
+     impact.visible=true;impact.count=1;
+     weapons.prime();
+     omens?.(state,reduced.matches,true);
      const restore=instruments?.prime();
      try{renderer.render(scene,camera)}finally{restore?.()}
    }finally{
+     weapons.clear();
      exit(true);room.mood.flow.value=flow;
      camera.copy(view);
    }
  }
- function draw(){
+ function draw(dt=0){
    const s=state,t=s.elapsed,phase=s.phase,u=T.MathUtils.clamp(1-s.left/s.span,0,1);
    model.mood.flow.value=t;
-   const free=phase==='free',open=phase==='open',hit=phase==='strike',impact=phase==='hurt'||phase==='evade';
+   const free=phase==='free',open=phase==='open',hit=phase==='strike';
    const rewind=s.id==='strata'&&s.turn>0;
-   const target=phase==='warn'||impact||phase==='lost';
-   const kick=hit&&s.landed?Math.pow(1-u,2)*3.85:0;
-   const charge=phase==='warn'?Math.sin(u*Math.PI):0;
+   const kick=hit&&s.landed?Math.pow(1-u,2)*3.85:s.impact*1.51;
+   const charge=phase==='warn'&&!reduced.matches?Math.sin(u*Math.PI):0;
    skyTime.value=reduced.matches?0:t;
    figure.material.uniforms?.duel?.value.set((3-brokenClasps(s))*.32,kick);
    instruments?.move(s,u,kick,reduced.matches);
    model.motion?.update(s,u,reduced.matches);
    regalia?.move(s,u,kick);
+   landscape?.move(s,u,kick,reduced.matches);
    halo.rotation.z=(rewind?-1:1)*t*(open?.7:.17);halo.scale.setScalar(1+.025*Math.sin(t*3)+.12*kick);
    stars.rotation.y=t*.019;
-   shrine.position.set(0,.16+Math.sin(t*1.7)*.11+charge*.18,-2-kick*.54+charge*.25);
-   shrine.rotation.y=(s.x-1)*.19+charge*.09;shrine.rotation.x=-kick*(model.motion?.058:.14)+charge*.055;
+   shrine.position.set(s.bx,.16+Math.sin(t*1.7)*.11+charge*.18,s.bz-kick*.54+charge*.25);
+   shrine.rotation.y=T.MathUtils.clamp((s.x-s.bx)*.095,-.5,.5)+charge*.09;
+   shrine.rotation.x=-kick*(model.motion?.058:.14)+charge*.055;
+   halo.position.set(s.bx,3.2,s.bz-2.36);
    thorns.material.color.setHex(free||open?mint:hit?gold:red);
-   hero.position.set((s.x-1)*3,.04+Math.sin(Math.abs(s.lane-s.x)*Math.PI)*.67,4);
-   hero.rotation.y=Math.PI+(s.x-1)*.33;
-   hero.rotation.z=phase==='hurt'?Math.sin(u*15)*.18:0;
-   const thrust=hit?Math.sin(Math.PI*u):0;
-   hero.rotation.x=-.28*thrust;
-   hero.position.z-=thrust*.48;
-   hero.rotation.y+=thrust*.38;
-   guard.visible=open&&s.focus&&u<.32;
-   guard.position.copy(hero.position);guard.position.y+=1;guard.position.z-=.38;
-   guard.scale.setScalar(.68+u*4);
-   for(const [i,q] of lanes.entries()){
-     const danger=target&&!s.safe.includes(i);
-     q.base.material.color.setHex(danger?0x581634:open?0x645129:0x103c47);
-     q.rim.material.color.setHex(danger?red:open?gold:mint);
-     if(q.pad){
-       const {energy,power}=q.pad.material.uniforms;
-       energy.value.copy(q.rim.material.color);
-       power.value=danger?.37+u*.9:open?.6:.14;
-     }
-     q.sign.visible=!danger&&target;q.sign.material.color.setHex(mint);
-     q.sign.rotation.y=t*3;q.sign.position.y=.53+.1*Math.sin(4*t);
-     q.sweep.visible=danger&&phase==='warn';q.sweep.scale.setScalar(1.24-u*1.15);
-     q.bolt.visible=q.sweep.visible;
-     const arc=s.id==='sift'?5:s.id==='fire'?1.5:.5;
-     const height=s.id==='water'?.18:2.32*(1-u)+.37+Math.sin(u*Math.PI)*arc;
-     const dx=(i-1)*3;
-     q.group.position.y=s.id==='balance'&&danger?-.28*u:0;
-     q.bolt.position.set(dx+(i===1?0:Math.sign(dx))*(1-u)*.8,height,6*u-2);
-     if(s.id==='water')q.bolt.rotation.set(0,0,0);else q.bolt.rotation.set(t*2,0,s.id==='shadow'?t:0);
-     q.bolt.scale.set(s.id==='water'?3:1,s.id==='sift'?2.1:1.12,1);
-     if(regalia){
-       const side=i===0?-1:1;
-       q.bolt.scale.setScalar(.35+.22*u);
-       q.bolt.rotation.set(0,0,s.id==='strata'?t*5:s.id==='shadow'?side*(Math.PI+u*4):s.id==='balance'?0:Math.PI);
-       if(s.id==='water'){q.bolt.position.y+=.63;q.bolt.rotation.x=-.91}
-       if(s.id==='fire')q.bolt.position.x+=Math.sin(u*Math.PI*2)*side*.7;
-       if(s.id==='shadow')q.bolt.position.x+=Math.sin(u*Math.PI)*side*1.36;
-       if(s.id==='balance')q.bolt.position.y+=(1-u**5)*1.4;
-       if(s.id==='strata')q.bolt.position.z+=Math.sin(u*Math.PI*2)*1.1;
-     }
-     q.trail.visible=q.bolt.visible;
-     q.trail.position.set(q.bolt.position.x-dx,q.bolt.position.y,q.bolt.position.z-4.28);
-     q.trail.scale.setScalar(.65+u*.6);q.trail.material.opacity=.35+.3*u;
-     q.pillar.visible=danger&&impact;
-     q.pillar.material.uniforms.pulse.value=u;
-     q.pillar.scale.y=.5+.46*Math.sin(u*3.14);
-     q.pillar.position.y=2*q.pillar.scale.y;
-   }
-   dart.visible=hit&&!s.landed;burst.visible=free||open||hit&&s.landed;
-   origin.copy(hero.position);origin.y+=1.05;destination.set(0,3.42,-.6);
-   dart.position.lerpVectors(origin,destination,Math.min(1,u/.49));
-   dart.rotation.z=t*12;dart.scale.setScalar(regalia?s.focus?.82:.54:1);
-   shards.visible=free||hit&&s.landed||guard.visible;
+   pilot.value.set(s.x,1.01,s.z);
+   hero.scale.setScalar(1.14);
+   hero.position.set(s.x,.055,s.z);hero.rotation.y=s.face;
+   hero.rotation.z=reduced.matches?0:s.hurt?.19*Math.sin(s.hurt*16):s.dash?.27:0;
+   hero.rotation.x=reduced.matches?0:s.dash?.51:s.attack*.45;
+   mark.material.color.setHex(s.hurt?red:0x161327);
+   field(s,u,reduced.matches);
+   omens?.(s,reduced.matches);
+   weapons.update(s,dt,events,reduced.matches);
+   guard.visible=s.empowered>0||s.dash>0;
+   guard.position.copy(hero.position);guard.position.y+=1;
+   guard.scale.setScalar(.82+.21*Math.sin(t*4));
+   destination.set(s.bx,3.26,s.bz+1.28);
+   dart.visible=false;burst.visible=free||hit&&s.landed||s.impact>0;
+   burst.position.copy(destination);
+   shards.visible=free||hit&&s.landed;
    if(shards.visible){
      const fade=free?u:hit?(u-.49)*1.96:u*3;
      shards.position.copy(guard.visible?guard.position:destination);
@@ -296,39 +252,48 @@ export function purificationScene(camera,avatar,chime,clocks){
    }
    spark.value.setHex(hit&&!s.focus?gold:mint);
    burst.scale.setScalar(free?1+u*8:open?.67+Math.sin(t*8)*.08:.25+kick*2.6);
-   const distance=Math.max(14,5.05/(camera.aspect*Math.tan(camera.fov*Math.PI/360))+4);
+   const tangent=Math.tan(camera.fov*Math.PI/360);
+   const aim=Math.min(tangent,camera.aspect<.85?.96:.535);
+   if(camera.zoom!==tangent/aim){camera.zoom=tangent/aim;camera.updateProjectionMatrix()}
+   const lens=camera.aspect*aim;
+   const distance=Math.max(19.1,Math.sqrt((8.62/lens)**2+50));
    const recoil=reduced.matches?0:kick*(s.focus?1:.66);
-   camera.position.set(.095*recoil,6.4+(distance-14)*.24+.13*recoil,distance-.6*recoil);
-   if(free&&!reduced.matches){
-     // Only after the final impact may the foreground footplates leave the
-     // frame. A low angled view separates the keeper's hands from its halo.
-     const close=T.MathUtils.smoothstep(u,0,.73);
-     const lens=Math.max(9.94,3.92/(camera.aspect*Math.tan(camera.fov*Math.PI/360)));
-     const side=s.id==='fire'?-1.24:s.id==='water' ? .86 : .58;
-     camera.position.x+=side*close;
-     camera.position.y+=(3.78-camera.position.y)*close;
-     camera.position.z+=(lens-2-camera.position.z)*close;
-     camera.lookAt(0,2.45+.78*close,1-3*close);
-   }else camera.lookAt(0,2.45,1);
+   const close=free&&!reduced.matches?T.MathUtils.smoothstep(u,0,.73):0;
+   const follow=camera.aspect>1.15&&!reduced.matches?.085:0;
+   const targetX=s.x*follow*(1-close)+s.bx*close;
+   const targetZ=(1.12+s.z*follow)*(1-close)+s.bz*close;
+   const y=distance*.615,z=distance*.789;
+   camera.position.set(targetX+.095*recoil+close*.9,
+     y+.13*recoil+(3.78-y)*close,
+     targetZ+z-.6*recoil+(Math.max(10,4.1/lens)-z)*close);
+   camera.lookAt(targetX,1.12+close*2.04,targetZ);
  }
  function step(dt,input){
-   const event=advance(state,dt,-input.x,input.action);
-   if(event)chime(event);
+   for(const event of advance(state,dt,input)){
+     chime(event);events.push(event);
+   }
    if(input.battlePoseDt===0)return false;
-   avatar.userData.navigator?.update(state.freeze>0?0:input.battlePoseDt??dt,Math.abs(state.x-state.lane)>.08,false);
-   if(state.phase==='strike'||state.phase==='open')avatar.userData.sockets?.reach(
-     state.phase==='open'?.46:Math.min(1,state.left*4));
-   draw();return state.phase==='free'&&state.left<=0;
+   const d=input.battlePoseDt??dt;
+   avatar.userData.navigator?.update(state.freeze>0?0:d,state.moving,!!state.dash);
+   if(state.attack||state.charging||state.firing)avatar.userData.sockets?.reach(state.charging?.72:1);
+   draw(d);events.length=0;
+   return state.phase==='free'&&state.left<=0;
  }
  function hud(){
    const s=state,f=forms[s.id],phase=s.phase;
-   const parry=phase==='warn'&&!s.safe.includes(s.lane)&&s.left<=.68;
-   const prompt=phase==='open'?(s.focus?'E — 강력 반격':'E — 빛으로 반격'):phase==='lost'?'E — 다시 도전':
-    parry?(s.left<=.215?'E — 지금 튕기기':'E — 튕기기 준비'):null;
-   const clue=phase==='free'?'“'+warped[s.id].voice+'”':phase==='hurt'?'붉은 고리를 피해요':phase==='strike'?(s.landed?'봉인 해제':'돌아가는 빛'):
-    phase==='lost'?'퍼즐 기록은 그대로예요':phase==='open'?'지금 반격하세요':f.move+' · '+f.hint;
-   return {name:f.name+'의 여신  '+'♥'.repeat(s.hearts),goal:'정화 '+brokenClasps(s)+' / 3',clue,prompt,
-     steering:phase==='warn'||phase==='hurt'||phase==='evade'};
+   const prompt=phase==='lost'?'E — 다시 도전':null;
+   const clue=phase==='free'?'“'+warped[s.id].voice+'”':phase==='lost'?'퍼즐 기록은 그대로예요':
+     phase==='strike'?'봉인 해제':s.notice?s.feedback:phase==='open'?'빈틈 · 지금 공격하세요':
+     s.marks===3?'별무늬 완성 · 검 또는 마법':f.hint;
+   return {name:f.name+'의 여신',goal:'정화 '+brokenClasps(s)+' / 3',clue,prompt,
+     move:f.move,max:seal,tip:{
+       balance:'검을 세 번 이어 베어 추를 깨면 공격할 시간이 늘어납니다.',
+       shadow:'월식 전에 별총 세 발을 맞히면 분신이 사라지고 여신의 움직임이 멎습니다.',
+       sift:'수정이 떨어지기 전에 마법을 충분히 모아 쏘면 일부가 깨져 여신에게 돌아갑니다.',
+       water:'민트색 물길은 안전합니다. 파도를 아슬아슬하게 피한 뒤 반격하면 마법과 탄환이 돌아옵니다.',
+       fire:'불씨를 다른 곳으로 유도하세요. 마법을 맞히면 남은 불길이 사라지고 추가 피해를 줍니다.',
+       strata:'지나온 경로가 거꾸로 터집니다. 공격 예고 중 별무늬를 터뜨리면 시간을 더 벌 수 있습니다.'
+     }[s.id]};
  }
  return {scene,ready,enter,exit,prime,step,hud,get state(){return state}};
 }

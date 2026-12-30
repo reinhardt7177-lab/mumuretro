@@ -1,0 +1,114 @@
+{
+  "result": {
+    "balance": {
+      "opening": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "hits": [
+        "warn",
+        "strike",
+        "strike",
+        "strike"
+      ],
+      "ticks": 1251,
+      "ended": true,
+      "bones": 11
+    },
+    "shadow": {
+      "opening": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "hits": [
+        "warn",
+        "strike",
+        "strike",
+        "strike"
+      ],
+      "ticks": 1324,
+      "ended": true,
+      "bones": 7
+    },
+    "sift": {
+      "opening": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "hits": [
+        "warn",
+        "strike",
+        "strike",
+        "strike"
+      ],
+      "ticks": 1273,
+      "ended": true,
+      "bones": 9
+    },
+    "water": {
+      "opening": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "hits": [
+        "warn",
+        "strike",
+        "strike",
+        "strike"
+      ],
+      "ticks": 1520,
+      "ended": true,
+      "bones": 7
+    },
+    "fire": {
+      "opening": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "hits": [
+        "warn",
+        "strike",
+        "strike",
+        "strike"
+      ],
+      "ticks": 1217,
+      "ended": true,
+      "bones": 8
+    },
+    "strata": {
+      "opening": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "hits": [
+        "warn",
+        "strike",
+        "strike",
+        "strike"
+      ],
+      "ticks": 1154,
+      "ended": true,
+      "bones": 6
+    },
+    "chimes": [
+      "균형의 사당",
+      "그림자의 사당",
+      "체의 사당",
+      "세 모습의 사당",
+      "흔들리는 사당"
+    ]
+  },
+  "errors": []
+}

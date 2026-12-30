@@ -162,7 +162,13 @@ if(process.argv[2]!=='probe'){
   assert.deepEqual(w.c.save(),{life:5,cleared:[false,false,true],crowned:false})}
  // 6. 싸움 화면은 보이는 것만 말한다. 무엇을 하라는 말은 쪽지와 바람에 맡긴다.
  const source=await readFile(new URL('../src/v2/play.js',import.meta.url),'utf8');
- const said=source.slice(source.indexOf(' if(foe.royal){'),source.indexOf(" text('strike'"))+source.slice(source.indexOf("event==='deflect')mutter"),source.indexOf(' fx.fight('));
+ // 여신전도 같은 공격 버튼과 음향을 쓴다. 루미라 분기 다음의 경계만 찾는다.
+ const section=(start,end)=>{
+   const from=source.indexOf(start),to=source.indexOf(end,from+start.length);
+   assert(from>=0&&to>from,'루미라 대사 구간 누락 '+start);
+   return source.slice(from,to);
+ };
+ const said=section(' if(foe.royal){'," techLabel('strike'")+section("if(e?.royal&&event==='deflect')mutter",' fx.fight(');
  assert(said.length>300);assert(!/벽|얼리|얼려|마법|화살|솟/.test(said.replace(/\/\/.*/g,'')),'싸움 화면이 답을 말한다');
  console.log('PASS 루미라 · 벽 없이 0승 · 읽으면 '+wins(good)+'/30승 '+times[times.length>>1].toFixed(0)+'초 · 서툴러도 '+most+'번 안에 · 나비춤 · 말');
 }

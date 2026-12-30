@@ -10,7 +10,9 @@ const {abs,sin,cos}=Math;
 // Both meadows share the travelling player. Shade the actual triangles,
 // including steep grades where a flat shadow decal can float or disappear.
 const footsteps={value:new T.Vector4(0,0,0,0)};
-export function groundShade(p,visible){
+const cloudTime={value:0};
+export function groundShade(p,visible,time=0){
+ cloudTime.value=time;
  footsteps.value.set(p.x,p.y,p.z,visible&&!p.swim?1:0);
 }
 // 풀밭과 흙길이 섞이는 땅의 재질. dirt 속성이 1인 곳은 흙이다.
@@ -18,11 +20,15 @@ export function turf(art,u,v){
  const meadow=texture('meadow.png');meadow.repeat.set(u,v);meadow.anisotropy=4;
  const mat=new T.MeshLambertMaterial({vertexColors:true,map:meadow});
  mat.onBeforeCompile=s=>{
-   s.uniforms.walker=footsteps;
+   s.uniforms.walker=footsteps;s.uniforms.cloudTime=cloudTime;
    s.vertexShader='attribute float dirt; varying vec4 soil;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsoil=vec4(position,dirt);');
-   s.fragmentShader='varying vec4 soil; uniform vec4 walker;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   s.fragmentShader='varying vec4 soil; uniform vec4 walker; uniform float cloudTime;\n'+s.fragmentShader.replace('#include <map_fragment>',`
      vec3 tex=texture2D(map,vMapUv).rgb;
      diffuseColor.rgb*=mix(tex,vec3(.68+tex.g*.5),soil.w);
+     // Sun breaks travel in world space, continuously across tile edges.
+     vec2 q=soil.xz*vec2(.23,.15)-cloudTime*vec2(.29,.061);
+     float sun=smoothstep(-.6,1.22,sin(q.x+.84*sin(q.y))+cos(q.y-.35*q.x));
+     diffuseColor.rgb*=mix(vec3(.81,.88,.97),vec3(1.09,1.055,1.),sun);
      vec3 delta=soil.xyz-walker.xyz;
      float air=smoothstep(.13,1.5,abs(delta.y));
      vec2 span=delta.xz*vec2(1.47,1.82);

@@ -49,10 +49,10 @@ export function prefetch(key='balance'){
  return libraries.get(load);
 }
 
-export function temples({renderer,outside,camera,sky,art,oats,book,purified,avatar,say,onLeave,onPurified,openChat,chime}){
+export function temples({renderer,outside,camera,sky,art,oats,book,purified,avatar,armory,say,onLeave,onPurified,openChat,chime}){
  const carrier=new T.Group(),actor=new RoomActor(carrier,avatar,0,[]);
  const clocks=postKit('observatories'),motion=loadMotions();
- const arena=purificationScene(camera,avatar,chime,clocks);
+ const arena=purificationScene(camera,avatar,chime,clocks,armory);
  let returnFromBattle=null,primed=null,canStamp=false;
  function challenge(after=null,official=!!after){
    if(!room||talk.active||arena.state||!arena.enter(room))return false;

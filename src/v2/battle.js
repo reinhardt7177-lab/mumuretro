@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {span} from './slash.js';
+import {strikeWake} from './strikeWake.js';
 import {lumira} from './lumira.js';
 import {starArts} from './starlight.js';
 import {mountArms} from './armory.js';
@@ -205,6 +206,7 @@ export function battleView(scene,a,art,buds,models,camera,rime,coast){
  const light=combatLight(scene,camera,arms),glow=weaponGlow(arms);
  const queen=lumira(scene),arts=starArts(scene,art,arms);
  const quiet=matchMedia('(prefers-reduced-motion: reduce)');
+ const wake=strikeWake(scene);
  const make=e=>{
    const figure=spirit(scene,e,buds,rime,coast);
    lightActor(figure.unit);
@@ -223,7 +225,7 @@ export function battleView(scene,a,art,buds,models,camera,rime,coast){
  let snowing=false;
  let age=1;
  return {
-   glow,reset(){light.reset();glow.clear()},unleash:light.unleash,dressQueen:queen.dress,
+   glow,reset(){light.reset();wake.clear();glow.clear()},unleash:light.unleash,dressQueen:queen.dress,
    breakIce(e){
      light.fracture(e);
      shock.at(e.x,e.y,e.z,true);
@@ -259,6 +261,7 @@ export function battleView(scene,a,art,buds,models,camera,rime,coast){
    },
    effect(e,artId=a.art,p,heavy){
      light.hit(e,p,artId,a.combo);glow.impact(e,p,artId,heavy);
+     if(!quiet.matches&&(!e.tern||!e.clash))wake.hit(e,p,artId,heavy,a.combo);
      if(artId==='gun'&&!heavy||e.tern&&e.clash&&artId==='sword')return;
      const gem=e.contact?.gem;
      if(art){
@@ -285,6 +288,7 @@ export function battleView(scene,a,art,buds,models,camera,rime,coast){
      sockets=active?avatar.userData.sockets:null;
      const ice=land===true,here=ice?'ice':land||'coast';
      flash.step(dt);snowing=ice;
+     if(active&&!quiet.matches)wake.step(a.stopped>0?dt*.25:dt,p);else wake.clear();
      // 멈춘 순간에는 벤 자국도 거의 멎어 눈에 남는다.
      cut.step(a.stopped>0?dt*.35:dt);shock.step(a.stopped>0?dt*.3:dt);
      const floor=ice?()=>1.5:ground;
