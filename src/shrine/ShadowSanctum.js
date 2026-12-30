@@ -21,6 +21,7 @@ export function buildShadowSanctum(scene, seg, rects, g, legacyCodec) {
     m.userData.outlineParameters = { visible: false }; return m; };
   const flat = color => { const m = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }); m.userData.outlineParameters = { visible: false }; return m; };
   const stone = lit(C.stone), pale = lit(C.pale), recess = lit(C.recess), brass = lit(C.brass, 0.3), gold = lit(C.gold, 0.3), metal = lit(C.metal, 0.65);
+  const mast = lit(C.stone); mast.name = 'Lamp mast'; // 해안 화면이 골과 고리를 그린다
   const floor = flat(C.floor), rim = flat(C.floorRim), ink = flat(C.shadow), lampMat = flat(C.lamp), dark = lit(C.dark);
   const mesh = (geo, mat, parent, x = 0, y = 0, z = 0, solid = false) => {
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); if (solid) cameraOccluders.push(m); return m;
@@ -51,7 +52,7 @@ export function buildShadowSanctum(scene, seg, rects, g, legacyCodec) {
         obstacles.push({ x: side * 9.5, z: cz + dz + e, r: 0.77 });
       }
     }
-    box(0.7, D.trackY - 0.6, 0.7, side * 8, (D.trackY - 0.6) / 2, cz - 6.9, stone, true,'track');
+    box(0.7, D.trackY - 0.6, 0.7, side * 8, (D.trackY - 0.6) / 2, cz - 6.9, mast, true,'track');
     box(0.92, 0.23, 0.92, side * 8, D.trackY - 0.54, cz - 6.9, gold, true,'track');
     obstacles.push({ x: side * 8, z: cz - 6.9, r: 0.94 });
   }

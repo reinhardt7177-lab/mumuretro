@@ -5,7 +5,7 @@ async function moduleAt(file,deps={}){const m=new vm.SourceTextModule(fs.readFil
 async function stub(values){const m=new vm.SyntheticModule(Object.keys(values),function(){for(const [k,v]of Object.entries(values))this.setExport(k,v);},{context:ctx});await m.link(()=>{});await m.evaluate();return m;}
 (async()=>{
  const three=await moduleAt('vendor/three/build/three.module.js');
- const trials=await moduleAt('src/shrine/BalanceTrials.js',{'three':three,'../util/rand.js':await stub({shuffle:a=>a}),'./BalanceTemple.js':await stub({templePart:()=>null}),'./BalanceOrderHomes.js':await stub({mixedHomeRanks:()=>[]})});
+ const trials=await moduleAt('src/shrine/BalanceTrials.js',{'three':three,'../util/rand.js':await stub({shuffle:a=>a}),'./Signboard.js':await stub({labelFont(){}}),'./BalanceTemple.js':await stub({templePart:()=>null}),'./BalanceOrderHomes.js':await stub({mixedHomeRanks:()=>[]})});
  const quest=await moduleAt('src/ui/QuestGuide.js',{'three':three,'../data/starsail.js':await stub({STARSAIL:{}}),'../core/Journey.js':await stub({expedition:{active:false}})});
  const {Vector3}=three.namespace,{TwinBalance}=trials.namespace,{currentQuest}=quest.namespace;
  const d=Object.create(TwinBalance.prototype);d.seg={z0:-32,z1:-16};d.cells=[-3.6,-2.4,2.4,3.6].map(x=>({x,z:-27}));

@@ -1,10 +1,11 @@
 import * as T from 'three';
+import {labelFont} from './Signboard.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {SteamState,STEAM as S} from './SteamState.js';
 import {sfx} from '../core/Audio.js';
 
 const V=(...p)=>new T.Vector3(...p),near=(p,q,r=1.7)=>Math.hypot(p.x-q[0],p.z-q[1])<r;
-function label(root,text,x,y,z,w=1.2){const c=document.createElement('canvas');c.width=640;c.height=144;const a=c.getContext('2d');a.fillStyle='#162d36';a.fillRect(0,0,640,144);a.strokeStyle='#c5a66c';a.lineWidth=8;a.strokeRect(4,4,632,136);a.fillStyle='#f0dfb6';a.font='bold 46px "Malgun Gothic",sans-serif';a.textAlign='center';a.textBaseline='middle';a.fillText(text,320,72,610);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,w*.225),new T.MeshBasicMaterial({map:t}));m.position.set(x,y,z);root.add(m);return m;}
+function label(root,text,x,y,z,w=1.2){const c=document.createElement('canvas');c.width=640;c.height=144;const a=c.getContext('2d');a.fillStyle='#162d36';a.fillRect(0,0,640,144);a.strokeStyle='#c5a66c';a.lineWidth=8;a.strokeRect(4,4,632,136);a.fillStyle='#f0dfb6';labelFont(a,text,600,82);a.textAlign='center';a.textBaseline='middle';a.fillText(text,320,72,610);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,w*.225),new T.MeshBasicMaterial({map:t}));m.position.set(x,y,z);root.add(m);return m;}
 export async function buildFireSteam(){
  const loader=new GLTFLoader(),base='assets/models/fire-temple/',ids=['static','bridge','turbine','lift','rail'];
  const [models,utilities,res]=await Promise.all([Promise.all(ids.map(id=>loader.loadAsync(base+`steam-${id}-${id === 'static' ? 'v03' : 'v01'}.glb`))),Promise.all(['stand','wheel','gate'].map(id=>loader.loadAsync(base+`foundry-${id}-v01.glb`))),fetch(base+'steam-manifest.json')]);if(!res.ok)throw Error('증기 승강실 배치를 불러오지 못했다');const manifest=await res.json(),parts=Object.fromEntries(ids.map((id,i)=>[id,models[i].scene])),[stand,wheel,gateTemplate]=utilities.map(m=>m.scene),root=new T.Group();root.name='steam-lift-hall';

@@ -1,10 +1,11 @@
 import * as T from 'three';
+import {labelFont} from './Signboard.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {FoundryState,FOUNDRY as F} from './FoundryState.js';
 import {sfx} from '../core/Audio.js';
 
 const V=(...p)=>new T.Vector3(...p),near=(p,q,r=1.7)=>Math.hypot(p.x-q[0],p.z-q[1])<r;
-function label(parent,text,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=128;const a=c.getContext('2d');a.fillStyle='#1c2c32';a.fillRect(0,0,512,128);a.strokeStyle='#bd995d';a.lineWidth=8;a.strokeRect(4,4,504,120);a.fillStyle='#f2dfb4';a.font='bold 48px "Malgun Gothic",sans-serif';a.textAlign='center';a.textBaseline='middle';a.fillText(text,256,64,480);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(1,.25),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);parent.add(m);return m;}
+function label(parent,text,x,y,z){const c=document.createElement('canvas');c.width=512;c.height=128;const a=c.getContext('2d');a.fillStyle='#1c2c32';a.fillRect(0,0,512,128);a.strokeStyle='#bd995d';a.lineWidth=8;a.strokeRect(4,4,504,120);a.fillStyle='#f2dfb4';labelFont(a,text,470,82);a.textAlign='center';a.textBaseline='middle';a.fillText(text,256,64,480);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(1,.25),new T.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);parent.add(m);return m;}
 function molten(){return new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:{value:0},cool:{value:0},surface:{value:0}},vertexShader:'varying vec2 uv0;void main(){uv0=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:`
  uniform float time,cool,surface;varying vec2 uv0;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}

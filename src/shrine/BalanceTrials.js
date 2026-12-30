@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {labelFont} from './Signboard.js';
 import { shuffle } from '../util/rand.js';
 import { templePart } from './BalanceTemple.js';
 import { mixedHomeRanks } from './BalanceOrderHomes.js';
@@ -57,8 +58,8 @@ export class BalanceOrder extends CarryTrial {
   prompt(p){const c=this.choiceNear(p);if(c&&!this.solved)return `E — ${c.n}개로 도전 (현재 배치 초기화)`;if(this.held===null&&!this.near(p))return this.orderStatus();return super.prompt(p);}
   check(){this.solved=this.stock.slice(0,this.count).every((b,i)=>b.at===i);this.pads.forEach(p=>p.mat.color.set(this.solved?0xffd27a:0x56c9c1));
     const text=this.orderStatus();if(this.statusLabel&&text!==this.lastStatus){
-      const map=this.statusLabel.material.map,cv=map.image,c=cv.getContext('2d');c.fillStyle='#102e39';c.fillRect(0,0,cv.width,cv.height);c.strokeStyle=this.solved?'#ffd27a':'#baab73';c.lineWidth=5;c.strokeRect(4,4,cv.width-8,120);c.fillStyle=this.solved?'#ffd27a':'#fff5ce';c.font='bold 30px sans-serif';c.textAlign='center';c.textBaseline='middle';
-      const lines=text.split(' · ');if(lines.length>1){c.fillText(lines.slice(0,2).join(' · '),cv.width/2,44,cv.width-24);c.fillText(lines.slice(2).join(' · '),cv.width/2,88,cv.width-24);}else c.fillText(text,cv.width/2,64,cv.width-24);map.needsUpdate=true;this.lastStatus=text;
+      const map=this.statusLabel.material.map,cv=map.image,c=cv.getContext('2d');c.fillStyle='#102e39';c.fillRect(0,0,cv.width,cv.height);c.strokeStyle=this.solved?'#ffd27a':'#baab73';c.lineWidth=5;c.strokeRect(4,4,cv.width-8,120);c.fillStyle=this.solved?'#ffd27a':'#fff5ce';c.textAlign='center';c.textBaseline='middle';
+      const lines=text.split(' · ');const write=(line,y)=>{labelFont(c,line,cv.width-32,54);c.fillText(line,cv.width/2,y)};if(lines.length>1){write(lines.slice(0,2).join(' · '),40);write(lines.slice(2).join(' · '),92);}else write(text,66);map.needsUpdate=true;this.lastStatus=text;
     }
   }
   update(dt,actor){
