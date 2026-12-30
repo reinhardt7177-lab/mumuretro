@@ -59,12 +59,7 @@ const report={wide,mobile,errors:[],samples:{},frames:{}};
      }
      await wait(()=>preview.temple?.film?.id==='wake'&&preview.temple.film.t>=5.35);await shot('red');
      await wait(()=>preview.temple?.film?.id==='wake'&&preview.temple.film.t>=7.62);await shot('watch');
-     await wait(()=>preview.temple?.shortcut);await shot('deck');await sample('deck');
-     await p.keyboard.down('w');await wait(()=>preview.temple.actor.position.z<6.2);await p.keyboard.up('w');
-     await shot('crew');await sample('crew');
-     await p.keyboard.down('s');await wait(()=>preview.temple.actor.position.z>9.55);await p.keyboard.up('s');
-     await wait(()=>preview.temple.shortcut);await p.keyboard.press('e');
-     await wait(()=>preview.temple?.film?.id==='haul'&&preview.temple.film.t>=.68);await shot('haul');
+     await wait(()=>!preview.temple&&preview.film?.id==='dawn');await shot('arrival');
      await wait(()=>preview.film?.id==='dawn'&&preview.film.t>3);await shot('land');
      await p.locator('#skip').click();await wait(()=>!preview.flight&&!preview.film);
      await shot('quay');await sample('quay');

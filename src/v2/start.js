@@ -11,7 +11,7 @@ function explain(text, fatal = false) {
   overlay.hidden = false;
 }
 const slow = setTimeout(() => {
-  explain('아직 준비 중이에요. 기다리거나 다시 열 수 있어요.');
+  if(!overlay.hidden)explain('아직 준비 중이에요. 기다리거나 다시 열 수 있어요.');
 }, 25000);
 document.getElementById('view').addEventListener('webglcontextlost', () => {
   clearTimeout(slow);

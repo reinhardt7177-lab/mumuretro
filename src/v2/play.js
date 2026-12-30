@@ -2,6 +2,7 @@ import {releaseRoom} from './roomLifetime.js';
 import {terrainDetail} from './terrainDetail.js';
 import {pickApproach} from './streamPolicy.js';
 import {stageDoor,cancelApproach} from './RoomModelLoader.js';
+import {prepareDepth} from './prepareDepth.js';
 import * as T from 'three';
 import {bindFolio,openFolio,icon,placeNames} from './atlas.js';
 import {buildKid,animateLimbs} from '../sphere/Character.js';
@@ -139,10 +140,7 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const staged=preview>=5?gates.map(g=>g.id):[];
 if(preview>=4)Object.defineProperty(book,'cleared',{get:()=>staged});
 const classic=!params.has('pilot');
-const terrainReady=landscape(canopyArt()),floraReady=postArt(),peaksReady=mountainArt(),quayReady=wharfArt();
-const dialReady=compassArt(),budsReady=budArt(),armoryReady=armoryArt();
-const horizonReady=sceneryKit('distance'),stationsReady=sceneryKit('stations');
-const collectUniforms=practice?null:fittings();
+const floraReady=postArt();
 // Overlap character downloads with building the port, before the first draw.
 const navigatorReady=classic?import('./navigator.js'):null;
 if(classic){
@@ -207,11 +205,85 @@ sun.shadow.normalBias=.035;sun.shadow.bias=-.00019;
 const ambient=new T.HemisphereLight(0xd7edff,0xffd6bb,1.45);
 scene.add(sun,sun.target,ambient);
 let dusk=0,hush=0,night=false,sat=false;
+const explorerModel=buildKid({jacket:0x648249,hasCap:false,scarf:0xff5319});
+let avatar=explorerModel;
+let yaw=0,pitch=.22,clock=0,previous=0,notice='',until=0,arrived=mill.met||ice||data.arrived===true;
+const note=$('note'),MUSIC_KEY='mumuplanet.audio.music.v1',music=score(()=>fx.device);
+const audioStory=signalScore(fx);
+try{music.on=localStorage.getItem(MUSIC_KEY)!=='off'}catch{}
+// 사당은 해안과 같은 엔진에서 열린다. 여섯 곳의 규칙은 temple.js가 돌리고 여기서는 화면과 조작만 잇는다.
+let temple=null,pressed={};
+const TOUCH_KEYS=/(^|· |\/ )[EQR] (— )?/g;
+let temples=null,shrineManager=null,stagedGate=null;
+const chime={glass:i=>fx.glass(i),crank:()=>fx.start('set'),land:()=>fx.start('snap'),open:()=>fx.start('freeze'),click:()=>fx.start('set'),route:()=>fx.start('stir'),sail:()=>fx.start('ride'),ring:()=>fx.start('stir'),bump:()=>fx.start('snap')};
+let craft=null,cabin=null,bulk=[];
+let numbers=data.deck?.set;
+const chat=$('chat');
+const {pace,report}=bindDisplay(renderer,visiting,resize),specks=thin();
+let tall=innerHeight,beat=false,lastDepth=-1;
+const viewSize=new T.Vector2();
+resize();window.addEventListener('resize',resize);
+// Bind keyboard, touch and gamepad once. Until the walking rig is on board
+// only steering and a queued skip are possible. Never replay held actions.
+let skipRequested=false,openingFrame=0,shorePrepared=false;
+let commands={action:()=>{skipRequested=true}};
+const controls=controller(Object.fromEntries(
+ 'look centre toggle action reset strike dodge bow spell gun releaseArt cancelArt sight freeze art call'.split(' ')
+ .map(key=>[key,(...args)=>commands[key]?.(...args)])));
+function steerOpening(ms){
+ openingFrame=requestAnimationFrame(steerOpening);
+ if(audioStory.waiting||document.hidden){previous=0;return}
+ controls.pad.poll();
+ const dt=previous?Math.min((ms-previous)/1000,.075):1/60;
+ previous=ms;clock+=dt;
+ audioStory.sync(signalTime(temple,film),music.on);
+ const remaining=temple.voyage.end-temple.voyage.t;
+ if(remaining>dt)stepTemple(dt);
+ templeHud();
+ if(remaining<=dt)text('use','착륙 준비 중…');
+ $('mist').style.opacity=temple.mist;
+ renderer.render(temple.scene,camera);
+}
+const releaseDepth=[];
+const firstSail=fresh&&!data.deck;
+if(firstSail)fx.open();
+const openingScore=firstSail?audioStory.load():null;
+if(firstSail)performance.mark('mumu-flight-request');
+const opening=firstSail?await voyageOut(false,await floraReady):null;
+const sailing=!!opening;
+const nextFrame=()=>new Promise(requestAnimationFrame);
+if(opening){
+ opening.enter(null,null,true);
+ // Link only the visible flight. The assembled deck includes hidden
+ // machinery and costumes which are not needed to steer through rings.
+ const visible=new T.Group();
+ visible.traverse=visit=>opening.scene.traverseVisible(o=>{if(o.material)visit(o)});
+ releaseDepth.push(prepareDepth(renderer,camera,opening.scene,visible));
+ await renderer.compileAsync(visible,camera,opening.scene);
+ performance.mark('mumu-flight-linked');
+ for(const program of renderer.info.programs)if(program.isReady())program.getUniforms();
+ renderer.render(opening.scene,camera);
+ temple=opening;numbers=opening.state.set;
+ document.body.classList.add('inside','starship');
+ text('start','건너뛰고 별로 내려가기');templeHud();soundLabels();
+ $('use').onclick=()=>commands.action();
+ $('hush').onclick=()=>{fx.toggle();soundLabels();if(fx.muted)audioStory.pause();else audioStory.load()};
+ audioStory.invite(false,()=>{controls.clear();previous=0});
+ openingFrame=requestAnimationFrame(steerOpening);
+ if(!landing.dataset.failed){landing.hidden=true;performance.mark('mumu-playable')}
+ await nextFrame();await nextFrame();
+}
+const terrainReady=landscape(canopyArt()),peaksReady=mountainArt(),quayReady=wharfArt();
+const dialReady=compassArt(),budsReady=budArt(),armoryReady=armoryArt();
+const horizonReady=sceneryKit('distance'),stationsReady=sceneryKit('stations');
+const collectUniforms=practice?null:fittings();
+if(sailing)coastReady=wildlifeArt();
+
 const evening=new T.Color(0x876bc9);
 const town=new T.Group(),snow=new T.Group(),port=new T.Group();
 scene.add(town,snow);town.add(port);
 const pier=postmastersPier(port,combat.fencer);
-const pierReady=ternLesson()?pier.prepare():null;
+const pierReady=ternLesson()||sailing?pier.prepare():null;
 if(relayLesson())pier.prepareMail();
 const harbour=buildHarbour(port);
 windrose(port);
@@ -223,6 +295,7 @@ const [landscapeArt,wharf,buds,armory,rime,coastKit]=await Promise.all([
  terrainReady,quayReady,budsReady,armoryReady,keeperReady,coastReady,pierReady
 ]);
 const village=buildVillage(port,wharf);
+if(sailing)await nextFrame();
 preparing(3,'풀밭에 들꽃을 심는 중');
 const response=landscapeArt?.effects;
 combat.patterns=response?.patterns;
@@ -232,6 +305,7 @@ const people=crew(port,faces),locals=residents(port,snow,faces,lettersState);
 const stopsShot=(x,z,y)=>blocked(x,z,y,walls(),.068);
 const stopsPilot=(x,z,y)=>blocked(x,z,y,walls());
 const iceBlocks=[...glacier.blocks,...locals.ice];
+if(sailing)await nextFrame();
 const adjustResidents=residentDetail(scene);
 const battle=battleView(scene,combat,landscapeArt,buds,armory,camera,rime,coastKit);
 mothReady?.then(battle.dressQueen);
@@ -249,6 +323,7 @@ port.add(lakeside);lakeside.traverse(o=>o.layers.enable(3));
 const minnows=fishingHole(lakeside,thaw);
 let pool=restorePool(data.pool,thaw.found,combat.crowned);
 const drawStir=stirred(port,places);
+if(sailing)await nextFrame();
 const [atlasModels,dial]=await Promise.all([floraReady,dialReady]);
 const paths=practice?null:shrinePaths(port,snow,blocks,iceBlocks,book,atlasModels?.reliefs,landscapeArt?.pigment,dial,await wingsReady);
 if(paths)sceneryKit('observatories').then(paths.dress);
@@ -265,6 +340,8 @@ const letterCount=()=>thaw.found.filter(Boolean).length;
 let echo=restoreEcho(data.echo,combat.crowned,letterCount()),signalSeen=remembered(false,data);
 const windLetter=()=>postscript(echo,combat.crowned,letterCount()).pending;
 const last=farewell(data.last,()=>({...tale(),found:places.found}),n=>{fx.rise(n-1);say(n<gusts.length-1?lastLines.gust:lastLines.top,3.6)});
+let generator=data.generator;
+const launchPoint=()=>({x:0,y:gusts.at(-1).top-2,z:89});
 combat.shelter=q=>blizzard.lee(q.x,q.z,q.y);combat.brace=blizzard.ram;
 // 서리갈기와 맞설 때는 어디로 물러서든 벽이 그쪽을 막아선다.
 function facing(){
@@ -286,6 +363,7 @@ function settle(){
  combat.foes[2].calm=at;iceBlocks.push({...at,w:2.1,d:1.9,h:5.8});
 }
 if(lettersState.stamped&&!practice)settle();
+if(sailing)await nextFrame();
 const sky=valley(town,blocks,landscapeArt,atlasModels),waves=lake(scene,renderer,camera,landscapeArt,sky),land=landmarks(town,blocks,landscapeArt,await peaksReady);
 scene.add(sky);
 const drawPosts=windPosts(town,blocks,atlasModels);
@@ -294,8 +372,7 @@ let lensGoal=null,footAim=null,turnToPath=null;
 shoreLights(town,snow,atlasModels);
 const snowTracks=tracks(snow);
 sunbreak(town,landscapeArt);
-const explorerModel=buildKid({jacket:0x648249,hasCap:false,scarf:0xff5319});
-let avatar=explorerModel;
+if(sailing)await nextFrame();
 preparing(4,'활공 날개를 펼치는 중');
 if(classic){
  const {navigatorPreview}=await navigatorReady;
@@ -345,13 +422,7 @@ function prepareFinale(){
 if(!practice&&(hill.opened||book.cleared.includes('strata')))prepareFinale();
 const shade=contacts(scene,avatar,town);
 const p=explorer();
-let yaw=0,pitch=.22,clock=0,previous=0,notice='',until=0,arrived=mill.met||ice||data.arrived===true;
 let cast=0,shown=-1,cardUntil=0,cue=null,remark='',remarkUntil=0;
-const note=$('note'),MUSIC_KEY='mumuplanet.audio.music.v1',music=score(()=>fx.device);
-const audioStory=signalScore(fx);
-try{music.on=localStorage.getItem(MUSIC_KEY)!=='off'}catch{}
-// 사당은 해안과 같은 엔진에서 열린다. 여섯 곳의 규칙은 temple.js가 돌리고 여기서는 화면과 조작만 잇는다.
-let temple=null,pressed={};
 const post=viewfinder({camera,renderer,ids:data.postcards,preview:visiting,save,announce:say,
  ownsSave:()=>book.current,
  guide:chooseLens,current:()=>lensGoal?.site,
@@ -359,7 +430,6 @@ const post=viewfinder({camera,renderer,ids:data.postcards,preview:visiting,save,
  sound:action=>fx.start(action),
  available:()=>!temple&&!film&&!flight&&!combat.foe&&!ship.aboard
 });
-const TOUCH_KEYS=/(^|· |\/ )[EQR] (— )?/g;
 const loadTemple=()=>temples??=import('./temple.js').then(m=>{return m.temples({renderer,outside:scene,camera,sky,art:landscapeArt,oats:atlasModels?.Oats,book,purified,avatar,say,
  chime:event=>{
    const sound=({strike:'spell',parry:'deflect',impact:'counter',perfect:'dash'})[event];
@@ -379,7 +449,6 @@ const loadTemple=()=>temples??=import('./temple.js').then(m=>{return m.temples({
    save();rouse();
  },
  openChat})}).then(t=>shrineManager=t).catch(error=>{temples=null;throw error});
-let temples=null,shrineManager=null,stagedGate=null;
 function openChat(who,line,label,next,scene){
  if(who===null){shutChat();return}
  if(scene)chat.dataset.scene=scene;else delete chat.dataset.scene;
@@ -457,7 +526,7 @@ function templeHud(){
  setHidden('use',!offer);
  // 단추에는 지금 할 일 하나만 적는다. 나머지 설명은 안내 줄로 보낸다.
  const [act,...rest]=(words||'').split(' · ');
- if(offer)text('use',(touch?'':deviceLine('E　'))+act.replace(/^E — /,''));
+ if(offer)text('use',skipRequested?'착륙 준비 중…':(touch?'':deviceLine('E　'))+act.replace(/^E — /,''));
  setHidden('leap',!!temple.flying);text('leap','점프');
  setHidden('frost',!power);setHidden('cool',!power);setHidden('undo',!power);
  if(power){
@@ -466,7 +535,8 @@ function templeHud(){
  }
  const more=offer?rest.join(' · '):words||'';
  const learning=temple.ship&&!temple.film&&!temple.flying&&!temple.state.book&&temple.state.crank===0;
- const line=signal?.line|| (temple.voyage?.intro?(touch?'왼쪽 스틱으로 별고리를 따라가요':'WASD로 별고리를 따라가요'):
+ const line=signal?.line|| (temple.powering?(clock<until?notice:more||(touch?'금빛 장치를 찾아요 · 수첩에 단서가 있어요':'금빛 장치를 찾아요 · N 수첩에서 단서 보기')):
+   temple.voyage?.intro?(touch?'왼쪽 스틱으로 별고리를 따라가요':'WASD로 별고리를 따라가요'):
    temple.shortcut?(touch?'갑판을 둘러보려면 앞으로 걸어가세요':'W로 갑판 탐험 · 난간에서 소포 건지기'):
    learning?offer?'':at.z>6.5?
    (touch?'왼쪽 스틱으로 금빛 길을 따라가세요':'WASD로 금빛 길을 따라가세요'):
@@ -479,16 +549,23 @@ function templeHud(){
  const speech=temple.line||'';
  setHidden('speech',!speech);text('speaker','');text('line',speech);
 }
-const chime={glass:i=>fx.glass(i),crank:()=>fx.start('set'),land:()=>fx.start('snap'),open:()=>fx.start('freeze'),click:()=>fx.start('set'),route:()=>fx.start('stir'),sail:()=>fx.start('ride'),ring:()=>fx.start('stir'),bump:()=>fx.start('snap')};
 // 범선을 못 불러와도 여행은 시작된다. 그때는 나루에 선 채로 연다.
-async function voyageOut(gentle){
+async function voyageOut(gentle,models=atlasModels){
  try{
    const {starship}=await import('./starship.js');
-   return cabin=await starship({gentle,opening:fresh&&!data.deck&&!landed,renderer,camera,avatar,models:atlasModels,openChat,ring:(id,n)=>chime[id]?.(n),tell:text=>say(text,3.4),keep:save,
+   return cabin=await starship({gentle,opening:fresh&&!data.deck&&!landed,renderer,camera,avatar,models,openChat,ring:(id,n)=>chime[id]?.(n),tell:text=>say(text,3.4),keep:save,
      onWake:()=>{signalSeen=remembered(!landed,data);until=0},
-     onLeave(to){
+     onLeave(to,sending){
        temple=null;document.body.classList.remove('inside','starship','logged','filming');text('start','나루로');
        previous=0;until=0;resize();stopMoving();
+       if(last.powering){
+         if(sending&&last.release(cabin.state)){
+           generator=null;launchParcel(launchPoint());return;
+         }
+         generator=structuredClone(cabin.state);last.disembark();
+         spawn('ridge');save();say('다시 바람을 타고 오세요. 켠 불은 그대로 남아 있어요.',5);
+         faraway=others=null;return;
+       }
        if(to){comeDown(to);return}
        const rescued=!landed&&!cabin.state.read;
        signalSeen=true;flight={mist:1,landed:true};landed=true;arrive(rescued);save();
@@ -505,14 +582,31 @@ function callOthers(){
    faraway=ship;if(!ship)others=null;
  }).catch(error=>{others=null;console.error('다른 범선',error)});
 }
-let craft=null,cabin=null,bulk=[];
 // 범선은 마지막에 내려앉은 자리에 떠 있다.
 let berth=BERTHS[data.berth]&&(data.berth!=='ice'||mill.sent)?data.berth:'dock';
 const beside=()=>(wild?'field':ice?'ice':'dock')===berth,shore={dock:blocks,field:field.blocks,ice:iceBlocks};
 // 우편배로 가 본 곳에만 범선도 내려앉는다.
 const letterState=()=>({cleared:book.cleared,purified,answered:last.sent,first:last.pages[0]?.text});
 let letterRead=data.letterRead===true&&canReceive(letterState());
-const cabinFor=()=>({...letterState(),outfit:closet.worn.id,read:letterRead,receive(){letterRead=true;save()},at:berth,ports:['dock','field',...(mill.sent?['ice']:[])]});
+const cabinFor=()=>({...letterState(),powering:last.powering,outfit:closet.worn.id,read:letterRead,receive(){letterRead=true;save()},at:berth,ports:['dock','field',...(mill.sent?['ice']:[])]});
+// The same hull plays the future traveller. Finish that rehearsal before
+// giving the deck back to the player, then keep it warm for the last shot.
+async function returnToEngine(){
+ if(flight||temple||!last.board(p))return;
+ controls.clear();stopMoving();flight={mist:1,room:'engine',landed:false};
+ try{
+   callOthers();await others;
+   const deck=faraway??cabin??await voyageOut();
+   if(!deck)throw Error('범선을 불러오지 못했어요.');
+   deck.enter(cabinFor(),generator??{set:numbers});
+   temple=deck;numbers=deck.state.set;
+   document.body.classList.add('inside','starship');text('start','바람고개로');
+   save();say('여섯 여신의 빛을 엔진에 모으자. 금빛 장치부터 살펴보자.',6);
+ }catch(error){
+   console.error('마지막 항해',error);last.disembark();spawn('ridge');
+   say('범선에 닿지 못했어요. 바람을 타고 다시 올라가세요.',6);
+ }finally{previous=0;pressed={};flight.landed=true}
+}
 function anchor(at=berth){
  berth=at;
  for(const list of Object.values(shore))for(let i=list.length;i--;)if(bulk.includes(list[i]))list.splice(i,1);
@@ -522,7 +616,6 @@ function take(ship){craft=ship;scene.add(ship.root);anchor()}
 function alongside(at=berth){const {step}=BERTHS[at];Object.assign(p,{...step,y:{field:meadowY(step.x,step.z),ice:1.5}[at]??1.76,face:Math.PI,vx:0,vy:0,vz:0,grounded:true,swim:false,gliding:false});yaw=0}
 // 널판을 건너 범선에 오른다. 떠오르는 동안 갑판을 준비한다.
 // 내 범선 엔진의 숫자. 여행마다 다르고, 별에 내린 뒤에도 갑판에 그대로 남는다.
-let numbers=data.deck?.set;
 let deckReady=null;
 function board(){
  if(flight||film||temple||!craft)return;
@@ -574,7 +667,7 @@ function save(){
  // A return button changes the nearest safe starting point, not the
  // chapter the traveller has reached. Never persist arbitrary fall points.
  const rest=wild||ice||up||ship.aboard?null:p.z>85?'harbour':p.kit&&p.z>38?'ridge':null;
- return book.saveCoast({landed,berth,rest,interrupted:bookmark(film??cue),signal:signalSeen,echo,letterRead,purified:[...purified],postcards:post.cards.save(),deck:landed?numbers&&{set:numbers}:cabin?.state,aboard:landed&&!!temple?.ship,kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],pool,sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,seeds:sown.save(),field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
+ return book.saveCoast({landed,berth,rest,interrupted:bookmark(film??cue),signal:signalSeen,echo,letterRead,purified:[...purified],postcards:post.cards.save(),generator:temple?.powering?temple.state:generator,deck:landed?numbers&&{set:numbers}:cabin?.state,aboard:landed&&!!temple?.ship,kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],pool,sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,seeds:sown.save(),field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
 }
 function spawn(at){
  const kit=p.kit;
@@ -878,7 +971,7 @@ function touchHill(at){
    fx.start('hours');say(glints?'달이 뜨자 돌 앞에 놓친 자국이 떠올랐다. 가까이 가 보자.':night?hillLines.night:hillLines.morning,5);
  }
 }
-const chat=$('chat'),portraitTalk=conversations(chat,camera,reducedMotion);
+const portraitTalk=conversations(chat,camera,reducedMotion);
 const mailArt=postOffice(scene,port,chat);
 // Phone keyboards shrink the visual viewport, sometimes without resizing
 // the document. Keep the writing surface and its actions above the keys.
@@ -1684,6 +1777,7 @@ function endFilm(){
 }
 function action(){
  if(flight&&!flight.landed||post.active||post.viewing)return;
+ if(temple===opening&&opening&&!landed&&!shorePrepared){skipRequested=true;return}
  if(temple){pressed.action=true;return}
  if(film){
    if(film.id==='send'&&film.t<CARD)film.t=CARD;else endFilm();
@@ -1721,7 +1815,7 @@ function action(){
    else if(wild)gather(person);
    else if(person.id==='page')openPage(person.at);
    else if(person.id==='bind')play('bind');
-   else if(person.id==='release'){last.release(p);launchParcel({x:p.x,y:p.y,z:p.z})}
+   else if(person.id==='release')returnToEngine();
    else if(person.id==='stir')places.use(p,person.at);
    else if(person.id==='hill')touchHill(person.at);
    else if(person.id==='rubbing')openLeaf();
@@ -1791,7 +1885,7 @@ function reset(){
  controls.clear();up=false;spawn(p.kit?'ridge':'harbour');
  save();if(note.open)note.close();
 }
-const controls=controller({look(dx,dy){if(film)return;if(temple){temple.look.yaw-=dx;temple.look.camPitch=clamp(temple.look.camPitch+dy,.12,1.3);return}if(ship.aboard){ship.look+=dx;ship.pitch=clamp(ship.pitch+dy,.05,.81);return}yaw+=dx;swing=null;pitch=clamp(pitch+dy,-.11,.91)},centre,toggle,action,reset,strike,dodge,bow,spell,gun,releaseArt,cancelArt,sight,freeze,art:ultimate,call:whistle});
+const worldCommands={look(dx,dy){if(film)return;if(temple){temple.look.yaw-=dx;temple.look.camPitch=clamp(temple.look.camPitch+dy,.12,1.3);return}if(ship.aboard){ship.look+=dx;ship.pitch=clamp(ship.pitch+dy,.05,.81);return}yaw+=dx;swing=null;pitch=clamp(pitch+dy,-.11,.91)},centre,toggle,action,reset,strike,dodge,bow,spell,gun,releaseArt,cancelArt,sight,freeze,art:ultimate,call:whistle};
 // 교실에서는 한 번에 꺼져야 한다. 소리 단추는 수첩을 열지 않아도 늘 보인다.
 function soundLabels(){
  text('sound',music.on?'음악 끄기':'음악 켜기');text('fx',fx.muted?'소리 켜기':'소리 끄기');
@@ -1861,12 +1955,9 @@ for(const [id,fn] of Object.entries({quest:centre,journal:toggle,close:toggle,re
  start:()=>{if(temple){note.close();temple.leave();return}controls.clear();up=false;spawn('harbour');save();note.close()},
 
  sound:()=>{music.on=!music.on;try{localStorage.setItem(MUSIC_KEY,music.on?'on':'off')}catch{}soundLabels()}}))$(id).onclick=e=>{e.currentTarget.blur();fn()};
-const {pace,report}=bindDisplay(renderer,visiting,resize),specks=thin();
 let hills=null;
-let tall=innerHeight,beat=false,lastDepth=-1;
 const depthFocus=new T.Vector3(Infinity,Infinity,Infinity);
 const depthEye=depthFocus.clone(),depthTurn=new T.Quaternion();
-const viewSize=new T.Vector2();
 function keepPace(seconds){
  if(pace.feed(seconds,innerWidth,tall,devicePixelRatio))resize();
 }
@@ -1885,7 +1976,6 @@ function resize(){
  camera.fov=camera.aspect<.8?69:58;camera.updateProjectionMatrix();
  if(audioStory.waiting)renderer.render(temple?.scene??scene,camera);
 }
-resize();window.addEventListener('resize',resize);
 const aim=V(0,0,0),positionSun=steadySun(sun,V(...SUN));
 const moonView=snowFrame($('meter'),$('tech'));
 const shadeNearby=nearShadow(sun);
@@ -2491,6 +2581,7 @@ function tick(ms,boot=false){
  // 숨긴 땅의 물건까지 프레임마다 자리를 다시 셈하지 않는다.
  for(const land of [town,snow])land.matrixWorldAutoUpdate=land.visible;
  renderer.render(scene,camera);
+ if(releaseDepth.length)for(const release of releaseDepth.splice(0))release();
  if(hidePilot)avatar.visible=true;
  if(post.active)post.afterFrame();
  if(!boot)requestAnimationFrame(tick);
@@ -2511,7 +2602,7 @@ const adrift=!fresh&&!practice&&!preview&&!book.inside&&data.aboard===true;
 const interrupted=recoverScene(data.interrupted,{mill,landed,ice,up,last,hill,visiting,inside:book.inside,
  away:data.field?.here,aboard:adrift,won:combat.won,crowned:combat.crowned,stamped:lettersState.stamped,cleared:book.cleared,purified});
 const concluding=endingPreview||interrupted?.id==='send';
-const boarding=fresh||adrift?voyageOut():null;
+const boarding=firstSail?opening:fresh||adrift?voyageOut():null;
 const early=!fresh&&!practice&&!book.inside&&!adrift&&!data.kit&&!arrived&&!data.field?.here&&!book.cleared.length&&data.landed!==true;
 // 첫 장면에 나오는 범선은 화면을 열기 전에 마련한다.
 // 배 가까이에서 시작하면 화면이 열리기 전에 띄워 둔다.
@@ -2551,7 +2642,6 @@ if(!boarding&&!practice&&!spar&&!wander&&!book.inside&&!interrupted&&!data.field
 // Decode the first voyage in parallel with shader compilation. Muted
 // sessions leave the audio device closed until the player turns sound on.
 fx.open();
-const openingScore=fresh&&!data.deck?audioStory.load():null;
 const shoreReady=Promise.all([mooring,avatar.userData.fitForLaunch?.()]);
 // The two scenes share the pilot but never a camera frame. Only present
 // the scene that actually owns the first input, including a restored deck.
@@ -2559,6 +2649,7 @@ const [deckhouse]=await Promise.all([boarding,shoreReady]);
 if(!deckhouse)await renderer.compileAsync(scene,camera);
 // Resolve the linked interfaces before any draw can block a GPU query.
 for(const program of renderer.info.programs)if(program.isReady())program.getUniforms();
+if(last.powering&&(!deckhouse||!adrift))last.disembark();
 if(early||fresh&&!deckhouse){landed=true;arrive();save()}
 else if(interrupted&&!concluding)continueScene(interrupted);
 performance.mark('mumu-compiled');
@@ -2569,8 +2660,13 @@ hills=specks.add(town,ground);specks.add(snow);
 performance.mark('mumu-rehearsed');
 const soundReady=concluding?audioStory.load():deckhouse?openingScore:null;
 if(concluding)callOthers();
-if(deckhouse){deckhouse.enter(adrift?cabinFor():null,data.deck);numbers=deckhouse.state.set;temple=deckhouse;document.body.classList.add('inside','starship');text('start',adrift?'별로 내려가기':'건너뛰고 별로 내려가기');templeHud()}
-if(deckhouse){
+if(opening){
+ opening.boardPilot(avatar);
+ lightPilot('sail');avatar.userData.breeze?.(passenger,relaxed,0,clock,reducedMotion.matches);
+ releaseDepth.push(prepareDepth(renderer,camera,scene,avatar));
+ performance.mark('mumu-deck');
+}else if(deckhouse){
+ deckhouse.enter(adrift?cabinFor():null,last.powering?generator:data.deck);numbers=deckhouse.state.set;temple=deckhouse;document.body.classList.add('inside','starship');text('start',last.powering?'바람고개로':adrift?'별로 내려가기':'건너뛰고 별로 내려가기');templeHud();
  lightPilot('sail');avatar.userData.breeze?.(passenger,relaxed,0,clock,reducedMotion.matches);
  await deckhouse.primeEntry();
  performance.mark('mumu-deck');
@@ -2595,7 +2691,7 @@ if(deckhouse){
    veil.style.background='';veil.style.opacity='0';
  }
 }
-if(concluding||deckhouse?.distress){
+if(concluding||!opening&&deckhouse?.distress){
  // Slow audio must not prevent the player from starting the game.
  await Promise.all([Promise.race([soundReady,new Promise(resolve=>setTimeout(resolve,1800))]),concluding?others:null]);
  if(concluding){await fareArt;renderer.render(scene,camera)}
@@ -2604,38 +2700,92 @@ if(concluding||deckhouse?.distress){
    if(concluding)launchParcel({x:0,y:58,z:89});
  },interrupted?.id==='send');
 }
+cancelAnimationFrame(openingFrame);
+commands=worldCommands;
 previous=0;requestAnimationFrame(tick);
 $('fight').inert=false;
-if(!landing.dataset.failed){landing.hidden=true;performance.mark('mumu-playable')}
+if(!opening&&!landing.dataset.failed){landing.hidden=true;performance.mark('mumu-playable')}
 // The pilot has changed parent. Include the same skinned meshes under
 // outdoor lights. Three r160 links programs before it discovers uniforms.
 // Query those locations a frame at a time instead of during the landing.
 if(deckhouse){
  const waiting=[],maps=new Set();
- let submitted=false;
+ const pending=[],gl=renderer.getContext();
+ let submitted=false,pass,fence;
  function warmShore(){
-   if(temple!==deckhouse||renderer.getContext().isContextLost())return;
+   if(temple!==deckhouse||gl.isContextLost()){skipRequested=false;if(fence)gl.deleteSync(fence);pass?.return();return}
+   if(fence){
+     if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED){requestAnimationFrame(warmShore);return}
+     gl.deleteSync(fence);fence=null;
+   }
    if(!submitted){
      submitted=true;
-     const coast=renderer.compile(scene,camera);
-     renderer.compile(avatar,camera,scene);
-     for(const m of coast){
+     if(opening)renderer.compile(opening.scene,camera);
+     releaseDepth.push(prepareDepth(renderer,camera,scene,scene));
+     avatar.traverseVisible(o=>{if(o.material)pending.push(o)});
+     scene.traverse(o=>{if(o.material)pending.push(o)});
+   }else if(pending.length){
+     const group=new T.Group(),batch=pending.splice(0,100);
+     group.traverse=visit=>batch.forEach(visit);
+     for(const m of renderer.compile(group,camera,scene)){
        for(const tex of [m.map,m.normalMap,m.roughnessMap,m.alphaMap,m.emissiveMap])
          if(tex?.isTexture&&tex.image?.width&&tex.image?.height&&!tex.isRenderTargetTexture)maps.add(tex);
      }
-     waiting.push(...renderer.info.programs);
+     if(!pending.length)waiting.push(...renderer.info.programs);
    }else if(waiting.length){
-     const program=waiting.at(-1);
-     if(!program.program||program.isReady()){
+     // Keep the coast ready even if the opening is skipped on a slow phone.
+     const start=performance.now();
+     do{
+       const program=waiting.at(-1);
+       if(program.program&&!program.isReady())break;
        waiting.pop();
-       if(program.program)program.getUniforms();
-     }
+       if(program.program){program.getUniforms();program.getAttributes()}
+     }while(waiting.length&&performance.now()-start<2);
    }else if(maps.size){
      const map=maps.values().next().value;maps.delete(map);renderer.initTexture(map);
-   }else{performance.mark('mumu-shore-warm');return}
+   }else if(opening&&!(pass??=rehearseLanding()).next().done){
+     // One small draw group per frame. Do not block on a GPU fence.
+   }else{
+     shorePrepared=true;
+     if(skipRequested){pressed.action=true;skipRequested=false}
+     performance.mark('mumu-shore-warm');return;
+   }
+   if(!pending.length&&!waiting.length)fence=gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
    requestAnimationFrame(warmShore);
  }
  requestAnimationFrame(()=>requestAnimationFrame(warmShore));
+ // Drivers may defer vertex uploads and native pipeline creation until
+ // the first draw. Pre-draw small batches with the real landing lights.
+ function* rehearseLanding(){
+   const target=new T.WebGLRenderTarget(32,18);
+   target.isXRRenderTarget=true;target.texture.colorSpace=renderer.outputColorSpace;
+   const lens=camera.clone(),lights=[],parts=[];
+   frameShot(lens,{id:'dawn',t:0},p);lens.layers.set(30);
+   scene.traverseVisible(o=>{
+     if(o.isLight)lights.push(o);
+     else if(o.isMesh||o.isPoints||o.isLine||o.isSprite)parts.push(o);
+   });
+   const pilot=[];avatar.traverseVisible(o=>{if(o.isMesh)pilot.push(o)});
+   try{
+     for(const [list,n] of [[pilot,1],[parts,48]]){
+       for(let i=0;i<list.length;i+=n){
+         const batch=[...lights,...list.slice(i,i+n)],old=renderer.getRenderTarget();
+         const saved=batch.map(o=>[o,o.layers.mask,o.frustumCulled]);
+         const home=avatar.parent;
+         try{
+           if(list===pilot)scene.add(avatar);
+           for(const o of batch){o.layers.enable(30);if(list===pilot)o.frustumCulled=false}
+           renderer.setRenderTarget(target);renderer.render(scene,lens);
+         }finally{
+           renderer.setRenderTarget(old);
+           for(const [o,mask,cull] of saved){o.layers.mask=mask;o.frustumCulled=cull}
+           if(list===pilot)home.add(avatar);
+         }
+         yield;
+       }
+     }
+   }finally{target.dispose()}
+ }
 }
 // A direct look at the current outfit, only in a save-isolated lesson.
 // Closing both dialogs leaves the player at the same empty practice line.

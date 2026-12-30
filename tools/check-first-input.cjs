@@ -69,9 +69,9 @@ const out=path.resolve('tmp','first-input-'+Date.now());fs.mkdirSync(out,{recurs
      try{return fn(t)}finally{
        pending=null;
        const g=window.preview,b=g?.temple;
-       if(g&&b){
+       if(g&&(b||g.film?.id==='dawn'||g.book.coast.landed)){
          const r=g.renderer.info.render;
-         series.push({mode:b.battle?'fight':b.flying?'flight':b.film?'film':'deck',t,wall:current,dt:t-last,gap:start?current-start:0,cpu:performance.now()-current,tris:r.triangles,draws:r.calls,programs:g.renderer.info.programs.length,x:b.voyage?.x??b.actor.position.x,z:b.actor.position.z,gt:b.voyage?.t,gpu});
+         series.push({mode:!b?'coast':b.battle?'fight':b.flying?'flight':b.film?'film':'deck',t,wall:current,dt:t-last,gap:start?current-start:0,cpu:performance.now()-current,tris:r.triangles,draws:r.calls,programs:g.renderer.info.programs.length,x:b?.voyage?.x??b?.actor.position.x??g.p.x,z:b?.actor.position.z??g.p.z,gt:b?.voyage?.t??1,gpu});
        }
        last=t;start=current;
      }
@@ -93,33 +93,28 @@ const out=path.resolve('tmp','first-input-'+Date.now());fs.mkdirSync(out,{recurs
  await p.keyboard.up('a');
  await p.waitForFunction(()=>preview.temple?.voyage?.t>4.5);
  await p.keyboard.press('e');
- await p.waitForFunction(()=>preview.temple?.shortcut);
- const laps=Math.max(1,Number(process.env.DECK_LAPS)||1);
- for(let i=0;i<laps;i++){
-   if(i){
-     await p.keyboard.down('s');
-     await p.waitForFunction(()=>preview.temple.actor.position.z>=10);
-     await p.keyboard.up('s');
-   }
-   await p.keyboard.down('w');
-   await p.waitForFunction(()=>preview.temple.actor.position.z<6.2);
-   await p.keyboard.up('w');
- }
+ await p.waitForFunction(()=>!preview.temple&&preview.film?.id==='dawn');
+ await p.keyboard.press('e');
+ await p.waitForFunction(()=>!preview.film&&!preview.flight);
+ const pos0=await p.evaluate(()=>[preview.p.x,preview.p.z]);
+ await p.keyboard.down('w');
+ await p.waitForFunction(([x,z])=>Math.hypot(preview.p.x-x,preview.p.z-z)>.55,pos0);
+ await p.keyboard.up('w');
  await p.waitForTimeout(1200);
  const data=await p.evaluate(()=>({series,keys,slowFrames,byMode,origin:performance.timeOrigin}));
  clearInterval(heartbeat);
  data.host=host.map(([end,dt])=>[end-data.origin,dt]);
  const e=data.keys.find(([key])=>key==='KeyE')?.[1];
- const pos=data.series.findIndex(r=>r.mode==='deck');
+ const pos=data.series.findIndex(r=>r.mode==='coast');
  const after=data.series[pos],before=data.series[pos-1];
- if(after&&before)console.log('flight → deck',JSON.stringify({
+ if(after&&before)console.log('flight → coast',JSON.stringify({
    gap:+after.gap.toFixed(1),cpu:+after.cpu.toFixed(1),
    beforeInput:+(e-before.wall).toFixed(1),afterInput:+(after.wall-e).toFixed(1),
    worstHostDelay:Math.round(Math.max(0,...data.host.map(([,dt])=>dt)))
  }));
  fs.writeFileSync(path.join(out,'measure.json'),JSON.stringify(data));
- for(const mode of ['flight','deck']){
-   const frames=data.series.filter(r=>r.mode===mode&&(mode==='deck'||r.gt>0));
+ for(const mode of ['flight','coast']){
+   const frames=data.series.filter(r=>r.mode===mode&&(mode==='coast'||r.gt>0));
    const get=k=>{const vals=frames.map(f=>f[k]).sort((a,b)=>a-b);return [.5,.95,1].map(x=>+vals[Math.ceil(x*vals.length)-1]?.toFixed(1))};
    console.log(mode,frames.length,'gap',get('gap'),'cpu',get('cpu'),'tris',get('tris'),'draws',get('draws'),'programs',get('programs'));
    console.log('links',frames.reduce((sum,f)=>sum+(f.gpu.linkProgram||0),0));

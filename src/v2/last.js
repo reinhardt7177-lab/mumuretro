@@ -1,5 +1,6 @@
 import {ground,smooth} from './ground.js';
 import {order,sites} from './stir.js';
+import {awake,FIRES} from './engine.js';
 
 // 종장. 새 수첩의 빈 장 셋을 겪은 자리에서 채우고, 처음 날았던 고개에서 이번에는 별바다 쪽으로 난다.
 // 여기에는 규칙만 두고 그림은 lantern.js가 그린다.
@@ -28,18 +29,20 @@ export function farewell(saved,tale,emit=()=>{}){
  for(const q of Array.isArray(saved?.pages)?saved.pages:[])
    if(pages.length<PAGES&&spots.some(s=>s.id===q?.at)&&!pages.some(o=>o.at===q.at)&&typeof q.text==='string'&&q.text.trim())pages.push({at:q.at,text:q.text.trim().slice(0,LENGTH)});
  let tied=pages.length===PAGES&&saved?.tied===true,sent=tied&&saved?.sent===true,step=0,time=0;
+ let powering=tied&&!sent&&saved?.powering===true;
  const open=s=>s.when(tale())&&!pages.some(q=>q.at===s.id);
  const api={pages,
    get on(){return tale().sender&&!sent},
    get tied(){return tied},get sent(){return sent},get step(){return step},
    get waiting(){return api.on&&pages.length===PAGES&&!tied},
-   get flying(){return api.on&&tied},
-   save:()=>({pages:pages.map(q=>({...q})),tied,sent}),
+   get flying(){return api.on&&tied&&!powering},
+   get powering(){return powering},
+   save:()=>({pages:pages.map(q=>({...q})),tied,sent,...(powering?{powering:true}:{})}),
    // 아직 적지 않은 자리들. 마지막 장까지 채우면 하나도 남지 않는다.
    blanks:ice=>api.on&&pages.length<PAGES?spots.filter(s=>s.ice===ice&&open(s)):[],
    near(p,ice){
      if(!api.on||p.swim)return;
-     if(tied)return api.ready(p)?{id:'release',label:'소포 놓기'}:undefined;
+     if(tied)return api.ready(p)?{id:'release',label:'범선에 올라 엔진 깨우기'}:undefined;
      if(!p.grounded)return;
      if(api.waiting)return !ice&&gap(p,perch)<5.6?{id:'bind',label:'루미라에게 수첩 보이기'}:undefined;
      const s=api.blanks(ice).find(s=>gap(p,s)<1.6&&Math.abs(p.y-s.y)<1.3);
@@ -51,7 +54,12 @@ export function farewell(saved,tale,emit=()=>{}){
      pages.push({at,text:line});return true;
    },
    bind(){if(!api.waiting)return false;tied=true;step=0;return true},
-   release(p){if(!api.ready(p))return false;return sent=true},
+   board(p){if(!api.ready(p))return false;return powering=true},
+   disembark(){if(!powering)return false;powering=false;step=gusts.length-1;return true},
+   release(engine){
+     if(!powering||!Array.isArray(engine?.lit)||engine.lit.length!==FIRES||!awake(engine))return false;
+     powering=false;return sent=true;
+   },
    // 루미라의 날갯짓을 따라 조금씩 자리를 옮기는 바람기둥.
    gust(i=step){
      const g=gusts[i],k=i?1:0;

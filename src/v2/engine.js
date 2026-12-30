@@ -61,6 +61,8 @@ export function resume(saved,done=false){
  return s;
 }
 
+// The parcel is already tied. Only the five signal circuits need power.
+export const restorePower=saved=>resume({...saved,crank:CRANKS,book:true,read:true});
 export const laps=s=>['','한','두','세','네','다섯'][gear(s).turns];
 // 소포의 주인이 뒷장에 적어 둔 것. 답이 아니라 무엇을 재야 하는지만 적혀 있다.
 export const manual={

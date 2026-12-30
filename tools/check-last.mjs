@@ -4,6 +4,7 @@ import {ground} from '../src/v2/ground.js';
 import {explorer,advance} from '../src/v2/travel.js';
 import {order} from '../src/v2/stir.js';
 import {farewell,spots,gusts,perch,PAGES,LENGTH} from '../src/v2/last.js';
+import {restorePower,resume,FIRES} from '../src/v2/engine.js';
 import {duel} from '../src/v2/duel.js';
 import {pageNotes} from '../src/v2/chapters.js';
 
@@ -67,7 +68,20 @@ for(let i=0;i<gusts.length;i++)assert(ground(gusts[i].x,gusts[i].z)>-.4,'바람�
   assert(!meet(ground(e.homeX,e.homeZ)+30),'하늘에서 싸움이 걸렸다');assert(meet(ground(e.homeX,e.homeZ)));
 }
 // 7. 저장은 그대로 이어지고, 망가진 저장은 버린다.
-assert.deepEqual(make(h.save()).save(),h.save());assert(h.release(p));assert(!h.on);assert.equal(make(h.save()).sent,true);
+assert.deepEqual(make(h.save()).save(),h.save());
+const power=restorePower({set:[1,0,1,0,1]});
+assert(power.book&&power.read&&power.lit.every(lit=>!lit));
+assert(!h.release(power));assert(!h.board({...p,grounded:true}));
+assert(h.board(p));assert(!h.flying&&!h.sent);assert(!h.release(power));
+power.lit[0]=true;power.jars[1]=1;
+const loaded=make(h.save()),deck=restorePower(JSON.parse(JSON.stringify(power)));
+assert(loaded.powering&&!loaded.sent&&deck.lit[0]&&deck.jars[1]);
+assert(!loaded.release(deck));assert(!loaded.release({lit:[]}));
+assert(loaded.disembark());assert(loaded.flying&&loaded.ready(p));
+assert(loaded.board(p));assert.equal(deck.lit.length,FIRES);
+deck.lit.fill(true);assert(loaded.release(deck));assert(!loaded.release(deck));
+assert(!loaded.on);assert.equal(make(loaded.save()).sent,true);
+assert(resume({set:deck.set},true).lit.every(Boolean),'normal reboarding keeps the travel engine');
 for(const bad of [null,3,{pages:'x'},{pages:[null,{at:'hill'},{at:'x',text:'왜?'},{at:'hill',text:7}],tied:true,sent:true}])assert.deepEqual(make(bad).save(),{pages:[],tied:false,sent:false});
 const twice=make({pages:[{at:'hill',text:'a'},{at:'hill',text:'b'},{at:'wheel',text:'c'}],tied:true,sent:true});assert.equal(twice.pages.length,2);assert(!twice.tied&&!twice.sent);
 // 8. 모든 자리에 겪은 일·물음·답이 있고, 물음만 물음표로 끝나며 한 장에 다 들어간다.

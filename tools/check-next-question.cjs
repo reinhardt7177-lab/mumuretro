@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 const origin=process.env.AUDIT_URL||'http://127.0.0.1:5512';
 assert.match(origin,/^http:\/\/(localhost|127\.0\.0\.1):\d+$/);
 const folder=path.resolve('reports/2026-12-29/starlit-post','writer-'+Date.now());
-fs.mkdirSync(folder);console.log(folder);
+fs.mkdirSync(folder,{recursive:true});console.log(folder);
 const wide={width:1280,height:720},mobile=!!process.env.POST_MOBILE;
 const views=[[1280,720],[1024,768],[768,1024],[390,844],[844,390],[640,360],[512,384],[384,512],[195,422],[422,195]];
 const words='첫눈이 내리던 밤, 호수의 송사리들은 누구의 발자국을 먼저 들었을까?';
@@ -107,8 +107,13 @@ const errors=[],record={views:{},images:{},errors,notices:[]};
      await wait(i=>i===3?preview.last.ready(preview.p):preview.last.step===i+1,i);
      await p.waitForTimeout(180);await shot('wind'+(i+1));
    }
-   await wait(()=>!document.querySelector('#use').hidden&&document.querySelector('#use').textContent.includes('소포 놓기'));
+   await wait(()=>!document.querySelector('#use').hidden&&document.querySelector('#use').textContent.includes('범선에 올라'));
    await p.locator('#use').click();
+   await wait(()=>preview.temple?.powering&&!preview.flight,null,40000);
+   await shot('engine');
+   assert.equal(await p.evaluate(()=>preview.last.sent),false);
+   await require('./solve-return-engine.cjs')(p);
+   await shot('ignition');
    await wait(()=>preview.film?.id==='send'&&preview.film.t>=1.6);await shot('throw');
    await wait(()=>preview.film?.t>=5.24);await shot('light');
    await wait(()=>preview.film?.t>=10.4);await shot('ship');

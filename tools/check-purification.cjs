@@ -24,11 +24,9 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5512';
      await p.keyboard.down('d');
      await p.waitForFunction(()=>preview.temple?.voyage?.x>1);
      await p.keyboard.up('d');await p.keyboard.press('e');
-     await p.waitForFunction(()=>preview.temple?.shortcut&&!document.querySelector('#use').hidden);
-     await snap('deck');await p.keyboard.press('e');
      await p.waitForFunction(()=>!preview.temple&&preview.film?.id==='dawn');
      assert.equal(await p.evaluate(()=>preview.book.coast.landed),true);
-     console.log('PASS steer flight, deck, shortcut and landing');
+     console.log('PASS steer flight, skip and landing');
    }
    const ids=['balance','shadow','sift','water','fire','strata'].filter(id=>!args.length||args.includes(id));
    if(ids.length)await open(4);

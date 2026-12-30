@@ -119,13 +119,8 @@ const start=process.env.HORIZONTAL?landscape:portrait;
      await wait(()=>preview.temple?.voyage?.intro);
      await steer(1,0,()=>preview.temple.voyage.x>2);
      await shot('flight');await tap('use');
-     await wait(()=>preview.temple?.shortcut);
-     await steer(0,-1,()=>preview.temple.actor.position.z<6.2);
-     await shot('walk');
-     await steer(0,1,()=>preview.temple.actor.position.z>9.55);
-     await wait(()=>preview.temple.shortcut);
-     await tap('use');await wait(()=>!preview.temple&&preview.film?.id==='dawn');
-     await measure('flight');await measure('deck');
+     await wait(()=>!preview.temple&&preview.film?.id==='dawn',null,45000);
+     await shot('landing');await measure('flight');
      assert.ok(await p.evaluate(()=>preview.book.coast.landed));
      if(process.env.CONTINUOUS){
        await tap('skip');await wait(()=>!preview.film&&!preview.flight);
@@ -133,7 +128,7 @@ const start=process.env.HORIZONTAL?landscape:portrait;
        await steer(0,-1,([x,z])=>Math.hypot(preview.p.x-x,preview.p.z-z)>.5,at);
        await shot('harbour');
      }
-     console.log('PASS steer, walk, return, land');
+     console.log('PASS steer, skip, land');
    }
    if(rooms.length&&!(want('ship')&&process.env.CONTINUOUS))await open(4);
    for(const [n,id] of rooms.entries()){

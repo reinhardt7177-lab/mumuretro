@@ -62,7 +62,7 @@ fs.mkdirSync(out,{recursive:true});console.log(out);
    await p.locator('#hush').click();await p.waitForFunction(()=>activeCues()===0);
    await p.locator('#hush').click();await p.waitForFunction(()=>activeCues()>=2);
    assert.ok(await p.evaluate(()=>recorded.some(([len,offset])=>len>30&&offset>2.9)&&recorded.some(([len,offset])=>len>20&&len<22&&offset>1.45)));
-   await p.keyboard.press('e');await p.waitForFunction(()=>preview.temple.shortcut&&activeCues()===0);
+   await p.keyboard.press('e');await p.waitForFunction(()=>preview.film?.id==='dawn'&&activeCues()===0);
    assert.deepEqual(issues,[]);console.log('PASS sound, mute, resume, skip',await p.evaluate(()=>recorded));
  }finally{await require('./end-play.cjs')(b)}
 })().catch(e=>{console.error(e);process.exitCode=1});

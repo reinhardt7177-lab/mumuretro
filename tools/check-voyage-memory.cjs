@@ -102,6 +102,7 @@ function inventory(){
        console.log('largest',report.meshes.slice(0,5).map(o=>[o.id,mib(o.retained)]),report.maps.slice(0,5).map(o=>[o.id,mib(o.size)]));
        if(scene==='0'&&process.env.CHECK_CLEAN){
          await p.evaluate(()=>{
+           window.flightScene=preview.temple.scene;
            const root=preview.temple.scene.getObjectByName('내일의 조난 신호');
            const face=root?.getObjectByName('시간의 여신 · 잔상');
            if(!face)throw Error('Missing original figure');
@@ -115,9 +116,9 @@ function inventory(){
          await p.locator('#signalStart button').click();
          await p.waitForFunction(()=>preview.temple.voyage?.t>2.55);
          await p.keyboard.press('e');
-         await p.waitForFunction(()=>preview.temple?.shortcut);
+         await p.waitForFunction(()=>!preview.temple&&preview.film?.id==='dawn');
          await p.waitForTimeout(500);
-         const cleanup=await p.evaluate(()=>({...window.released,root:!!preview.temple.scene.getObjectByName('내일의 조난 신호')}));
+         const cleanup=await p.evaluate(()=>({...window.released,root:!!window.flightScene.getObjectByName('내일의 조난 신호')}));
          const deck=await p.evaluate(inventory);
          fs.writeFileSync(path.join(folder,'deck.json'),JSON.stringify({...deck,cleanup},null,1));
          console.log('deck',cleanup,'texture change',mib(deck.rgbaEstimate-report.rgbaEstimate),'geometry change',mib(deck.geometryBytes-report.geometryBytes),deck.gpu);

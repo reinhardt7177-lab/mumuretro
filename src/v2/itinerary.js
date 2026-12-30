@@ -101,8 +101,8 @@ function finalPages(s){
  const last=s.last;
  if(last.flying){
    const g=last.gust(),ready=last.ready(s.p);
-   return message(coast('gust',ready?'소포 놓기':'루미라의 바람 '+(last.step+1)+' / 4',g,false),ready?
-     '바람 넷이 포개졌다. 흰 실이 팽팽해졌다. 이제 손을 펴면 된다.':
+   return message(coast('gust',ready?'범선에 오르기':'루미라의 바람 '+(last.step+1)+' / 4',g,false),ready?
+     '바람 넷이 범선을 여기까지 밀어 올렸다. 갑판에서 불 다섯을 켜야 소포를 별 너머로 보낼 수 있다.':
      '루미라가 바람을 일으킨다. 금빛 가루가 솟는 곳에서 활공막을 펼치자. 착지해도 지금 바람은 사라지지 않는다.');
  }
  if(last.waiting)return message(stops.bind,'서로 다른 곳에서 적은 물음 셋이 한 권이 됐다. 바람고개에서 루미라가 흰 실을 뽑고 있다.');

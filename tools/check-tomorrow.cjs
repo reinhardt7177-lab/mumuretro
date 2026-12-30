@@ -49,28 +49,13 @@ fs.mkdirSync(out,{recursive:true});console.log(out);
    await p.setViewportSize({width:390,height:844});
    await p.waitForFunction(()=>preview.temple.film?.id==='wake');
    await p.waitForTimeout(900);await snap('parcel');
-   await p.waitForFunction(()=>preview.temple.shortcut);
-   assert.ok(await p.evaluate(()=>!document.body.classList.contains('tomorrow')&&preview.temple.scene.getObjectByName('소포').visible&&!localStorage.getItem('mumuplanet.journey.v2')));
-   for(const [width,height] of views){
-     await p.setViewportSize({width,height});await p.waitForTimeout(120);
-     const fit=await p.evaluate(()=>{
-       const q=document.getElementById('quest'),m=document.getElementById('metres');
-       const a=q.getBoundingClientRect(),b=m.getBoundingClientRect();
-       const h=document.getElementById('hint').getBoundingClientRect(),u=document.getElementById('use').getBoundingClientRect();
-       return (!b.width||b.height<=parseFloat(getComputedStyle(m).lineHeight)+7&&b.right<=a.right+1&&a.right<=innerWidth+1)
-         &&(!h.width||h.top>=a.bottom&&h.bottom<=u.top);
-     });
-     assert.ok(fit,'Keep distance and unit together at '+width+'x'+height);
-     await snap('deck-'+width);
-   }
-   await p.setViewportSize({width:390,height:844});await p.waitForTimeout(180);
-   await snap('deck');
-   console.log('PASS real-time steering, 10 sizes, time keeper, parcel, deck, isolated save');
+   await p.waitForFunction(()=>!preview.temple&&preview.film?.id==='dawn');
+   assert.ok(await p.evaluate(()=>!document.body.classList.contains('tomorrow')&&!localStorage.getItem('mumuplanet.journey.v2')));
+   await snap('auto-land');
+   console.log('PASS real-time steering, 10 sizes, time keeper, parcel, automatic landing, isolated save');
    await open(false);await p.locator('#use').tap();
-   await p.waitForFunction(()=>preview.temple.shortcut);
-   assert.equal(await p.evaluate(()=>document.body.classList.contains('tomorrow')),false);
-   await p.locator('#use').tap();
    await p.waitForFunction(()=>!preview.temple&&localStorage.getItem('mumuplanet.journey.v2'));
+   assert.equal(await p.evaluate(()=>document.body.classList.contains('tomorrow')),false);
    await p.waitForFunction(()=>preview.film?.id==='dawn'&&document.body.innerText.includes('먼저 걷는 이'));
    await p.waitForTimeout(650);await snap('first-reader');
    await p.reload({waitUntil:'domcontentloaded'});

@@ -18,6 +18,7 @@ async function read(url){
  const local=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../dist/assets/release.json')));
  const entries=['index.html','classic.html','fire-trial.html'];
  const runtime=[...entries,'src/v2/play.js','src/v2/starship.js','src/v2/engineRoom.js',
+   'src/v2/start.js','src/v2/prepareDepth.js','src/v2/engine.js','src/v2/last.js','src/v2/chapters.js','src/v2/itinerary.js',
    'src/v2/footpath.js','src/v2/guidance.js','src/v2/returnLetter.js','src/v2/scenes.js','assets/v2/post/letters.bin',
    'src/v2/clothNormals.js','src/v2/breeze.js','src/v2/streamPolicy.js','assets/v2/expedition.css',
    'src/shrine/RoomActor.js','src/sphere/Navigator.js','src/v2/purify.js','src/v2/purificationScene.js',
@@ -53,16 +54,17 @@ async function read(url){
    });
    await page.goto(host+'/',{waitUntil:'domcontentloaded'});
    await page.locator('#signalStart button').click();
-   await page.waitForFunction(()=>document.querySelector('#load').hidden&&document.querySelector('#use').textContent.includes('갑판'));
+   await page.waitForFunction(()=>document.querySelector('#load').hidden&&document.querySelector('#use').textContent.includes('착륙'));
    await page.keyboard.down('d');await page.waitForTimeout(480);await page.keyboard.up('d');
    await page.screenshot({path:path.join(output,'flight.jpg')});
    await page.keyboard.press('e');
-   await page.waitForFunction(()=>document.querySelector('#use').textContent.includes('별바람'),null,{timeout:15000});
-   await page.keyboard.down('w');
-   await page.waitForFunction(()=>/금빛|손잡이/.test(document.querySelector('#hint').textContent),null,{timeout:10000});
+   await page.waitForFunction(()=>!document.body.classList.contains('starship')&&document.body.classList.contains('filming'));
+   await page.keyboard.press('e');
+   await page.waitForFunction(()=>!document.body.classList.contains('filming')&&document.querySelector('#goal').textContent.includes('바람고개'));
+   await page.keyboard.down('w');await page.waitForTimeout(700);
    await page.keyboard.up('w');
    await page.screenshot({path:path.join(output,'walk.jpg')});
    assert.equal(scripts,1);assert.deepEqual(visits,[true]);assert.deepEqual(errors,[]);
-   console.log('PASS ordinary public entry, helm, deck, movement and one intercepted visit');
+   console.log('PASS ordinary public entry, helm, landing, movement and one intercepted visit');
  }finally{await require('./end-play.cjs')(browser)}
 })().catch(error=>{console.error(error);process.exitCode=1});

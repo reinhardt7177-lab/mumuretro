@@ -97,9 +97,7 @@ const views=[[1280,720],[1024,768],[768,1024],[390,844],[844,390],[640,360],[512
    if(want('ship')){
      await started('&chapter=0');await p.locator('#signalStart button').click();
      await wait(()=>preview.temple.voyage.t>.8);await p.keyboard.press('e');
-     await wait(()=>preview.temple.shortcut);await p.keyboard.press('e');
-     await wait(()=>preview.temple?.film?.id==='haul'&&preview.temple.film.t>.8);
-     await snap('winch');await wait(()=>preview.film?.id==='dawn');
+     await wait(()=>preview.film?.id==='dawn');await snap('automatic-landing');
      assert.equal(await p.evaluate(()=>preview.film.rescued),true);
      await p.locator('#skip').click();await wait(()=>!preview.film&&!preview.flight);
      assert.equal(await p.evaluate(()=>preview.book.coast.signal),true);
@@ -109,8 +107,10 @@ const views=[[1280,720],[1024,768],[768,1024],[390,844],[844,390],[640,360],[512
      console.log('PASS shortcut · signal in log · isolated');
    }
    if(want('deck')){
-     await started('&chapter=0');await p.locator('#signalStart button').click();
-     await wait(()=>preview.temple.voyage.t>.9);await p.keyboard.press('e');await wait(()=>preview.temple.shortcut);
+     // Interrupted saves from before automatic landings keep the old deck.
+     await started('',{landed:false,deck:{set:[0,0,0,0,0]}});
+     await wait(()=>preview.temple?.film?.id==='wake');await p.keyboard.press('e');
+     await wait(()=>preview.temple.shortcut);
      await p.keyboard.down('w');await wait(()=>preview.temple.actor.position.z<4.6);await p.keyboard.up('w');
      await p.keyboard.down('d');await wait(()=>preview.temple.actor.position.x>=3.1);await p.keyboard.up('d');
      await wait(()=>preview.temple.prompt?.includes('손잡이 돌리기'));
@@ -132,7 +132,7 @@ const views=[[1280,720],[1024,768],[768,1024],[390,844],[844,390],[640,360],[512
      assert.match(await p.locator('#words').innerText(),/여섯 바람.*답장/);
      await snap('early-wind');await p.keyboard.press('Escape');
      await wait(()=>!document.querySelector('#chat').open);
-     assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),null);
+     await verifyLegacy();
      console.log('PASS manual winch · four pages · six questions · shelf before landing');
    }
    if(want('photo')){
