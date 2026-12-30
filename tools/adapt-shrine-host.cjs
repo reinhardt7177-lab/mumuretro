@@ -36,7 +36,9 @@ const setup=async id=>{
    if(side>=8)throw error;const k=side%2?-1:1;a.camYaw=Math.atan2(-k*dz,k*dx);S.tick(14+10*side,{y:1,run:true});a.camYaw=Math.atan2(-dx,-dz);S.tick(26,{y:1,run:true})}}},
   walkCart(x,z){const g=room.gates[2].gate,round=g.round,a=t.actor;let n=0;while(g.held&&g.round===round&&Math.hypot(a.position.x-x,a.position.z-z)>.045&&n++<1800){a.camYaw=Math.atan2(-(x-a.position.x),-(z-a.position.z));S.tick(1,{y:1})}if(n>=1800)throw Error('수레가 막혔다');S.tick(2)},
   face(x,z){const a=t.actor;a.camYaw=Math.atan2(-(x-a.position.x),-(z-a.position.z));S.tick(16,{y:1});S.tick(1)},
-  act(){S.tick(1,{action:true});S.tick()},action(){S.act()},power(p){S.tick(1,{waterPower:p});S.tick(145)},
+  act(){S.tick(1,{action:true});S.tick()},
+  // 구슬을 얻으면 지킴이를 정화하는 대목이 이어진다. 안전한 칸으로 옮기고 빈틈에 누른다(check-purification과 같은 조작).
+  bout(){let n=0;while(preview.temple?.battle&&n++<4200){const s=t.battle;S.tick(1,{x:s.safe.includes(s.lane)?0:Math.sign(s.lane-s.safe[0]),action:['open','lost'].includes(s.phase)})}if(n>=4200)throw Error('정화가 끝나지 않는다')},action(){S.act()},power(p){S.tick(1,{waterPower:p});S.tick(145)},
   render(){},shot(){},view(){}};
  window.bj=window.sj=window.st=window.waterTest=window.ft=S;
  return {fresh:!room.gates.some(g=>g.solved),name:t.name};
@@ -71,7 +73,7 @@ const shot=async()=>{},check=(name,pass,details)=>{assert.ok(pass,name+': '+JSON
  }
  const again=await p.evaluate(${setup},${JSON.stringify(id)}),after=await mark();
  check('창을 닫았다 열어도 풀던 배치 그대로 이어진다',before.length>40&&after===before,{before,after});
- await p.evaluate(()=>{${take[id]};S.tick(400)});
+ await p.evaluate(()=>{${take[id]};S.tick(200);S.bout();S.tick(400)});
  const end=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('mumuplanet.journey.v2'));return{mode:game.mode,taken:game.room.prize.taken,cleared:s.expedition?.progress?.cleared,inside:s.inside,talks:S.talks,frames:S.frames}});
  check('구슬을 한 번 얻고 해안으로 돌아온다',end.mode==='planet'&&end.taken&&!end.inside&&end.cleared?.filter(x=>x===${JSON.stringify(id)}).length===1,end);
  await p.reload();await ready();

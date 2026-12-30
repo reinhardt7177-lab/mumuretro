@@ -3,14 +3,23 @@
 const surfaces={
   water:/^Water courts (?:floor|pale|stone|recess|ice)$/,
   balance:/^Balance (?:paving|wall|vault)|^(Carved|Ivory) limestone$/,
-  fire:/^(Floor stone|Fire coursed basalt|Fire recessed mortar|Ash stone)/,
+  fire:/^(Floor stone|Quiet basalt|Ash stone)/,
   shadow:/^(?:Lunar|Courts) (?:pale|stone|recess|floor)$/,
   strata:/^(Inlay|Shaft|Archive) (?:stone|floor)/,
   sift:/^Atelier (?:stone|floor)/
 };
 export function reflectedLight(id,name){
  if(!name)return '';
- if(/^(?:Chronicle (aged bronze|worn bronze edge)|Guardian .*bronze|Deity .*gold|Lunar brass|Aged brass|Water courts brass|Courts brass|Atelier brass|Bronze • forged warm|Weathered bronze handrail)/.test(name))return 'metal';
+ if(/^(?:Chronicle (aged bronze|worn bronze edge)|Guardian .*bronze|Deity .*gold|Lunar brass|Aged brass|Water courts brass|Courts brass|Atelier brass|Weathered bronze handrail)/.test(name))return 'metal';
+ if(id==='fire'){
+   if(name==='Bronze • forged warm')return 'forged';
+   if(name==='Lamp • amber glass')return 'amber';
+   if(name==='Recesses and grout')return 'ember';
+   if(name==='Ash stone • warm trim')return 'coping';
+   if(/^Fire (?:coursed basalt|recessed mortar)/.test(name))return 'firewall';
+ }
+ if(name==='Lamp mast')return 'mast';
+ if(name==='Balance paving limestone')return 'paving';
  if(id==='strata'&&/^Chronicle (?:violet basalt|sandstone strata|dark basalt)/.test(name))return 'night';
  if(id==='balance'&&/^Deity (?:ivory stone|deep jade)/.test(name))return 'jade';
  if(id==='fire'&&/^Guardian (?:basalt skin|carved hair|charcoal robe)/.test(name))return 'cinder';
@@ -20,7 +29,66 @@ export function reflectedLight(id,name){
 
 // vViewPosition is the negated view-space point. Multiplying by the
 // transposed camera rotation gives world coordinates even for instances.
+const hall=`
+   float corridor=step(6.,point.z)+step(abs(point.z+14.),2.)+step(abs(point.z+34.),2.);
+   float w=mix(7.,point.z>6.?3.:2.5,clamp(corridor,0.,1.));
+   float edge=max(0.,w-abs(point.x));
+   float low=1.-smoothstep(0.,1.36,max(edge,point.y));
+   float glow=1.-smoothstep(.04,4.1,edge);
+   float pattern=.5+.5*cos((point.z+.2)*1.571);
+   outgoingLight*=1.-.37*low;
+   outgoingLight+=vec3(.074,.037,.01)*glow*(.4+.6*pattern)*(1.-smoothstep(2.,5.,point.y));
+   outgoingLight+=vec3(.021,.035,.033)*exp(-point.y*point.y*.8);`;
+// 불의 벽은 돌빛 위에 띠를 하나 더 두른다.
+const hearth=`
+   float gate=1.-smoothstep(0.,5.2,abs(point.z-19.1));
+   float rim=smoothstep(1.,4.4,abs(point.x))*gate;
+   float pulse=.92+.06*sin(4.*phase)+.02*cos(phase*9.3);
+   float heat=max(rim,1.-smoothstep(-2.8,.23,point.y));
+   outgoingLight+=vec3(.45,.083,.01)*heat*pulse;
+   outgoingLight*=mix(.78,1.,smoothstep(.02,.94,point.y)+.78*upward);
+   // 발길이 뜸한 자리의 그을음. 넓은 바닥이 한 가지 갈색으로 보이지 않게 한다.
+   float ash=sin(point.x*.61+1.3*sin(point.z*.43))+sin(point.z*.57+1.1*sin(point.x*.37+2.));
+   outgoingLight*=mix(vec3(1.),mix(vec3(.76,.74,.88),vec3(1.2,1.12,1.06),smoothstep(-1.5,1.3,ash)),upward);`;
 export const response={
+ // 눈높이 위의 불꽃 띠. 세운 면에만 그린다.
+ firewall:hearth+`
+   vec3 side=abs((vec4(normal,0.)*viewMatrix).xyz);float px=max(length(dFdx(point)),length(dFdy(point)));
+   if(upward<.2&&point.y>2.){
+     float u=side.x>side.z?point.z:point.x,y=point.y-3.4;
+     float inside=1.-smoothstep(.34,.34+px,abs(y)),line=1.-smoothstep(.03,.03+px,abs(abs(y)-.39));
+     float sway=.05*sin(phase*2.1+floor(u/.9)*1.9),t=abs(fract(u/.9+sway*(y+.3))-.5)*2.;
+     float tongue=-.24+.5*pow(1.-t,1.7)-y,flame=smoothstep(-px,px,tongue)*step(-.24,y);
+     outgoingLight=mix(outgoingLight,outgoingLight*.42,inside);
+     outgoingLight=mix(outgoingLight,mix(vec3(.62,.2,.02),vec3(.42,.035,.004),smoothstep(.03,.24,tongue))*(.8+.2*pulse),inside*flame);
+     outgoingLight=mix(outgoingLight,vec3(.27,.12,.04),line*.85);}`,
+ // 줄눈 속에서 천천히 옮겨 다니는 불씨.
+ ember:`
+   float drift=sin(point.x*.83+phase*.31)+sin(point.z*.71-phase*.23)+sin((point.x+point.z)*.37+1.7);
+   outgoingLight*=.7;
+   outgoingLight+=vec3(1.15,.17,.012)*step(.5,upward)*step(-.6,point.y)*smoothstep(-.1,1.7,drift)*(.7+.3*sin(phase*1.7+point.x));`,
+ // 난간과 받침의 덮개돌. 살구색 한 가지이던 것을 그을린 돌로 가라앉힌다.
+ coping:hearth+`
+   float soot=.5+.5*sin(point.x*1.9+sin(point.z*2.3))*sin(point.z*1.7+point.y*2.1);
+   outgoingLight*=mix(vec3(.4,.4,.5),vec3(.72,.7,.76),soot*.6+.4*upward);
+   outgoingLight+=vec3(.3,.12,.03)*edgeLight;`,
+ amber:`
+   float core=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+   outgoingLight=mix(vec3(.62,.13,.012),vec3(1.,.42,.08),core*core)*(.94+.06*sin(phase*3.1+point.x*2.+point.z));`,
+ // 벼린 놋쇠. 밝은 주황 한 가지이던 것을 어두운 몸과 밝은 모서리로 나눈다.
+ forged:`
+   vec3 halfAngle=normalize(normalize(vViewPosition)+mat3(viewMatrix)*normalize(vec3(-.53,.77,.4)));
+   float flash=pow(max(0.,dot(normal,halfAngle)),18.);
+   float dint=.5+.5*sin(point.x*5.3+sin(point.y*6.1)*1.3)*sin(point.z*5.7+point.y*4.3);
+   outgoingLight*=mix(vec3(.3,.24,.24),vec3(.62,.53,.47),.55*upward+.45*dint);
+   outgoingLight+=vec3(.72,.46,.19)*(flash*.8+edgeLight*.3);`,
+ // 등불을 매단 기둥. 골을 파고 놋쇠 고리를 두른다.
+ mast:`
+   vec3 side=abs((vec4(normal,0.)*viewMatrix).xyz);float px=max(length(dFdx(point)),length(dFdy(point)));
+   float u=side.x>side.z?point.z:point.x,groove=abs(fract(u*5.2)-.5),ring=abs(fract(point.y/1.7+.32)-.5)*1.7;
+   outgoingLight*=mix(vec3(.4,.47,.8),vec3(.66,.72,1.),smoothstep(0.,7.,point.y));
+   outgoingLight*=1.-.4*(1.-upward)*(1.-smoothstep(.1,.1+px*5.2,groove));
+   outgoingLight=mix(outgoingLight,vec3(.6,.45,.22)*(.7+.5*edgeLight),(1.-upward)*(1.-smoothstep(.06,.06+px,ring)));`,
  night:`
    float fall=1.-smoothstep(1.,11.,point.y);
    float pleat=sin(24.*atan(point.x,point.z+75.4));
@@ -62,23 +130,16 @@ export const response={
    outgoingLight*=mix(vec3(.82,1.,1.09),vec3(1.),smoothstep(.05,2.65,point.y));
    outgoingLight+=vec3(.096,.18,.185)*reach*(line+.22)*(.58+.51*rim);
    outgoingLight*=1.-.26*rim*(1.-smoothstep(.03,.78,point.y));`,
- balance:`
-   float corridor=step(6.,point.z)+step(abs(point.z+14.),2.)+step(abs(point.z+34.),2.);
-   float w=mix(7.,point.z>6.?3.:2.5,clamp(corridor,0.,1.));
-   float edge=max(0.,w-abs(point.x));
-   float low=1.-smoothstep(0.,1.36,max(edge,point.y));
-   float glow=1.-smoothstep(.04,4.1,edge);
-   float pattern=.5+.5*cos((point.z+.2)*1.571);
-   outgoingLight*=1.-.37*low;
-   outgoingLight+=vec3(.074,.037,.01)*glow*(.4+.6*pattern)*(1.-smoothstep(2.,5.,point.y));
-   outgoingLight+=vec3(.021,.035,.033)*exp(-point.y*point.y*.8);`,
- fire:`
-   float gate=1.-smoothstep(0.,5.2,abs(point.z-19.1));
-   float rim=smoothstep(1.,4.4,abs(point.x))*gate;
-   float pulse=.92+.06*sin(4.*phase)+.02*cos(phase*9.3);
-   float heat=max(rim,1.-smoothstep(-2.8,.23,point.y));
-   outgoingLight+=vec3(.45,.083,.01)*heat*pulse;
-   outgoingLight*=mix(.78,1.,smoothstep(.02,.94,point.y)+.78*upward);`,
+ balance:hall,
+ // 바닥은 그늘에서도 돌빛이 남게 하고, 벽을 따라 상감 띠를 두른다.
+ paving:hall+`
+   float px=max(length(dFdx(point)),length(dFdy(point))),lit=smoothstep(.2,.5,dot(outgoingLight,vec3(.3,.59,.11)));
+   outgoingLight*=mix(vec3(1.5,1.24,1.36),vec3(1.05,1.,.96),lit);
+   float strip=(1.-smoothstep(.13,.13+px,abs(edge-.95)))*step(.5,upward),rule=(1.-smoothstep(.02,.02+px,abs(abs(edge-.95)-.17)))*step(.5,upward);
+   float bead=abs(fract(point.z/.6)-.5)*.6+abs(edge-.95);
+   outgoingLight=mix(outgoingLight,vec3(.05,.24,.25)*(.6+lit),strip*.85);
+   outgoingLight=mix(outgoingLight,vec3(.6,.4,.13)*(.6+.6*lit),max(rule,strip*(1.-smoothstep(.07,.07+px,bead)))*.85);`,
+ fire:hearth,
  shadow:`
    float ray=pow(.5+.5*cos(point.z*1.3+point.y*.47),6.);
    float glint=1.-smoothstep(.14,3.9,point.y);
@@ -91,7 +152,15 @@ export const response={
    float pad=1.-smoothstep(1.34,2.03,r);
    outgoingLight*=1.-pad*.62;
    outgoingLight+=upward*vec3(.038,.105,.17)*(thin+tick);
-   outgoingLight+=vec3(.01,.043,.105)*pow(.5+.5*cos(8.*swirl),4.)*(1.-smoothstep(2.,6.,r));`,
+   outgoingLight+=vec3(.01,.043,.105)*pow(.5+.5*cos(8.*swirl),4.)*(1.-smoothstep(2.,6.,r));
+   // 낮은 담과 기둥을 한 줄로 잇는 달 새김. 그림자를 재는 바닥에는 그리지 않는다.
+   if(upward<.2){
+     vec3 side=abs((vec4(normal,0.)*viewMatrix).xyz);float px=max(length(dFdx(point)),length(dFdy(point)));
+     vec2 q=vec2((fract((side.x>side.z?point.z:point.x)/.62)-.5)*.62,point.y-.72);
+     float moon=1.-smoothstep(-px,px,max(length(q)-.115,.1-length(q-vec2(.055,.02))));
+     float rule=1.-smoothstep(.008,.008+px,abs(abs(q.y)-.19)),seen=1.-smoothstep(.03,.12,px);
+     outgoingLight*=1.-.3*seen*(1.-smoothstep(.18,.18+px,abs(q.y)));
+     outgoingLight+=vec3(.2,.5,.66)*seen*max(moon,rule*.6);}`,
  strata:`
    float edge=smoothstep(2.1,5.6,abs(point.x));
    outgoingLight*=mix(vec3(1.04,1.,.94),vec3(.78,.79,.87),edge*.64);
@@ -120,6 +189,6 @@ export function glaze(surface){
    float upward=clamp((vec4(normal,0.)*viewMatrix).y,0.,1.);
    float edgeLight=pow(1.-abs(clamp(dot(normal,normalize(vViewPosition)),-1.,1.)),2.6);
    ${response[surface]}
-   ${['water','strata','sift','balance','fire','shadow'].includes(surface)?stoneFinish:''}
+   ${['water','strata','sift','balance','fire','firewall','coping','paving','shadow'].includes(surface)?stoneFinish:''}
  }`;
 }

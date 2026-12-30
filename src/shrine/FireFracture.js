@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {labelFont} from './Signboard.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {FractureState,FRACTURE as F} from './FractureState.js';
 import {sfx} from '../core/Audio.js';
@@ -8,7 +9,7 @@ const material=(color,opts={})=>new T.MeshStandardMaterial({color,roughness:.55,
 const gold=material(0xc7a05e,{metalness:.65,roughness:.3}),basalt=material(0x48525a),dark=material(0x28333b);
 function box(w,h,d,m,x,y,z,parent){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o;}
 function bar(a,b,r,m,parent){const delta=b.clone().sub(a),o=new T.Mesh(new T.CylinderGeometry(r,r,delta.length(),12),m);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(V(0,1,0),delta.normalize());parent.add(o);return o;}
-function plaque(parent,x,y,z,text,w=2.5,h=.65){const c=document.createElement('canvas');c.width=768;c.height=192;const a=c.getContext('2d');a.fillStyle='#152631';a.fillRect(0,0,768,192);a.strokeStyle='#bc9a64';a.lineWidth=10;a.strokeRect(9,9,750,174);a.fillStyle='#f1d9aa';a.font='bold 52px "Malgun Gothic",sans-serif';a.textAlign='center';a.textBaseline='middle';a.fillText(text,384,96,710);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture}));m.position.set(x,y,z);parent.add(m);return m;}
+function plaque(parent,x,y,z,text,w=2.5,h=.65){const c=document.createElement('canvas');c.width=768;c.height=192;const a=c.getContext('2d');a.fillStyle='#152631';a.fillRect(0,0,768,192);a.strokeStyle='#bc9a64';a.lineWidth=10;a.strokeRect(9,9,750,174);a.fillStyle='#f1d9aa';labelFont(a,text,700,82);a.textAlign='center';a.textBaseline='middle';a.fillText(text,384,96,710);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture}));m.position.set(x,y,z);parent.add(m);return m;}
 
 export async function buildFireFracture(){
   const loader=new GLTFLoader(),base='assets/models/fire-temple/';

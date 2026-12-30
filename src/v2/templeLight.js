@@ -4,6 +4,7 @@ import {meadow} from './meadow.js';
 import {dapple} from './sunbreak.js';
 import {chamberArt} from './chamberArt.js';
 import {reflectedLight,glaze} from './chamberGlaze.js';
+import {trim} from './chamberTrim.js';
 
 // 사당의 재질과 빛을 해안과 같은 것으로 바꾼다.
 // 퍼즐은 자기 재질의 색과 투명도를 계속 바꾸므로, 새 재질은 값을 베끼지 않고 원래 재질을 그때그때 읽는다.
@@ -97,7 +98,7 @@ const repaint=(m,mood,o)=>m?.isMeshToonMaterial||m?.isMeshStandardMaterial||m?.i
 // 사당마다 하늘빛만 다르다. dusk는 해안의 저녁 하늘과 같은 값이다.
 const moods={
  balance:{dusk:0,sun:0xffebbd,key:2.2,sky:0xd7edff,ground:0xffd6bb,fill:2,stone:0xfff0d2,lift:.42,band:0x2b8f8c,bloom:[0xffc32d,0xfff4d9]},
- shadow:{dusk:1,sun:0xb9b2ff,key:.55,sky:0x8f8fe0,ground:0x51407c,fill:.95,stone:0xe2dcff,lift:.64,bloom:[0xb48cff,0xe9e3ff,0x8ff2e4]},
+ shadow:{dusk:1,sun:0xb9b2ff,key:.55,sky:0x8f8fe0,ground:0x51407c,fill:.95,stone:0xe2dcff,lift:.64,band:0x2f4fb0,bloom:[0xb48cff,0xe9e3ff,0x8ff2e4]},
  sift:{dusk:.12,sun:0xffdf9e,key:2.35,sky:0xe4eeff,ground:0xffcf9b,fill:1.45,stone:0xffeccb,lift:.62,bloom:[0xffc32d,0xff8551,0xfff4d9]},
  water:{dusk:0,sun:0xffefc8,key:2.2,sky:0xcdefff,ground:0xcfe8d4,fill:1.6,stone:0xfff3da,lift:.47,band:0x2f86a8,wave:true,bloom:[0xfff4d9]},
  fire:{dusk:.62,sun:0xffcf9f,key:2,sky:0xd8bde0,ground:0xff8246,fill:1.27,stone:0xffd5ba,lift:.68,haze:0xf09b79,bloom:[0xff8551]},
@@ -175,6 +176,7 @@ export function dress(room,{sky,art,actor,ornaments}){
  const sway=garden(room,art);
  if(art&&mood.dusk<.9)dapple(scene,art);
  const details=chamberArt(room,actor,ornaments);
+ trim(room,mood.flow);
  let clock=0;
  return {twilight:mood.dusk,suns,update(at,dt,camera){
    near.value.set(camera.position.distanceTo(at)-1.1,camera.position.y-at.y);

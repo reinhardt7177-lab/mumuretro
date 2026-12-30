@@ -16,6 +16,8 @@ export function buildShadeCourt(scene, seg, rects, gate, legacyCodec) {
     m.userData.outlineParameters = { visible: false }; return m;
   };
   const stone = lit(C.stone), pale = lit(C.stoneLight), recess = lit(C.stoneShade), brass = lit(C.brass), gold = lit(C.brassLight);
+  // 천장까지 선 기둥만 이 이름을 쓴다. 해안 화면이 골과 고리를 그린다.
+  const mast = lit(C.stone); mast.name = 'Lamp mast';
   const floor = flat(C.floor), floorAlt = flat(C.floorAlt), shade = flat(C.shade), lampMat = flat(C.lamp);
   const cube = new THREE.BoxGeometry(1, 1, 1), batches = new Map(), dummy = new THREE.Object3D();
   const batch = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, yaw = 0, solid = false) => {
@@ -59,7 +61,7 @@ export function buildShadeCourt(scene, seg, rects, gate, legacyCodec) {
     }
     artRole='track';
     for (const end of [-1, 1]) {
-      box(0.65, 6.8, 0.65, side * 6.1, 3.4, cz + end * 7.7, stone, true);
+      box(0.65, 6.8, 0.65, side * 6.1, 3.4, cz + end * 7.7, mast, true);
       box(0.95, 0.25, 0.95, side * 6.1, 6.65, cz + end * 7.7, gold, true);
     }
   }
