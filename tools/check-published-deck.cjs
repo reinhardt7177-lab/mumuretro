@@ -19,6 +19,8 @@ async function read(url){
  assert.deepEqual(manifest.files,local.files,'Runtime manifest differs from the verified local build');
  const entries=['index.html','classic.html','fire-trial.html'];
  const runtime=[...entries,'src/v2/play.js','src/v2/starship.js','src/v2/engineRoom.js',
+   'assets/v2/play.css','src/v2/letters.js','src/v2/windMail.js','src/v2/mailKite.js',
+   'src/v2/fogHarbor.js','src/v2/fogHarborView.js',
    'src/v2/arenaFloor.js','src/v2/arenaWeapons.js','src/v2/bellTrail.js','src/v2/courtOmens.js',
    'src/v2/courts.js','src/v2/skyCurrent.js','src/v2/strikeWake.js','src/v2/travelNotes.js',
    'assets/models/sky-current/courts.glb','assets/models/sky-current/omens.glb','assets/models/sky-current/wind.glb',

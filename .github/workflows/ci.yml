@@ -21,6 +21,8 @@ jobs:
           node tools/check-planet-v2.mjs
           node tools/check-journey.mjs
           node tools/check-story-roads.mjs
+          node tools/check-wind-mail.mjs
+          node tools/check-fog-harbor.mjs
           node tools/check-local-trail.mjs
           node tools/check-scene-memory.mjs
           node tools/pack-waymarks.mjs --check

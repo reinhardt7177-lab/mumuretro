@@ -1,0 +1,278 @@
+[
+  {
+    "cmd": "node --experimental-vm-modules tools/check-source.cjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-save.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-audio.cjs",
+    "status": 0
+  },
+  {
+    "cmd": "node --experimental-vm-modules tools/check-state.cjs",
+    "status": 0
+  },
+  {
+    "cmd": "node --experimental-vm-modules tools/check-twin-guidance-unit.cjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-web-rebuild.cjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-planet-v2.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-journey.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-story-roads.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-wind-mail.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-fog-harbor.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-local-trail.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-scene-memory.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/pack-waymarks.mjs --check",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/pack-shrine-models.mjs --check",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/pack-voyage.mjs --check",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/pack-enamel.mjs --check",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-wind-post.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node --experimental-vm-modules tools/check-scene-ray-query.cjs --tmp",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-terrain-corners.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-world-stream.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-village-draw.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-welcome.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-current.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-sky-current.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-wind-song.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-frost.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-chapters.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-postmark.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-lake-notes.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-question-page.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-unseal.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-return-letter.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-room-batches.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-enamel-motion.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-starlit-assets.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-gale.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-hidden.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-mane.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-blade.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-footwork.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-wind-return.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-pilot-face.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-pilot-rig.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-pilot-lids.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-pilot-grip.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-pilot-fittings.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-arsenal.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-tern.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-dispatch.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-pad.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-dodge-input.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-gear.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-score.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-foes.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-seeds.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-pace.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-lane.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-engine.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-field.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-lumira.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-crown.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-plunge.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-moon-lesson.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-stir.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-layers.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-last.mjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/build-web.cjs",
+    "status": 0
+  },
+  {
+    "cmd": "node tools/check-web-release.cjs",
+    "status": 0
+  }
+]

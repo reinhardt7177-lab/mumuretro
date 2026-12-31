@@ -8,6 +8,8 @@ import {bindFolio,openFolio,icon,placeNames} from './atlas.js';
 import {buildKid,animateLimbs} from '../sphere/Character.js';
 import {valley,lake,groundShade} from './valley.js';
 import {bellTrail} from './bellTrail.js';
+import {windMail} from './windMail.js';
+import {fogHarbor,harborWalls,stations as fogStations} from './fogHarbor.js';
 import {postArt,mountainArt,wharfArt,canopyArt,compassArt,budArt,armoryArt,rimeArt,wildlifeArt,lumiraArt,thawArt,lodgeArt} from './wildflowers.js';
 import {windPosts} from './swallows.js';
 import {slipstream} from './slipstream.js';
@@ -318,7 +320,7 @@ snow.traverse(o=>o.layers.enable(3));
 weatherTimber(port);weatherTimber(snow);
 port.traverse(obj=>obj.layers.enable(3));
 sun.layers.enable(3);scene.children.find(o=>o.isHemisphereLight).layers.enable(3);
-const blocks=[...harbour.blocks,...village.blocks,...launch.blocks,...people.blocks,...race.blocks,...quay.blocks,...locals.town,...locals.props];
+const blocks=[...harbour.blocks,...village.blocks,...launch.blocks,...people.blocks,...race.blocks,...quay.blocks,...locals.town,...locals.props,...harborWalls];
 const places=stir(blocks,()=>book.cleared,data.erased,stirEvent);
 // 사당 안에서 창을 닫았다면 해안이 바뀌는 장면을 아직 못 본 것이다. 예전 저장에는 이 칸이 없어 조용히 지나간다.
 const unseen=places.wake().filter(id=>data.stirred&&!data.stirred.includes(id));
@@ -370,7 +372,9 @@ if(lettersState.stamped&&!practice)settle();
 if(sailing)await nextFrame();
 const sky=valley(town,blocks,landscapeArt,atlasModels),waves=lake(scene,renderer,camera,landscapeArt,sky),land=landmarks(town,blocks,landscapeArt,await peaksReady);
 const bells=bellTrail(data.windBells);
-let currentView,readingWind=false;
+const fogPort=fogHarbor(data.fogHarbor);
+let harborView,loadingHarbor=false;
+let currentView,kiteView,readingWind=false;
 scene.add(sky);
 const drawPosts=windPosts(town,blocks,atlasModels);
 const guidance=walkingGuide(scene,blocks,iceBlocks);
@@ -627,6 +631,7 @@ const beside=()=>(wild?'field':ice?'ice':'dock')===berth,shore={dock:blocks,fiel
 // 우편배로 가 본 곳에만 범선도 내려앉는다.
 const letterState=()=>({cleared:book.cleared,purified,answered:last.sent,first:last.pages[0]?.text});
 let letterRead=data.letterRead===true&&canReceive(letterState());
+const mail=windMail(data.windMail,bells,letterRead);
 const cabinFor=()=>({...letterState(),powering:last.powering,outfit:closet.worn.id,read:letterRead,receive(){letterRead=true;save()},at:berth,ports:['dock','field',...(mill.sent?['ice']:[])]});
 // The same hull plays the future traveller. Finish that rehearsal before
 // giving the deck back to the player, then keep it warm for the last shot.
@@ -706,7 +711,7 @@ function save(){
  // A return button changes the nearest safe starting point, not the
  // chapter the traveller has reached. Never persist arbitrary fall points.
  const rest=wild||ice||up||ship.aboard?null:p.z>85?'harbour':p.kit&&p.z>38?'ridge':null;
- return book.saveCoast({windBells:[...bells.heard],landed,berth,rest,interrupted:bookmark(film??cue),signal:signalSeen,echo,letterRead,purified:[...purified],postcards:post.cards.save(),generator:temple?.powering?temple.state:generator,deck:landed?numbers&&{set:numbers}:cabin?.state,aboard:landed&&!!temple?.ship,kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],pool,sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,seeds:sown.save(),field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
+ return book.saveCoast({fogHarbor:fogPort.state,windMail:{...mail.state},windBells:[...bells.heard],landed,berth,rest,interrupted:bookmark(film??cue),signal:signalSeen,echo,letterRead,purified:[...purified],postcards:post.cards.save(),generator:temple?.powering?temple.state:generator,deck:landed?numbers&&{set:numbers}:cabin?.state,aboard:landed&&!!temple?.ship,kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],pool,sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,seeds:sown.save(),field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
 }
 function spawn(at){
  const kit=p.kit;
@@ -792,10 +797,15 @@ function neighbour(){
    if(spot)return spot;
    const bell=currentView&&bells.near(p);
    if(bell)return bell;
+   const kite=kiteView&&mail.near(p);
+   if(kite)return kite;
+   const relic=harborView&&fogPort.near(p);
+   if(relic)return relic;
    if(!arrived)return;
    if(helm(p))return {id:'helm',label:'배 띄우기 · 별들판으로'};
  }
- const near=(ice?locals.ice:locals.town).find(b=>Math.hypot(p.x-b.x,p.z-b.z)<2.61);
+ // Tori stops walking to greet us at 2.75 m. Offer the conversation at that same distance.
+ const near=(ice?locals.ice:locals.town).find(b=>Math.hypot(p.x-b.x,p.z-b.z)<(b.id==='porter'?2.75:2.61));
  if(near)return near;
  if(!ice){
    const at=nearby(mill,up,p);
@@ -1030,7 +1040,7 @@ function closeChat(){
  shutChat();
 }
 function shutChat(){
- portraitTalk.clear();chat.close();delete chat.dataset.scene;delete chat.dataset.letter;speaker=null;previous=0;controls.clear();
+ portraitTalk.clear();chat.close();chat.removeAttribute('data-harbor');delete chat.dataset.scene;delete chat.dataset.letter;speaker=null;previous=0;controls.clear();
 }
 chat.addEventListener('cancel',e=>{e.preventDefault();closeChat()});
 $('leave').onclick=closeChat;
@@ -1038,6 +1048,7 @@ function talk(person,page){
  controls.clear();
  const id=person.id;
  chat.dataset.scene=id;
+ chat.toggleAttribute('data-harbor',!!person.harbor);
  if(Number.isInteger(person.sheet)){
    chat.dataset.letter=String(person.sheet);mailArt.prepare();
  }else delete chat.dataset.letter;
@@ -1050,6 +1061,9 @@ function talk(person,page){
  if(!page&&last.on&&wonder[id])choices.splice(-1,0,[wonder.ask,'wonder']);
  if(!page&&last.sent&&id==='captain')choices.splice(-1,0,['소포 띄우던 밤 다시 보기','encore']);
  if(!page&&id==='keeper'&&hill.opened&&!hill.done)choices.unshift([hillTalk.ask,'mound']);
+ if(!page&&id==='porter')choices.splice(-1,0,[mail.ask(letterRead),'windMail']);
+ const memory=!page&&fogPort.ask(id);
+ if(memory)choices.splice(-1,0,[memory,'fogStory']);
  portraitTalk.set(id,line,clock);
  const role=document.createElement('span');
  role.className='role';role.textContent='  ·  '+(Number.isInteger(person.sheet)?(person.sheet%3+1)+' / 3':jobs[id]);
@@ -1066,6 +1080,23 @@ function talk(person,page){
 }
 function choose(key){
  if(key==='close'){closeChat();return}
+ const memory=fogPort.choose(speaker?.id,key,mail.state.route);
+ if(memory){
+   if(key==='seeLights'){talk({id:'fogReply',harbor:true},memory);return}
+   if(key==='lake')fx.glass(1);
+   if(key==='flour')fx.start('snap');
+   if(key==='answerFog'){until=0;fx.start('flow')}
+   if(key!=='readSigns'&&key!=='scrub'&&key!=='trees')save();
+   talk(speaker,memory);return;
+ }
+ if(speaker?.id==='porter'||speaker?.id==='kite'){
+   const next=mail.choose(speaker.id,key,letterRead);
+   if(next){
+     if(['short','bridge','cliff','star'].includes(key))fx.start('flow');
+     if(key!=='knot'&&key!=='long')save();
+     talk(speaker,next);return;
+   }
+ }
  if(speaker?.id==='blank'){pen(key);return}
  if(speaker?.id==='rubbing'){
    if(key==='rub')openLeaf('rub');
@@ -1557,6 +1588,23 @@ function waterHud(){
 }
 function talkCamera(){
  if(speaker?.id==='sheet'){avatar.visible=false;return}
+ if(speaker?.harbor){
+   avatar.visible=false;
+   const wide=innerHeight<=480&&camera.aspect>=1.2;
+   if(speaker.id==='fogReply'){
+     camera.position.set(-10.1,3.95,5.3);
+     camera.lookAt(wide?-26:camera.aspect<.8?-20.5:-18,wide?.55:-1.3,18);
+     sky.position.copy(camera.position);return;
+   }
+   const {x,y,z}=fogStations[speaker.id],arch=speaker.id==='fogArch';
+   const factor=Math.max(1,.79/camera.aspect);
+   const distance=(arch?8:4.15)*factor*(wide?1.23:1);
+   const focus=arch?2.9:speaker.id==='earWell'?1.48:1.13;
+   const rise=wide?0:distance*(innerHeight<=560?.29:.196);
+   camera.position.set(x-.41,y+(arch?3.14:2.23),z+distance);
+   camera.lookAt(x+(wide?distance*camera.aspect*.249:0),y+focus-rise,z);
+   sky.position.copy(camera.position);return;
+ }
  if(speaker?.id==='nest'&&wild){
    avatar.visible=false;
    const y=meadowY(TREE.x,TREE.z),far=Math.max(1.72,1.57/camera.aspect);
@@ -1807,6 +1855,8 @@ function showStory(){
  note.querySelector('.question').textContent='“'+now.ask+'”';
  $('story').replaceChildren(...[['지나온 이야기 '+past.length,past.map(c=>c.no+' · '+c.title+'\n'+c.recall(state))],['젖은 편지 '+pages.length+' / 3',pages],['흰솔의 답장 '+state.sheets+' / 3',snowLetters.slice(0,state.sheets)],
    ['소포의 흔적',threadLog(state).concat(returnNote(letterState(),letterRead)??[])],
+   ['토리의 첫 배달',mail.notes(letterRead)],
+   ['안개나루의 빈자리',fogPort.notes(names)],
    ['여신의 답장 '+purified.size+' / 6',goddessPages(purified)],
    ['해안에서 지운 답 '+state.erased+' / 5',order.filter(id=>places.found.has(id)).map(id=>erasedNotes[id])],
    ['여섯째 종이',hill.imprint?[imprintNote]:hill.paperReady?['눈언덕에서 다섯 빛깔을 다 보았다. 돌 왼쪽에 종이 모서리가 반짝인다.']:[]],
@@ -1936,8 +1986,23 @@ function action(){
  const person=neighbour();
  if(person){
    if(person.id==='tern')chooseDuel();
+   else if(person.harbor){
+     const beat=fogPort.strike(person.id);
+     if(beat){
+       fx.glass(beat.tone);if(beat.lit)fx.start('flow');
+       say(beat.text,beat.lit?6:3.6);
+     }else talk(person,fogPort.inspect(person.id));
+     save();
+   }
+   else if(person.id==='kite'){
+     const seen=mail.state.read,page=mail.inspect(person.at);
+     if(!seen&&mail.state.read)save();
+     talk(person,page);
+   }
    else if(person.id==='windBell'){
-     say(bells.ring(person.at,p.kit),4.5);
+     const first=!bells.heard.size;
+     const line=bells.ring(person.at,p.kit);
+     say(first&&mail.state.free?'제비연이 바람을 탔어요 · 물돌마을의 토리에게 돌아가세요':line,4.5);
      fx.glass(bells.heard.size-1);save();
    }
    else if(person.id==='board')board();
@@ -2266,7 +2331,7 @@ function hud(plan){
 function compose(text,plan){
  const goal=aimFor(plan),{x,z}=goal??p,gap=Math.hypot(x-p.x,z-p.z);
  const place=wild?whereabouts():ice?'쌍봉 빙하':up?'갈림 수문':p.swim||!p.gliding&&p.z<44&&ground(p.x,p.z)<-1.2?'비취 호수':p.gliding?'활공 중':p.z<=6&&p.x<20?'물돌마을':p.z>84?'별돛나루':
-   p.x>16?'돌다리 들길':p.z<=56&&p.z>=44?'바람고개':'금빛 언덕';
+   p.x< -18&&p.z>=39&&p.z<63?(p.z<49?'안개나루':'서쪽 솔숲'):p.x>16?'돌다리 들길':p.z<=56&&p.z>=44?'바람고개':'금빛 언덕';
  text('place',combat.fencer.active||!ice&&!wild&&!up&&readyAtDeck(p)?'나루 대련장':place);
  const tasks=labels(mill,up);
  $('controls').lastElementChild.hidden=up;
@@ -2439,7 +2504,10 @@ function simulate(dt,shown=true){
  else{
    places.step(p,dt,thaw.floes,thaw.melt);
    last.blow(p,dt);
-   if(!last.flying&&!combat.foe&&!dashing)bells.lift(p,input.glide);
+   if(!last.flying&&!combat.foe&&!dashing){
+     bells.lift(p,input.glide);
+     fogPort.lift(p,input.glide);
+   }
    if(p.lift>0)input.glide=true;
    advance(p,input,blocks,dt,places.floor(p),false,dashing,p.x< -9&&p.z>80?deckArea:null);
    if(combat.fencer.active)holdDistance(combat.fencer,p,dashing);
@@ -2627,11 +2695,20 @@ function tick(ms,boot=false){
  const outdoors=town.visible&&landed&&!ship.aboard&&!flight&&!film&&!route&&!practice&&!spar;
  if(!readingWind&&outdoors&&!boot&&p.z>15){
    readingWind=true;
+   import('./mailKite.js').then(m=>kiteView=m.mailKite(town,mail,fogPort.state))
+     .catch(error=>console.warn('제비연을 불러오지 못했어요',error.message));
    import('./skyCurrent.js').then(m=>m.skyCurrent(town,bells,camera))
      .then(draw=>currentView=draw)
      .catch(error=>console.warn('바람종을 불러오지 못했어요',error.message));
  }
  currentView?.(clock,p,pace.light,reducedMotion.matches,outdoors&&!combat.foe);
+ kiteView?.(clock,p,reducedMotion.matches,outdoors);
+ if(!loadingHarbor&&outdoors&&!boot&&(fogPort.state.lit||p.x< -5&&p.z>28&&p.z<78)){
+   loadingHarbor=true;
+   import('./fogHarborView.js').then(m=>harborView=m.fogHarborView(town,fogPort.state))
+     .catch(error=>{console.warn('안개나루를 불러오지 못했어요',error.message)});
+ }
+ harborView?.(clock,p,reducedMotion.matches,pace.light,outdoors);
  $('mist').style.opacity=route?.mist??flight?.mist??(film?.id==='send'&&film.t<MORNING?smooth(MORNING-.8,MORNING,film.t):0);
  scene.fog.color.setHex(snowy?0xc7dafe:0xa5daee);
  scene.fog.density=snowy?.0058:.0063;

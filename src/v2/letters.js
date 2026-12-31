@@ -1,5 +1,5 @@
-export const names={rubbing:'여섯째 종이',nest:'지도 뒷면',minnow:'비취 호수',lumira:'루미라',baker:'소담',fisher:'잔물',porter:'토리',keeper:'흰솔',mailbox:'쌍봉 우체통',yeoul:'여울',captain:'모래 선장',return:'물돌마을행',reply:'젖은 편지',sheet:'흰솔의 답장',mane:'서리갈기',memo:'흰솔의 쪽지',erased:'앞사람의 상자',blank:'새 수첩'};
-export const jobs={rubbing:'눈언덕',nest:'먼저 걷는 이',minnow:'우체통 옆 작은 물가',lumira:'바람에 실린 답장',baker:'새벽 빵집',fisher:'호수 낚시꾼',porter:'우편 견습생',keeper:'빙하 관측원',mailbox:'쌍봉 빙하',yeoul:'수습 수리공',captain:'우편배 선착장',return:'빙하 하부 나루',reply:'보낸 이 · 먼저 걷는 이',sheet:'받는 이 · 소담',mane:'쌍봉의 바람막이',memo:'우체통 뚜껑',erased:'지운 답',blank:'받는 이 · 다음 여행자'};
+export const names={fogReply:'나란히 뜬 등불',oldOven:'반달 가마',earWell:'청동 우물',fogArch:'안개나루',fishPost:'물고기 종',moonPost:'반달 종',kite:'제비연',rubbing:'여섯째 종이',nest:'지도 뒷면',minnow:'비취 호수',lumira:'루미라',baker:'소담',fisher:'잔물',porter:'토리',keeper:'흰솔',mailbox:'쌍봉 우체통',yeoul:'여울',captain:'모래 선장',return:'물돌마을행',reply:'젖은 편지',sheet:'흰솔의 답장',mane:'서리갈기',memo:'흰솔의 쪽지',erased:'앞사람의 상자',blank:'새 수첩'};
+export const jobs={fogReply:'비취 호수',oldOven:'서쪽 솔숲',earWell:'서쪽 솔숲',fogArch:'옛 물결글',fishPost:'안개나루',moonPost:'안개나루',kite:'토리의 첫 배달',rubbing:'눈언덕',nest:'먼저 걷는 이',minnow:'우체통 옆 작은 물가',lumira:'바람에 실린 답장',baker:'새벽 빵집',fisher:'호수 낚시꾼',porter:'우편 견습생',keeper:'빙하 관측원',mailbox:'쌍봉 빙하',yeoul:'수습 수리공',captain:'우편배 선착장',return:'빙하 하부 나루',reply:'보낸 이 · 먼저 걷는 이',sheet:'받는 이 · 소담',mane:'쌍봉의 바람막이',memo:'우체통 뚜껑',erased:'지운 답',blank:'받는 이 · 다음 여행자'};
 
 export function letters(data,mill,won){
  const state={bread:mill.sent&&data.bread===2?2:[1,2].includes(data.bread)?1:0,

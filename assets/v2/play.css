@@ -274,7 +274,17 @@ body.rehearsal:not(.battling) #use{bottom:max(10%,var(--bottom));min-width:min(2
 #answers .handwriting+button{background:#155956;color:white}
 #answers .handwriting+button:disabled{background:#ece3cd;color:#605a4d}
 #answers button,#chat #leave{min-height:44px;min-width:44px}
-body:has(#chat[open]:is([data-scene=minnow],[data-scene=blank],[data-scene=reply],[data-scene=nest],[data-scene=bottles])) :is(#chapter,#hud,#hint,#controls){visibility:hidden}
+body:has(#chat[open]:is([data-harbor],[data-scene=minnow],[data-scene=blank],[data-scene=reply],[data-scene=nest],[data-scene=bottles])) :is(#chapter,#hud,#hint,#controls){visibility:hidden}
+#chat[data-harbor] #who{font-size:clamp(16px,4vw,19px);letter-spacing:0;line-height:1.25}
+#chat[data-harbor] #words{font-size:16px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+@media(max-height:480px) and (min-aspect-ratio:6/5){
+ #chat[data-harbor]{width:min(48vw,420px);max-height:calc(100dvh - 2 * var(--bottom));margin:auto var(--pad) auto auto;padding:6px 12px 10px}
+ #chat[data-harbor] #words{margin:4px 0 10px}
+}
+@media(max-width:320px){
+ #chat[data-harbor] #who .role{display:none}
+ #chat[data-harbor] #answers button{padding-inline:5px}
+}
 #chat:is([data-scene=nest],[data-scene=bottles]) #words{word-break:keep-all;overflow-wrap:anywhere;font-size:16px;line-height:1.48}
 #chat[data-scene=bottles]{max-height:56dvh}
 @media (max-height:480px) and (min-aspect-ratio:3/2){
