@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { loadActionPoses, createActionPoseLayer } from './ActionPoses.js';
+import { loadActionPoses, createActionPoseLayer, navigatorData } from './ActionPoses.js';
 import {navigatorFace} from './NavigatorFace.js';
 import {navigatorGoggles} from './NavigatorGoggles.js';
 import {navigatorBelt} from './NavigatorBelt.js';
@@ -15,15 +15,15 @@ export async function loadNavigator(transport=(loader,path)=>loader.loadAsync(pa
       scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.material.userData.outlineParameters={visible:false};}});
       flightKit={wing:scene.getObjectByName('Windseed'),clasp:scene.getObjectByName('NavigatorClasp')};
     }).catch(()=>{flightKitReady=null;});
-    const [s,p,response]=await Promise.all([
+    const [s,p,motions]=await Promise.all([
       transport(loader,dir+'navigator-v04.glb')
         .catch(()=>loader.loadAsync(dir+'navigator-v03.glb'))
         .catch(()=>loader.loadAsync(dir+'navigator-v02.glb')),
-      transport(loader,dir+'props-v02.glb'),fetch(dir+'motions-v01.json'),
+      transport(loader,dir+'props-v02.glb').catch(()=>loader.loadAsync(dir+'props-v01.glb')),
+      navigatorData('motions-v01'),
       loadActionPoses(loader),
     ]);
-    if(!response.ok)throw Error('Motion download failed');
-    clips=Object.fromEntries(Object.entries(await response.json()).map(([n,c])=>[n,T.AnimationClip.parse({...c,uuid:c.uuid||T.MathUtils.generateUUID()})]));
+    clips=Object.fromEntries(Object.entries(motions).map(([n,c])=>[n,T.AnimationClip.parse({...c,uuid:c.uuid||T.MathUtils.generateUUID()})]));
     source=s.scene;props=p.scene;
     return true;
   }catch(e){console.warn('[navigator] Loading failed; keeping existing explorer.',e);return false;}

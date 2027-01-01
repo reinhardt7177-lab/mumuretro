@@ -2,6 +2,7 @@
 // 물에 들어가거나 뛰면 내려서 얼리기·활공으로 푸는 길을 대신해 주지 않는다.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {gunzipSync} from 'node:zlib';
 import {duel,SWING} from '../src/v2/duel.js';
 import {OUTFITS,RACK,wardrobe} from '../src/v2/wardrobe.js';
 import {steed,HAUNTS,PACE} from '../src/v2/steed.js';
@@ -95,6 +96,57 @@ function approach(run){ // 실제 걸음으로 다가간다
  assert(Math.hypot(s.x-p.x,s.z-p.z)<2.5,'막히면 안 온다');
  assert(s.call({...p,x:0,z:40},'field',(x,z)=>meadow(x,z)>0));assert.equal(s.land,'field');
  assert.equal(steed(s.save()).tamed,true);assert(!steed(undefined).tamed);
+}
+{ // Both delivery paths must contain the same articulated animal.
+ const model=new URL('../assets/models/frost-mane/frostmane.glb',import.meta.url);
+ const raw=await readFile(model),packed=await readFile(new URL(model.href+'.gz'));
+ assert.deepEqual(gunzipSync(packed),raw,'서리갈기 압축본과 편집 결과가 다르다');
+ assert.equal(raw.toString('ascii',0,4),'glTF');assert.equal(raw.readUInt32LE(8),raw.length);
+ const gltf=JSON.parse(raw.subarray(20,20+raw.readUInt32LE(12)));
+ const backup=await readFile(new URL('../assets/v2/reserve/frostmane.bin',import.meta.url));
+ const light=JSON.parse(backup.subarray(20,20+backup.readUInt32LE(12)));
+ const hierarchy=doc=>doc.nodes.map(node=>({
+   name:node.name,t:node.translation,r:node.rotation,s:node.scale,
+   children:(node.children??[]).map(i=>doc.nodes[i].name).sort()
+ })).sort((a,b)=>a.name.localeCompare(b.name));
+ for(const doc of [gltf,light]){
+   assert.match(doc.asset.generator,/Blender/);
+   assert.equal(doc.nodes.length,20);
+   for(const node of doc.nodes)for(const prim of doc.meshes[node.mesh].primitives){
+     assert(prim.attributes.COLOR_0!==undefined&&doc.accessors[prim.indices].count>0,node.name);
+   }
+ }
+ assert.deepEqual(hierarchy(light),hierarchy(gltf),'경량 서리갈기의 관절 위치가 원본과 다르다');
+ for(const name of ['motions-v01.json','action-contract-v01.json','actions-v01.glb']){
+   const a=await readFile(new URL('../assets/characters/sky-navigator/'+name,import.meta.url));
+   const b=await readFile(new URL('../assets/v2/reserve/'+name.split('.')[0]+'.bin',import.meta.url));
+   if(name.endsWith('.json'))assert.deepEqual(JSON.parse(a),JSON.parse(b));
+   else assert(a.equals(b),name+' 백업이 오래됐다');
+ }
+ const part=name=>{const index=gltf.nodes.findIndex(n=>n.name===name);assert(index>=0,name);return index};
+ function chain(...names){
+   for(let i=1;i<names.length;i++)assert(gltf.nodes[part(names[i-1])].children.includes(part(names[i])),names.join(' → '));
+ }
+ for(const leg of ['ForeL','ForeR','HindL','HindR'])chain('Barrel',leg,leg+'Shin',leg+'Hoof');
+ for(const head of ['EarR','EarL','Eyes'])chain('Barrel','Crest','Poll',head);
+ chain('Barrel','Crest','Ruff');chain('Barrel','Plume');
+ const pony=steed(true),p={...explorer(),grounded:true};
+ pony.mount(p);const {x,z}=p;
+ pony.dismount(p,()=>false);
+ for(let i=0;i<28;i++)pony.step(p,'coast',1/60,()=>true);
+ assert.deepEqual([p.x,p.z],[x,z]);assert(Math.hypot(pony.x-x,pony.z-z)>1);
+ for(const side of [-1,1]){
+   const horse=steed(true),pilot=explorer();
+   horse.mount(pilot);
+   const origin=pilot.x;
+   horse.dismount(pilot,()=>false,side);
+   for(let i=0;i<28;i++)horse.step(pilot,'coast',1/60,()=>true);
+   assert((horse.x-origin)*side<-1,'점프 직후 말이 카메라 앞을 막는다');
+   horse.mount(pilot);
+   horse.dismount(pilot,()=>true,side);
+   assert((pilot.x-horse.x)*side>1,'내릴 때 주인공이 말 뒤로 숨는다');
+ }
+ console.log('PASS 서리갈기 모델과 관절 연결, 점프 하차 공간 확보');
 }
 { // 게임에 이어진 자리: 뛰거나 물에 들면 내리고, 타는 동안 방울이는 안 덤빈다. 태블릿에도 단추가 있다.
  const [play,html,css]=await Promise.all(['src/v2/play.js','index.html','assets/v2/play.css'].map(f=>readFile(new URL('../'+f,import.meta.url),'utf8')));

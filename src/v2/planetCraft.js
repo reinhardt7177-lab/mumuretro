@@ -1,24 +1,32 @@
 import {finishMetal,inlay} from './filigree.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {readModel} from './packedModel.js';
 
 // Small, independently loaded collections. A failed request leaves the existing
 // scene intact and can be retried when another area uses the same collection.
-const sets=new Map();
-export function craftLibrary(key){
+const sets=new Map(),counts={coast:19,wild:13,hall:8,voyage:4};
+function collection(key,light){
  if(typeof document==='undefined')return Promise.resolve(null);
- if(!sets.has(key)){
-   const job=new GLTFLoader().loadAsync('assets/models/planet-craft/'+key+'.glb').then(({scene})=>{
+ const id=light?key+'-light':key;
+ if(!sets.has(id)){
+   const reserve='assets/v2/reserve/'+key;
+   const job=readModel(new GLTFLoader(),light?reserve+'.bin':'assets/models/planet-craft/'+key+'.glb',
+       light?null:reserve+'.pack').then(({scene})=>{
      const kit=new Map();
-     scene.traverse(o=>{if(o.isMesh)kit.set(o.name,o.geometry)});
+     scene.traverse(o=>{if(o.isMesh&&o.geometry.attributes.color)kit.set(o.name,o.geometry)});
+     if(kit.size!==counts[key])throw Error('Incomplete Blender collection '+key);
      return kit;
    }).catch(error=>{
-     sets.delete(key);console.warn('소품을 불러오지 못했어요.',key,error);return null;
+     sets.delete(id);
+     if(!light)return collection(key,true);
+     console.warn('소품을 불러오지 못했어요.',key,error);return null;
    });
-   sets.set(key,job);
+   sets.set(id,job);
  }
- return sets.get(key);
+ return sets.get(id);
 }
+export const craftLibrary=key=>collection(key,false);
 const enamel=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
 enamel.onBeforeCompile=finishMetal;
 const paper=enamel.clone();
@@ -51,22 +59,29 @@ export function craftBatch(kit,rows){
  return group;
 }
 
-// Only replace the shapes belonging to this set. The original, lighter
-// silhouette remains available in the distance. Colliders live in game code.
+// Keep both distances in the Blender art style. Measure from the nearest
+// edge of an instanced group so an outlying lamp never switches up close.
 export function installCraft(parent,key,rows,original=[],range=0){
  if(!rows.length)return;
+ const silhouettes=range&&original.length?collection(key,true):null;
  craftLibrary(key).then(kit=>{
    const detail=craftBatch(kit,rows);
    if(!detail)return;
-   if(!range){
-     for(const child of original)child.removeFromParent();
-     parent.add(detail);return;
-   }
+   for(const child of original)child.removeFromParent();
+   if(!range){parent.add(detail);return}
    const lod=new T.LOD(),far=new T.Group();
-   for(const child of original)far.add(child);
-   for(const mesh of detail.children)lod.position.add(mesh.boundingSphere.center);
-   lod.position.divideScalar(detail.children.length);
+   const bounds=new T.Sphere();
+   for(const mesh of detail.children)bounds.union(mesh.boundingSphere);
+   lod.position.copy(bounds.center);
    for(const part of [detail,far])part.position.copy(lod.position).negate();
-   lod.addLevel(detail,0);lod.addLevel(far,range,.12);parent.add(lod);
+   lod.addLevel(detail,0);parent.add(lod);
+   const distance=(range+bounds.radius)/.88;
+   if(!silhouettes){lod.addLevel(far,distance,.12);return}
+   silhouettes.then(reduced=>{
+     if(!reduced||reduced===kit)return;
+     const shape=craftBatch(reduced,rows);
+     if(!shape)return;
+     far.add(shape);lod.addLevel(far,distance,.12);
+   });
  });
 }

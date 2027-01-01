@@ -186,7 +186,7 @@ export function valley(scene,blocks,art,flowers){
      put('crown',[0xb1c442,0x739633,0x82ab3b,0x699432,0x458643,0x589433,0x97b340][i],tx,ty,tz,w,w*.77,w,0,a,.2);
     }
    }
-   if(x>=-36&&x<=39&&z>=-17&&z<101)blocks.push({x,z,w:.43*s,d:.43*s,h:y+4*s});
+   if(x>=-36&&x<=39&&z>=-17&&z<101)blocks.push({x,z,w:.43*s,d:.43*s,h:y+4*s,canopy:!!woods});
  }
  for(let i=0;i<520;i++){
   const x=random()*134-67,z=random()*163-49,y=grass(x,z);
@@ -199,7 +199,7 @@ export function valley(scene,blocks,art,flowers){
      [8.4,71,6.3],[-8,62,6],[14.1,54.5,7.8],[-8.2,52,6.5],[-10,48,7]]){
      if(road(x,z)>3.6){
        const y=grass(x,z)-.12;
-       shadeRoot(x,z,2.9);woods.add(0,x,y,z,h,true);blocks.push({x,z,w:.46,d:.46,h:y+h*.58});
+       shadeRoot(x,z,2.9);woods.add(0,x,y,z,h,true);blocks.push({x,z,w:.46,d:.46,h:y+h*.58,canopy:true});
      }
    }
    woods.finish();

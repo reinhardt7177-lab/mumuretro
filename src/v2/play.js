@@ -36,7 +36,7 @@ import {RULES} from '../data/forage.js';
 import {INGREDIENTS,RECIPES} from '../data/recipes.js';
 import {explorer,advance,blocked} from './travel.js';
 import {steed} from './steed.js';
-import {steedView} from './steedView.js';
+import {frostMane} from './frostMane.js';
 import {wardrobe,OUTFITS} from './wardrobe.js';
 import {deckArea,coastFloor,readyAtDeck,placePlayer} from './duelDeck.js';
 import {postmastersPier} from './duelView.js';
@@ -417,7 +417,7 @@ if(gear)breeze(avatar,landscapeArt);
 const outfit=costume(avatar);outfit.wear(closet.worn.id);
 const lightPilot=pilotLight(avatar);
 const passenger={vx:0,vz:0,face:0},relaxed={hp:1};
-const ponyView=steedView(scene),sprouts=seedsView(scene,sown,atlasModels?.wreath,wharf?.StarPip),drawRack=rack(port,ground);
+const ponyView=frostMane(scene),sprouts=seedsView(scene,sown,atlasModels?.wreath,wharf?.StarPip),drawRack=rack(port,ground);
 avatar.scale.setScalar(gear?1.17:.94);
 const animatePilot=gear?null:aviator(avatar);
 const bracelet=new T.Group(),bands=palette(bracelet);
@@ -1343,14 +1343,24 @@ const cancelArt=()=>{if(temple?.battle)pressed={cancel:true};combat.arm.cancel()
 const releaseArt=id=>temple?.battle?arenaPress(id+'Up'):canFight()?combat.arm.release(p,id):cancelArt();
 // 어린 서리갈기 곁. 낯설 때는 손만 내밀고, 친해지면 올라탄다.
 function petting(){
+ if(!ponyView.ready)return null;
  const how=pony.near(p);
  return how&&{id:'pony',how,label:how==='ride'?'올라타기':'손 내밀기'};
 }
 const region=()=>wild?'field':ice?'ice':'coast';
 const roomy=(x,z)=>!blocked(x,z,floorAt(x,z),walls(),.5)&&floorAt(x,z)>-.3;
-function unmount(){pony.dismount(p,roomy)}
+function unmount(jump=false){
+ // Land on the visible side. On a jump the horse steps away from the lens.
+ const side=Math.cos(p.face)*(camera.position.x-p.x)-Math.sin(p.face)*(camera.position.z-p.z);
+ pony.dismount(p,jump?()=>false:roomy,side>=0?1:-1);
+}
 function pet(how){
- if(how==='ride'){pony.mount(p);Object.assign(p,{y:floorAt(p.x,p.z),vy:0,grounded:true});fx.start('set');save();return}
+ if(how==='ride'){
+   ponyView.approach=avatar.position.clone();
+   ponyView.cameraSide=Math.cos(pony.face)*(camera.position.x-pony.x)-Math.sin(pony.face)*(camera.position.z-pony.z);
+   pony.mount(p);Object.assign(p,{y:floorAt(p.x,p.z),vy:0,grounded:true});
+   fx.start('set');save();return;
+ }
  pony.greet();cast=.5;fx.start('flow');save();
  say('찬 코끝이 손바닥에 닿았다. 어린 서리갈기가 도망가지 않는다.',5.5);
 }
@@ -1359,6 +1369,7 @@ function whistle(){
  if(temple||film||flight||chat.open||note.open||ship.aboard||up||ice||combat.foe||!combat.hp||!pony.tamed)return;
  if(pony.riding){unmount();return}
  if(!p.grounded||p.swim)return;
+ if(!ponyView.ready){ponyView.retry();say('서리갈기를 불러오고 있어요. 잠시 뒤 다시 휘파람을 불어 주세요.',3);return}
  pony.call(p,region(),roomy);fx.start('bell');say('휘파람을 불었다.',1.6);
 }
 function dress(coat){
@@ -2313,7 +2324,7 @@ const coastBeds=visibleBeds(town),coastTiles=terrainDetail(town);
 const snowBeds=visibleBeds(snow,{snow:true});
 horizonReady.then(coastBeds.detail);
 let fieldBeds,fieldTiles,fieldHills;
-let flying=0,swing=null,back=5,battleZoom=0,duelFocus=0,aurora=0,loom=0,bankLift=0;
+let flying=0,swing=null,back=5,battleZoom=0,duelFocus=0,aurora=0,loom=0,bankLift=0,bridleLift=0;
 let shoulderAngle=0,grade=0,scopeZoom=0;
 function follow(dt){
  const queen=combat.queen;
@@ -2347,9 +2358,9 @@ function follow(dt){
  let sx=Math.sin(yaw-shoulderAngle),cz=Math.cos(yaw-shoulderAngle);
  const ridge=wild?0:smooth(66,54,p.z)*smooth(39,49,p.z)*smooth(12,4,Math.abs(p.x));
  const view=wild?null:landscapeArt?.overlook(p.x,p.z,cz,camera.aspect,fieldView,flying);
- const far=(combat.trial||practice?2:0)+5.15+flying*2.05+2.74*battleZoom+(view?.[0]??3.43*fieldView)-inset+wide*(portrait?1.72:4.12)+1.9*saddle;
+ const far=(combat.trial||practice?2:0)+5.15+flying*2.05+2.74*battleZoom+(view?.[0]??3.43*fieldView)-inset+wide*(portrait?1.72:4.12)+(portrait?1.9:1.19)*saddle;
  saddle+=((pony.riding?1:0)-saddle)*(1-Math.exp(-4*dt));
- const rise=.7*saddle+(view?.[1]??1.52+ridge*.46+.18*flying-.39*fieldView);
+ const rise=.24*saddle+(view?.[1]??1.52+ridge*.46+.18*flying-.39*fieldView);
  // Reveal the central wreath over the shoulder even in a vertical view.
  // Bound the shift by the horizontal frustum so the entire pilot stays
  // visible on narrow phones. Blend back to centre as the sail opens.
@@ -2363,9 +2374,9 @@ function follow(dt){
    -(reducedMotion.matches?0:scopeZoom*(portrait?.36:tall<420?.67:1.48));
  // 묶인 배 곁에서는 돛이 카메라를 가린다.
  const aft=wild?Math.hypot(p.x-BERTH.x,p.z-BERTH.z)<2.6:!ice&&arrived&&helm(p);
- // Snow pines between camera and pilot can fade in the grove shader.
+ // Only camera rays can pass through trees drawn with the grove shader.
  // Keep trunks solid for travel, weapons and the guardian itself.
- const veilPines=ice&&landscapeArt&&battleZoom>.18;
+ const veilPines=landscapeArt&&(pony.riding||ice&&battleZoom>.18);
  function clear(a,turn=yaw-shoulderAngle){
    const rayX=-Math.sin(turn)*Math.cos(a),rayZ=Math.cos(turn)*Math.cos(a),rayY=Math.sin(a);
    for(let r=.36;r<full;r+=.19){
@@ -2381,6 +2392,10 @@ function follow(dt){
  const duelPitch=foe?.406-scopeZoom*.105:combat.trial?.36:.53;
  const a0=pitch+(view?.[3]??(flying*.115-.083*ridge-(wild?0:.13*smooth(73,91,p.z))))+battleZoom*Math.max(0,duelPitch-pitch);
  let a=a0+loom*Math.max(0,1.18-a0)+grade*.67-.291*floating;
+ // See the rider over the ears when looking back along the horse's nose.
+ const facingSteed=pony.riding?smooth(.81,.995,cz*Math.cos(p.face)-sx*Math.sin(p.face)):0;
+ bridleLift+=(facingSteed*Math.max(0,.56-a)-bridleLift)*(1-Math.exp(-10*dt));
+ a+=bridleLift;
  // Read the slope behind the player early, before the camera hits it.
  // Look down along the grade while keeping the steering axes fixed.
  let lift=0;
@@ -2412,6 +2427,20 @@ function follow(dt){
  if(p.swim&&!combat.foe&&!aft&&clear(a)<3.45){
    for(let probe=Math.max(.26,a+.135);probe<1.29;probe+=.12){
      if(clear(probe)>4.1){lift=probe-a;break}
+   }
+ }
+ // Look over a low obstacle before it pushes the camera through the rider.
+ // Keep steering independent of the camera's temporary elevation.
+ if(pony.riding&&!film){
+   const room=portrait?Math.min(full,1.85/(camera.aspect*Math.tan(camera.fov*Math.PI/360))):3.55;
+   let best=clear(a+lift);
+   if(best<room){
+     for(let probe=a+lift+.09;probe<1.24;probe+=.09){
+       const distance=clear(probe);
+       if(distance>best+.22){lift=probe-a;best=distance}
+       if(best>=room)break;
+     }
+     bankLift+=clamp(lift-bankLift,0,dt*3.2);
    }
  }
  bankLift+=(lift-bankLift)*(1-Math.exp(-dt*(lift>bankLift?13:4.2)));
@@ -2456,7 +2485,7 @@ function follow(dt){
  }
  camera.lookAt(aim);sky.position.copy(camera.position);
  avatar.visible=d>(p.swim?1.78:1.22);
- if(landscapeArt)landscapeArt.veil.value=ice?(d+1.12)*smooth(.01,.22,battleZoom):d-.7+1.25*battleZoom;
+ if(landscapeArt)landscapeArt.veil.value=pony.riding?d+1.16:ice?(d+1.12)*smooth(.01,.22,battleZoom):d-.7+1.25*battleZoom;
  sun.target.position.set(Math.round(p.x/3)*3,Math.round(p.y/3)*3,Math.round(p.z/3)*3-6);
  positionSun();
 }
@@ -2519,6 +2548,7 @@ function compose(text,plan){
     (person.label?person.label:person.id==='return'?'귀환선 타기':person.id==='mane'?'갈기 쓰다듬기':person.id==='mailbox'||person.id==='reply'?'우체통 열기':names[person.id]+' · 대화'):tasks[use]));
  $('leap').hidden=up||!combat.hp;
  $('call').hidden=!pony.tamed||ice||up||!!combat.foe||!combat.hp||p.swim;text('call',keyName('H　')+(pony.riding?'내리기':'휘파람'));
+ $('call').classList.toggle('mounted',pony.riding);
  const spot=!wild&&mill.met&&!up&&(!combat.foe||ice)&&combat.hp&&(ice?hill.aim(p)??blizzard.aim(facing()):places.aim(p)??thaw.aim(p));
  const soft=combat.foe?.kind==='water'&&combat.hp>0;
  $('frost').hidden=!spot&&!soft&&!(ice&&combat.foe&&combat.hp);$('frost').disabled=!spot&&!combat.wet;
@@ -2620,7 +2650,7 @@ function simulate(dt,shown=true){
  }
  if(input.x||input.z||input.jump||before>0||!ice)sat=false;
  // 뛰거나 물·얼음·굴에 들어서면 등에서 내린다. 얼리기와 활공으로 푸는 길은 두 발로 간다.
- if(pony.riding&&(input.jump||p.swim||!p.grounded&&p.vy<-4||up||ice||!wild&&(ground(p.x,p.z)<-.48||places.inside(p)||places.floor(p)!==undefined)))pony.dismount(p,input.jump?()=>false:roomy);
+ if(pony.riding&&(input.jump||p.swim||!p.grounded&&p.vy<-4||up||ice||!wild&&(ground(p.x,p.z)<-.48||places.inside(p)||places.floor(p)!==undefined)))unmount(input.jump);
  const whisper=pony.step(p,region(),dt,roomy);
  if(whisper==='notice')say('풀숲에 하얀 갈기가 보인다. 귀를 쫑긋 세우고 이쪽을 본다.',5);
  if(whisper==='fled')say('발소리에 놀라 저만치 달아났다.',3.4);
@@ -2690,14 +2720,13 @@ function simulate(dt,shown=true){
  if(!wild&&!ice&&!arrived&&p.grounded&&Math.abs(p.x)<19.99&&p.z<=5&&!p.swim){
    arrived=true;save();say('물돌마을 도착 · 나침반을 눌러 길을 확인하세요');
  }
- avatar.position.set(p.x,p.y,p.z);avatar.rotation.y=p.face;
+ avatar.position.set(p.x,p.y,p.z);avatar.rotation.set(0,p.face,0,'YXZ');
  still+=dt;if(!shown)return;
  const speed=Math.hypot(p.vx,p.vz);
- animateLimbs(avatar,still,!p.swim&&!combat.dash&&speed>.45,input.run,
+ animateLimbs(avatar,still,!pony.riding&&!p.swim&&!combat.dash&&speed>.45,input.run,
    {airborne:!p.grounded,gliding:p.gliding,vy:p.vy,landing:p.land,
-    speed:speed/avatar.scale.x});
+    speed:pony.riding?0:speed/avatar.scale.x});
  still=0;
- if(pony.riding){if(gear)gear.ride(ponyView.seat,ponyView.beat,ponyView.rush);else avatar.position.y+=.62;}
  if(gear){
    if(sat)gear.sit();
    else if(p.gliding&&!pony.riding&&!combat.foe)gear.soar(clock,p,reducedMotion.matches);
@@ -2930,13 +2959,19 @@ function tick(ms,boot=false){
  }
  combat.stopped=held;
  sprouts.draw(p,region(),clock,film||flight?0:dt,yaw,reducedMotion.matches,camera);
- ponyView.update(pony,film||flight?0:dt,clock,floorAt,pony.here&&pony.land===region()&&!route&&!snowy&&(wild||!hills||!buried(camera.position,pony,1.6,pony.y+3,hills)));
+ ponyView.update(pony,film||flight?0:dt,clock,floorAt,pony.here&&pony.land===region()&&!route&&!snowy&&(pony.riding||wild||!hills||!buried(camera.position,pony,1.6,pony.y+3,hills)),reducedMotion.matches);
  outfit.tint();outfit.sway(clock,held>0?dt*.06:dt);
  if(!snowy&&!wild)drawRack(closet,clock);
  // 새 옷이 걸리면 한 번만 알린다.
  if(!spar&&closet.owned.length>hung&&!film&&!flight&&!chat.open&&!cue&&!combat.foe&&!practice&&clock>until&&!route){hung=closet.owned.length;save();say('별돛나루 옷걸이에 새 옷이 걸렸다.',5)}
  const master=pier.update(p,clock,dt,!snowy&&!wild&&!practice);
  battle.update(p,snowy||wild&&'field',clock,dt,avatar,floorAt,!ship.aboard&&!film&&!chat.open,yaw-shoulderAngle,master);
+ if(!film&&!route&&!flight&&!ship.aboard&&!post.active){
+   if(pony.riding&&chat.open)animateLimbs(avatar,dt,false,false,{});
+   if(gear)gear.ride(ponyView,p,dt,reducedMotion.matches);
+   else if(pony.riding)ponyView.seatBackup(avatar);
+   else avatar.userData.legL.rotation.z=avatar.userData.legR.rotation.z=0;
+ }
  counterWake.frame(combat,p,camera,reducedMotion.matches);
  lightPilot(snowy?'ice':wild&&artLevel.value>=4?'field':'coast');
  avatar.userData.breeze?.(p,combat,dt,clock,reducedMotion.matches);

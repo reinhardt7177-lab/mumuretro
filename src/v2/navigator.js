@@ -4,6 +4,7 @@ import {voyageModel} from './packedModel.js';
 import {loadNavigator,buildNavigator} from '../sphere/Navigator.js';
 import {actionContract} from '../sphere/ActionPoses.js';
 import {V} from './paint.js';
+import {saddlePose} from './saddlePose.js';
 import {slash,span} from './slash.js';
 import {recoil,reloadPose} from './armory.js';
 import {canReachCrown,crownPoint} from './crown.js';
@@ -396,15 +397,7 @@ export function equipNavigator(actor,motion){
      for(const [side,s] of [['Right',1],['Left',-1]]){turn(side+'UpLeg',-1.42,0,s*.1);turn(side+'Leg',1.36,0,0);turn(side+'Foot',.06,0,0)}
      turn('Spine02',.07,0,0);
    },
-   // 등에 올라탄다. 다리를 벌려 감싸고 갈기를 쥔다. beat는 발굽의 박자다.
-   ride(seat,beat,rush){
-     actor.position.y+=seat-.77*actor.scale.y;
-     for(const [side,s] of [['Right',-1],['Left',1]]){
-       turn(side+'UpLeg',-1.12-.05*beat,0,s*.62);turn(side+'Leg',1.18+.08*beat,0,0);turn(side+'Foot',-.12,0,-s*.30);
-     }
-     turn('Spine02',.12+.26*rush+.05*beat,0,0);turn('Head',-.05-.20*rush-.04*beat,0,0);
-     nav.solvePalm('Right',vector.set(-.13,.98-.02*beat,.50),1);nav.solvePalm('Left',vector.set(.13,.98-.02*beat,.50),1);
-   },
+   ride:saddlePose(actor,nav,turn),
    bones:nav.bones,
    reach(amount){nav.solvePalm('Right',vector.set(-.24,1.22,.51),amount)}};
  return actor;

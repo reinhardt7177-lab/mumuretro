@@ -1,4 +1,4 @@
-import {installCraft} from './planetCraft.js';
+import {craftLibrary,installCraft} from './planetCraft.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {palette,V,noise,pennant} from './paint.js';
@@ -27,8 +27,8 @@ const wood=0x7c4a2c,oak=0xc58a52,brass=0xffc45b,cream=0xfff0c9,stone=[0xd9c9a3,0
 let waiting;
 export function fieldModels(){
  const model=name=>new GLTFLoader().loadAsync('assets/models/adventure/'+name+'.glb').then(a=>a.scene).catch(e=>{console.warn('별들판 모형',name,e.message);return null});
- return waiting??=Promise.all([loadFieldSpecimens(),loadKitchenCraft(),model('swallow-eaves-v01'),model('ridge-swallow-v01'),model('windridge-botanics-v01'),postKit('orchard'),loadFieldWildlife()])
-   .then(([specimens,kitchen,eaves,swallow,plants,kit])=>({specimens,kitchen,eaves,swallow,plants,kit}));
+ return waiting??=Promise.all([loadFieldSpecimens(),loadKitchenCraft(),model('swallow-eaves-v01'),model('ridge-swallow-v01'),model('windridge-botanics-v01'),postKit('orchard'),loadFieldWildlife(),craftLibrary('wild')])
+   .then(([specimens,kitchen,eaves,swallow,plants,kit,,craft])=>({specimens,kitchen,eaves,swallow,plants,kit,craft}));
 }
 // 1.0 모형의 꼭짓점 색은 그대로 쓰고, 빛을 받는 방식만 해안과 맞춘다.
 const coats=new WeakMap();
@@ -83,7 +83,7 @@ export function buildField(parent,f,art,models,flora,dial){
    if(woods)woods.add(kind,x,y-.2,z,h,close);
    else{put('taper',wood,x,y+h*.25,z,h*.07,h*.5,h*.07);put('crown',kind?0x3f8050:0x82ab3b,x,y+h*.65,z,h*.6,h*.6,h*.6)}
    shadeRoot(x,z,h*.42);
-   if(h<16)blocks.push({x,z,w:h*.07,d:h*.07,h:y+h*.55});
+   if(h<16)blocks.push({x,z,w:h*.07,d:h*.07,h:y+h*.55,canopy:!!woods});
  }
  tree(0,TREE.x,TREE.z,24);
  for(let i=0,n=0;i<1500&&n<132;i++){
@@ -201,7 +201,14 @@ export function buildField(parent,f,art,models,flora,dial){
    ring.position.set(p.x,drop(p.x,p.z)+.13,p.z);item.position.set(p.x,drop(p.x,p.z)+.3,p.z);item.visible=ring.visible=false;hearth.add(ring,item);return p;
  });
  const broth=new T.Mesh(new T.CircleGeometry(.38,12).rotateX(-PI/2),new T.MeshBasicMaterial({color:0x6b4a2e}));broth.position.y=1.25;hearth.add(broth);
- const craft=kitchen?.attach({group:hearth,plates:dishes,fallback:[],broth,groundY:drop,specimens});
+ // Keep the original cubic clue in the mineral puzzle. Use a small cluster
+ // of cut crystals on plates and bait stands.
+ const servings=new Map(specimens),crystal=models.craft?.get('SaltCluster');
+ if(crystal){
+   const salt=new T.Mesh(crystal,new T.MeshLambertMaterial({vertexColors:true}));
+   salt.name='Craft/SaltCluster';servings.set('shard_cube',salt);
+ }
+ const craft=kitchen?.attach({group:hearth,plates:dishes,fallback:[],broth,groundY:drop,specimens:servings});
  repaint(hearth);
  if(!craft){const p=palette(hearth);p.put('taper',0x3a3230,0,.9,0,.9,.6,.9);p.put('cone',0xffa64a,0,.35,0,.5,.7,.5);for(const q of dishes)p.put('pole',stone[1],q.x,drop(q.x,q.z)+.06,q.z,.85,.12,.85);p.finish()}
  // 둘러앉는 통나무
@@ -270,8 +277,8 @@ export function buildField(parent,f,art,models,flora,dial){
      });
      p.finish();installCraft(v.g,'wild',trays,[stands],39);
      v.marks=s.dishes.map(d=>{
-       const name={fruit:'fruit_ripe',mushroom:'mushroom_umbrella_ring',herb:'herb_paired_toothed',salt:'shard_cube'}[d.key],m=single(name)??new T.Mesh(new T.DodecahedronGeometry(.17),new T.MeshLambertMaterial({color:shades[d.key]}));
-       m.scale.setScalar(specimens?.get(name)?{fruit:.7,mushroom:.42,herb:.4,salt:1.3}[d.key]:1);
+       const name={fruit:'fruit_ripe',mushroom:'mushroom_umbrella_ring',herb:'herb_paired_toothed',salt:'shard_cube'}[d.key],m=repaint(servings.get(name)?.clone())??new T.Mesh(new T.DodecahedronGeometry(.17),new T.MeshLambertMaterial({color:shades[d.key]}));
+       m.scale.setScalar(servings.has(name)?{fruit:.7,mushroom:.42,herb:.4,salt:1.3}[d.key]:1);
        return stand(v.g,m,d.x,land(d.x,d.z)+(d.key==='fruit'||d.key==='salt'?.67:.5),d.z);
      });
    }else if(s.kind==='fruit'){const m=single('orchard_crown');if(m){stand(v.g,m,s.x,s.y,s.z);shadeRoot(s.x,s.z,2.4)}}

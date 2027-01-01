@@ -1,11 +1,24 @@
 import * as T from 'three';
 
 let library=null;
+// Motion data travels separately from the body. A broken JSON response
+// should not make a fully loaded navigator disappear.
+export async function navigatorData(name){
+  async function read(url){
+    const response=await fetch(url);
+    if(!response.ok)throw Error(url+' '+response.status);
+    const data=await response.json();
+    if(!data||!Object.keys(data).length)throw Error('Empty navigator data');
+    return data;
+  }
+  return read('assets/characters/sky-navigator/'+name+'.json')
+    .catch(()=>read('assets/v2/reserve/'+name+'.bin'));
+}
 const upper=['LeftShoulder','LeftArm','LeftForeArm','LeftHand','RightShoulder','RightArm','RightForeArm','RightHand'];
 export async function loadActionPoses(loader){
   try{
-    const response=await fetch('assets/characters/sky-navigator/action-contract-v01.json');if(!response.ok)return false;
-    const spec=await response.json(),asset=await loader.loadAsync(spec.model);
+    const spec=await navigatorData('action-contract-v01');
+    const asset=await loader.loadAsync(spec.model).catch(()=>loader.loadAsync('assets/v2/reserve/actions-v01.bin'));
     for(const name of ['referenceRest','carryOverhead','carryCradle','useLeftHandle','useRightHandle'])if(!asset.animations.some(c=>c.name===name))throw Error('Missing action '+name);
     for(const side of ['Left','Right'])if(!asset.scene.getObjectByName('Grip'+side))throw Error('Missing palm socket '+side);
     library={spec,asset};return true;

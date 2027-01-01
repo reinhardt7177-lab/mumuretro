@@ -1,4 +1,10 @@
 # 무무 행성 검사 도구
+## 어린 서리갈기 승마
+
+기본 검사인 `node tools/check-gear.mjs`에서 압축본, 원본 GLB, 관절 계층과 점프 하차를 확인한다. 로컬 서버 5512를 열고 `node tools/play-isolated.cjs tools/check-frostmane.cjs`를 실행하면 임시 저장을 쓰는 Chrome이 실제로 올라타고 달린다. 결과 폴더의 `metrics.json`에서 안장 기준 골반 변위, 등자와 발목, 고삐 끝과 장갑의 거리, 프레임 간격을 확인한다.
+
+같은 명령에 `--touch`(세로·가로·태블릿 터치), `--film`(무음 플레이 녹화와 카메라 회전), `--raw`(압축 해제 실패), `--fallback`(원본 두 경로와 동작·소품 파일 손상), `--outage`(경량 모델도 막았다가 휘파람으로 다시 부르기)를 붙여 확인한다. 방향을 바꾼 화면과 승하차 순간은 이미지로 함께 확인한다.
+
 ## 사당 귀환과 후일담
 
 `node tools/serve-local.cjs 5512`로 로컬 서버를 연다. 자세한 실행 기록은 [사당 귀환 검수](../reports/2026-12-31/afterglow/README.md)에 있다. 직접 볼 때는 [그림자의 사당 귀환](http://127.0.0.1:5512/?chapter=4&after=shadow)에서 시작한다. `after`를 `balance`, `shadow`, `sift`, `water`, `fire`, `strata`로 바꿀 수 있다. 4장 미리보기만 사용하는 값이다. 기존 `court`와 `shrine` 링크가 우선한다.
@@ -68,7 +74,9 @@ node tools/play-isolated.cjs tools/check-scene-return.cjs doors clock seat send 
 3. `node tools/play-isolated.cjs tools/check-purification.cjs`로 첫 항해와 착륙, 여신 6명, 보상 후 복귀를 확인한다. 첫 카메라에 꽃이 없어도 인스턴스 색상 속성이 유효해야 한다.
 4. 아래 소품 검사로 다섯 구역을 같은 좌표에서 촬영해 비교한다. 기본 화면과 별도 검수 카메라를 구분하고 실제 휴대폰을 사용했는지 기록한다.
 
-## 블렌더 소품 43종
+## 블렌더 소품 44종
+
+경량 모델과 일반 모델은 같은 관절과 배치 기준을 쓴다. 원본을 수정한 뒤 필요에 따라 Blender 5.2에서 `art/planet-craft/meadow.py`를 실행하고 `node tools/pack-fog-lamps.mjs wild`로 꽃·그루터기·소금 모델을 반영한다. 마지막으로 Blender에서 `art/planet-craft/export_reserve.py`를 실행하고 `node tools/pack-blender-reserve.mjs`로 배포용 파일을 만든다. 기존 workbench.blend와 Frostmane.blend를 덮어쓰지 않는다.
 
 - `node tools/check-planet-craft.mjs`로 배포 파일 네 개의 구성과 크기, 기하 데이터와 반복 배치를 검사한다.
 - 로컬 서버를 켜고 `node tools/play-isolated.cjs tools/check-planet-craft.cjs`를 실행한다. 전체 실행은 다섯 구역을 모두 연 뒤 새 모델의 장면 등록도 확인한다. 뒤에 `coast ice field ship rooms` 중 원하는 구역만 써도 된다.
