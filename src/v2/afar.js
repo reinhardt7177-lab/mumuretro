@@ -1,3 +1,4 @@
+import {installCraft} from './planetCraft.js';
 import * as T from 'three';
 import {palette} from './paint.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -68,7 +69,8 @@ export function signboard(parent,text,x,y,z){
    put('bud',0xffc76b,s*1.02,.38,0,.135,.161,.14);
    for(const y of [-.49,-.56,-2.47])put('pole',0xffc465,s*.5,y,0,.152,.037,.152);
  }
- finishLandmark();
+ const fallback=finishLandmark();
+ installCraft(group,'coast',[['RouteFrame']],[fallback],47);
  const face=new T.MeshLambertMaterial({map}),plate=new T.PlaneGeometry(1.92,.562);
  for(const s of [0,1]){const m=new T.Mesh(plate,face);m.position.z=s?-.05:.05;m.rotation.y=s*Math.PI;group.add(m)}
  parent.add(group);

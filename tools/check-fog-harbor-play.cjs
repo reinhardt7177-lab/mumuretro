@@ -68,6 +68,12 @@ fs.mkdirSync(folder,{recursive:true});console.log(folder);
     }
     await glade(touch);await glade(!touch);
     await move(-25,50,'',0);await snap('ruin');
+    const lights=async expected=>p.waitForFunction(n=>{
+      const mesh=name=>preview.scene.getObjectByName(name);
+      const count=name=>mesh(name)?.count+mesh(name+'Far')?.count;
+      return count('ReedLantern')===9&&count('HomecomingLights')===n;
+    },expected,{timeout:18000});
+    await lights(0);
     await move(-22.3,45.7,'반달 종');await use();assert.equal((await fog()).beats,0);
     await move(-27.7,45.7,'물고기 종');await use();await idle();assert.equal((await fog()).beats,1);
     await p.reload({waitUntil:'domcontentloaded'});
@@ -78,6 +84,7 @@ fs.mkdirSync(folder,{recursive:true});console.log(folder);
       try{await wait('반달 종')}finally{await p.keyboard.up('d')}
     }else await move(-22.3,45.7,'반달 종');
     await use();await idle();assert((await fog()).lit);
+    await lights(10);
     await move(-25,46,'돌문');await snap('lit');await use();await idle();await snap('inscription');
     await answer('더 살펴보기');await answer('이야기 마치기');
     if(!touch){

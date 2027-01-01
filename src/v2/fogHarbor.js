@@ -49,16 +49,39 @@ export const voices={
  '반달 옆에 작은 점을 두 개 더 찍었어. 무사히 돌아온 사람 수야. 다음 기록을 읽을 아이가 알아볼까?']
 };
 
+// Follow the memory the traveller actually heard. A visit or a rubbing
+// can advance the story without speaking to every resident.
+export function nextHarborStop(s){
+ if(s.home)return null;
+ if(s.lit)return 'fisher';
+ if(s.oven&&s.well)return 'arch';
+ if(s.oven)return 'well';
+ if(s.well)return 'oven';
+ const first=s.heard.find(id=>id!=='captain');
+ if(first==='yeoul'||first==='fisher')return 'well';
+ if(!s.visited&&first==='porter')return 'door';
+ if(!s.visited&&!first&&s.heard.includes('captain'))return 'friend';
+ return 'oven';
+}
+const firstWell='바람고개 서쪽 솔숲 가장자리에서 물고기 입을 닮은 청동 우물을 찾아보자.';
+const firstDoor='서쪽 솔숲에서 호수로 이어지는 옛길에 토리가 본 돌문이 있다. 반달 자국이 남아 있을까?';
+const firstFriend='모래 선장과 첫 항해를 함께한 아이. 호숫가의 잔물에게 그날 이야기를 물어보자.';
 export function fogHarbor(saved){
  const oven=saved?.oven===true,well=saved?.well===true,lit=oven&&well&&saved?.lit===true;
  const state={oven,well,lit,home:lit&&saved.home===true,
    beats:lit?3:oven&&well&&[1,2].includes(saved?.beats)?saved.beats:0,
    visited:saved?.visited===true,
-   heard:Object.keys(voices).filter(id=>Array.isArray(saved?.heard)&&saved.heard.includes(id)),
+   heard:Array.isArray(saved?.heard)?[...new Set(saved.heard.filter(id=>typeof id==='string'&&Object.hasOwn(voices,id)))]:[],
    told:Object.keys(voices).filter(id=>lit&&Array.isArray(saved?.told)&&saved.told.includes(id)),
    after:Object.keys(voices).filter(id=>lit&&saved.home===true&&Array.isArray(saved.after)&&saved.after.includes(id))};
  const ready=()=>state.oven&&state.well;
- const path=()=>!state.oven?ovenWay:!state.well?wellWay:ruinWay;
+ const path=()=>{
+   const stop=nextHarborStop(state);
+   if(stop==='door')return firstDoor;
+   if(stop==='friend')return firstFriend;
+   if(stop==='well')return state.oven?wellWay:firstWell;
+   return stop==='oven'?ovenWay:ruinWay;
+ };
  const signal=()=>['물고기 종부터 울려 보자.','물 위의 소리가 한 번 더 필요하다.','이제 뭍에서 답할 차례다.'][state.beats];
  function ask(id){
    if(!Object.hasOwn(voices,id))return;

@@ -1,0 +1,284 @@
+{
+  "errors": [],
+  "offline": true,
+  "steps": [
+    {
+      "name": "shadow-step",
+      "x": 4.800000000000001,
+      "y": 11.411290714135752,
+      "z": 60.2,
+      "face": 3.141592653589793,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        true,
+        false,
+        false
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": true,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "새겨진 모습이 따뜻하게 빛난다.",
+      "saved": [],
+      "found": [],
+      "goal": "outbound"
+    },
+    {
+      "name": "shadow-sun",
+      "x": 6.392824213986708,
+      "y": 12.100590086161327,
+      "z": 59.00538183950997,
+      "face": 2.215528983763971,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        true,
+        true,
+        false
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": true,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "새겨진 모습이 따뜻하게 빛난다.",
+      "saved": [],
+      "found": [],
+      "goal": "outbound"
+    },
+    {
+      "name": "shadow-glide",
+      "x": 0.7035685658222723,
+      "y": 11.108986041263218,
+      "z": 34.919506876557904,
+      "face": 3.1626421757268397,
+      "grounded": false,
+      "swim": false,
+      "gliding": true,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        true,
+        true,
+        true
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": true,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "셋이 모두 빛나자 해시계 속에서 상자가 올라왔다.",
+      "saved": [],
+      "found": [],
+      "goal": "outbound"
+    },
+    {
+      "name": "shadow-chest",
+      "x": 2.4400000000000004,
+      "y": 11.990677575662598,
+      "z": 60.6,
+      "face": 1.5707963267948966,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        true,
+        true,
+        true
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": true,
+      "lifted": 0,
+      "floes": 0,
+      "action": "shadow",
+      "shown": "별씨가 씨앗을 건넸어요 · 1 / 4",
+      "saved": [],
+      "found": [],
+      "goal": "outbound"
+    },
+    {
+      "name": "shadow-letter",
+      "x": 2.4400000000000004,
+      "y": 11.990677575662598,
+      "z": 60.6,
+      "face": 1.5707963267948966,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        true,
+        true,
+        true
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": true,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "",
+      "saved": [
+        "shadow"
+      ],
+      "found": [
+        "shadow"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "journal",
+      "x": 2.4400000000000004,
+      "y": 11.990677575662598,
+      "z": 60.6,
+      "face": 1.5707963267948966,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        true,
+        true,
+        true
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": true,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "별씨가 씨앗을 건넸어요 · 1 / 4",
+      "saved": [
+        "shadow"
+      ],
+      "found": [
+        "shadow"
+      ],
+      "goal": "outbound"
+    }
+  ],
+  "denied": [
+    "awaken-balance.bin",
+    "awaken-shadow.bin",
+    "awaken-sift.bin",
+    "awaken-water.bin",
+    "awaken-fire.bin",
+    "awaken-balance.glb",
+    "awaken-shadow.glb",
+    "awaken-sift.glb",
+    "awaken-water.glb",
+    "awaken-fire.glb",
+    "awaken-strata.bin",
+    "awaken-strata.glb",
+    "awaken-balance.bin",
+    "awaken-shadow.bin",
+    "awaken-sift.bin",
+    "awaken-water.bin",
+    "awaken-fire.bin",
+    "awaken-balance.glb"
+  ],
+  "now": "shadow",
+  "restored": {
+    "x": 0,
+    "y": 13.43576087880618,
+    "z": 51,
+    "face": 3.141592653589793,
+    "grounded": true,
+    "swim": false,
+    "gliding": false,
+    "lever": {
+      "slot": 1,
+      "a": 0.13984935239585375,
+      "v": 0,
+      "stuck": 0,
+      "done": false
+    },
+    "lit": [
+      true,
+      true,
+      true
+    ],
+    "iron": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "open": true,
+    "lifted": 0,
+    "floes": 0,
+    "shown": "앞으로 달리며 점프를 길게 눌러 활공하세요",
+    "saved": [
+      "shadow"
+    ],
+    "found": [
+      "shadow"
+    ],
+    "goal": "outbound"
+  }
+}

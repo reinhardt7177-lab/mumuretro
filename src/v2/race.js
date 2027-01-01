@@ -1,3 +1,4 @@
+import {installCraft} from './planetCraft.js';
 import * as T from 'three';
 import {V,palette,pennant} from './paint.js';
 import {current,splash,glaze} from './current.js';
@@ -45,8 +46,10 @@ export function buildRace(parent,m){
    blocks.push({x,z:-5.13,w:.22,d:.22,h:16.95});
    deck.put('box',brass,x,2.48,-5.13,.254,1.87,.254);
  }
- deck.put('box',0x196063,5.22,3.94,-4.96,1.2,.88,.155);
- for(const s of [-1,1])deck.beam(brass,V(5.22,4.18,-4.85),V(5.22+s*.36,3.8,-4.85),.137);
+ const sign=new T.Group(),plate=palette(sign);parent.add(sign);
+ plate.put('box',0x196063,5.22,3.94,-4.96,1.2,.88,.155);
+ for(const s of [-1,1])plate.beam(brass,V(5.22,4.18,-4.85),V(5.22+s*.36,3.8,-4.85),.137);
+ plate.finish();installCraft(parent,'coast',[['LiftPlaque',5.22,3.94,-4.96]],[sign],47);
  deck.put('box',wood,3.77,16.88,-5.14,3.1,.29,.25);
  const flag=pennant(parent,5.21,4.86,-5.11,1.52);
  cage.finish();deck.finish();

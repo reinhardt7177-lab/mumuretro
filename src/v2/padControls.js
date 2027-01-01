@@ -19,9 +19,15 @@ export function bindPad(actions,reset){
  window.addEventListener('keydown',leave,true);
  window.addEventListener('blur',()=>pad.leave(true));
  const {press,release,held}=pad;
+ // A folded detail has one reachable element, its summary. Do not let
+ // the pad activate a hidden row even when a browser retains its layout.
+ const choices='button:enabled,a[href],details > summary:first-of-type';
+ function visibleChoice(item){
+   const scope=item.localName==='summary'?item.parentElement.parentElement:item;
+   return !scope?.closest('details:not([open])')&&item.getClientRects().length&&getComputedStyle(item).visibility==='visible';
+ }
  function cycle(dialog,dir){
-   const buttons=[...dialog.querySelectorAll('button:enabled,a[href]')].filter(o=>
-     o.getClientRects().length&&getComputedStyle(o).visibility==='visible');
+   const buttons=[...dialog.querySelectorAll(choices)].filter(visibleChoice);
    if(!buttons.length)return;
    const i=buttons.indexOf(document.activeElement);
    const next=buttons[i<0?0:(i+dir+buttons.length)%buttons.length];
@@ -44,7 +50,7 @@ export function bindPad(actions,reset){
    else if(press(13)||press(15))cycle(root,1);
    if(press(0)||press(3)){
      const active=document.activeElement;
-     if(root.contains(active)&&active.matches('button:enabled,a[href]'))active.click();
+     if(root.contains(active)&&active.matches(choices)&&visibleChoice(active))active.click();
      else if(root===chat)$('answers').querySelector('button:enabled')?.click();
      else if(root===note)actions.toggle();
    }

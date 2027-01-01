@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무무 행성 · 수호자의 예복</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1723;color:#fff6dd;font:16px/1.6 system-ui,sans-serif;word-break:keep-all}
+main{max-width:1200px;margin:auto;padding:clamp(10px,3vw,36px)}
+nav,header,footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+header,footer{justify-content:space-between}
+header{border-bottom:1px solid #645439;padding:0 0 8px}
+h1,h2,p{margin:0}
+h1{font:700 clamp(18px,3vw,26px) Batang,serif}
+h2{font:700 clamp(19px,2.3vw,26px) Batang,serif;color:#f5cd82}
+button,a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;font:inherit;padding:5px 12px;color:inherit;border:1px solid #486072;background:#102638;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:#f5d89c;color:#132534}
+button:hover,a:hover{border-color:#ffce7c}
+nav{margin:10px 0}
+figure{margin:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;background:#06101b;border-radius:10px;overflow:hidden}
+img{width:auto;height:auto;min-width:0;max-width:100%;max-height:70vh;object-fit:contain}
+footer{margin:14px 0}
+p{color:#d7e2ed}
+small{color:#b3c2d2;display:block;margin:12px 0}
+@media(max-width:500px){button,a{padding:4px 9px}main{padding-top:16px}}
+</style></head>
+<body><main>
+<header><h1>무무 행성 · 수호자의 예복</h1><a id="original" href="shadow-hall.jpg">원본 보기 ↗</a></header>
+<nav id="places" aria-label="사당"></nav>
+<figure><img id="scene" src="shadow-hall.jpg" alt="그림자 사당의 수호자"></figure>
+<footer><h2 id="title" aria-live="polite"></h2><nav id="modes" aria-label="화면"></nav></footer>
+<p id="caption"></p>
+<small>전당과 입구는 웹 2.0의 게임 카메라로 촬영했습니다. 세부와 회랑은 같은 구도의 검수 카메라로, 주변 지형은 높은 곳에서 촬영했습니다. 퍼즐과 전투 상태는 달라질 수 있습니다. 원화는 채색과 조형을 위한 설계 자료입니다.</small>
+</main>
+<script>
+const halls={
+ shadow:['그림자','초승달 관과 비취 날개','등불이 움직이면 왕관의 작은 틈과 깃 끝의 보석까지 바닥에 투영됩니다.'],
+ sift:['체','이삭을 단 여우','붉은 꼬리가 부채처럼 펼쳐집니다. 손에 쥔 체 옆으로 금빛 밀 이삭을 얹었습니다.'],
+ balance:['균형','양쪽으로 뻗는 옥빛 날개','저울접시의 중심을 따라 어깨 장식과 왕관이 양쪽으로 갈라집니다.'],
+ water:['세 모습','유리 나비와 고드름','나비 모양의 관 아래로 길이가 다른 푸른 결정이 늘어집니다.'],
+ fire:['흔들리는','불꽃 뿔과 화염 망토','손바닥 위의 불씨와 장식이 겹치지 않도록 어깨에서 등 쪽으로 망토를 펼쳤습니다.'],
+ strata:['시간','모래시계가 달린 관','별빛 얼굴의 양쪽을 초승달 모양으로 감싸고 그 위에 모래시계를 올렸습니다.']
+};
+const byId=id=>document.getElementById(id);
+let room='shadow',view='hall';
+function bar(element,items,current,choose){
+  element.replaceChildren(...Object.entries(items).map(([id,label])=>{
+    const b=document.createElement('button');
+    b.textContent=label;
+    b.setAttribute('aria-pressed',String(current===id));
+    b.onclick=()=>{choose(id);show();element.querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+    return b;
+  }));
+}
+function show(){
+  const views={'hall-old':'이전 전당',hall:'현재 전당','close-old':'이전 세부',close:'현재 세부','gate-old':'이전 입구',gate:'현재 입구','entry-old':'이전 회랑',entry:'현재 회랑',land:'주변 지형',front:'정면 원화',left:'왼쪽',right:'오른쪽',back:'뒷모습'};
+  if(room==='shadow')Object.assign(views,{portrait:'폰 세로',wide:'폰 가로'});
+  const [name,title,caption]=halls[room],file=['front','left','right','back'].includes(view)?'../../../art/guardian-regalia/v01/sheets/'+view+'.png':room+'-'+view+'.jpg';
+  byId('original').href=file;
+  byId('scene').src=file;
+  byId('scene').alt=name+' 사당 · '+title+' · '+views[view];
+  const isArt=['front','left','right','back'].includes(view);
+  const context=isArt?'수호자 여섯의 설계 원화입니다. 각 사당의 실제 모습은 현재 전당에서 볼 수 있어요.':
+    view==='land'?'사당 바깥의 산맥과 회랑을 높은 검수 카메라에서 바라본 모습입니다.':
+    view.startsWith('gate')||['portrait','wide'].includes(view)?'행성에서 입구를 향해 다가가는 플레이 시점입니다.':
+    view.startsWith('entry')?'첫 퍼즐에서 회랑 너머로 이어지는 풍경입니다.':caption;
+  byId('caption').textContent=context;
+  byId('title').textContent=isArt?views[view]:name+' 사당 · '+(view.startsWith('hall')||view.startsWith('close')?title:views[view]);
+  bar(byId('places'),Object.fromEntries(Object.keys(halls).map(k=>[k,halls[k][0]])),room,id=>{room=id;if(['portrait','wide'].includes(view))view='gate'});
+  bar(byId('modes'),views,view,id=>view=id);
+}
+show();
+</script></body></html>

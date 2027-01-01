@@ -1,4 +1,78 @@
 # 무무 행성 검사 도구
+## 사당 귀환과 후일담
+
+`node tools/serve-local.cjs 5512`로 로컬 서버를 연다. 자세한 실행 기록은 [사당 귀환 검수](../reports/2026-12-31/afterglow/README.md)에 있다. 직접 볼 때는 [그림자의 사당 귀환](http://127.0.0.1:5512/?chapter=4&after=shadow)에서 시작한다. `after`를 `balance`, `shadow`, `sift`, `water`, `fire`, `strata`로 바꿀 수 있다. 4장 미리보기만 사용하는 값이다. 기존 `court`와 `shrine` 링크가 우선한다.
+
+- `node tools/check-afterglow.mjs`는 지도 상태, 120개 순서, 장비 유무에 따른 곁길과 수동 핀, 종장 활공 우선순위, 정비 32가지, 전투 코치와 새 장치의 판정·복원·대체 표시를 검사한다. 인수로 `map`, `trail`, `gear`, `wind`, `voyage`, `lesson`, `world` 중 하나를 주면 해당 범위만 확인한다.
+- `node tools/pack-afterglow.mjs --check`는 Blender 없이 모델 이름, 개별 축, 정점 속성과 용량, 압축 전후 일치를 확인한다.
+- 아래 브라우저 도구는 Chrome, Playwright를 사용한다. 실제 저장과 방문자 요청을 격리한다. 서버와 다른 창에서 **한 번에 한 명령씩** 실행한다. 검사 결과는 매번 출력한 새 폴더에 남는다. `tmp/browser-temp.log`에서 해당 실행의 임시 프로필 상위 폴더가 정리됐는지 확인한다.
+
+```powershell
+$env:AUDIT_URL='http://127.0.0.1:5512'
+$proof='reports/2026-12-31/afterglow'
+node tools/play-isolated.cjs "$proof/map-check.cjs"
+node tools/play-isolated.cjs "$proof/trail-check.cjs"
+node tools/play-isolated.cjs "$proof/zoom-check.cjs"
+node tools/play-isolated.cjs "$proof/voyage-check.cjs"
+node tools/play-isolated.cjs "$proof/combat-check.cjs"
+node tools/play-isolated.cjs "$proof/links.cjs"
+node tools/play-isolated.cjs "$proof/links.cjs" --low shadow strata
+node tools/play-isolated.cjs "$proof/links.cjs" --enter balance shadow
+node tools/play-isolated.cjs "$proof/world-check.cjs" --all-views --reload balance shadow sift water fire strata early thaw
+node tools/play-isolated.cjs "$proof/shore-play.cjs"
+node tools/play-isolated.cjs "$proof/shore-play.cjs" --offline shadow
+node tools/play-isolated.cjs "$proof/relay.cjs"
+node tools/play-isolated.cjs "$proof/continuity.cjs"
+node tools/play-isolated.cjs "$proof/album-check.cjs"
+node tools/play-isolated.cjs tools/check-scene-return.cjs doors clock seat send encore
+```
+
+`world-check`에서 `early`는 봄 전에 여섯 구슬을 얻은 경우, `thaw`는 이미 시계를 본 뒤 봄이 온 경우다. 장면 비교를 위해 시간을 고정한다. `links`는 연출이 자연히 끝나도록 둔다. `shore-play`는 먼 곳 사이에 캐릭터를 배치하고 이동 입력으로 저울대, 그림자, 자석돌, 얼음과 불길을 조작한다. `--offline`은 새 장식 파일의 전송 실패만 재현한다. 다른 리소스는 로컬 서버에서 정상 제공한다.
+
+`relay.cjs`는 겨울이 지난 뒤 사당을 하나도 풀지 않은 기록에서 시작한다. 장거리 도보만 문 앞과 선장 앞으로 옮긴다. E로 입장하고 기존 사당 검사와 같은 자동 입력으로 장치를 푼다. 정화를 미루는 사당과 지금 만나는 사당을 섞고, 3·6번째 귀환 후 새로고침한다. 제4장 체험 링크와 달리 한 브라우저의 같은 합성 저장을 이어 쓴다. `node reports/2026-12-31/afterglow/relay.cjs --compile`은 브라우저를 열지 않고 동작 경로 여섯 개의 구문만 검사한다.
+
+`continuity.cjs`는 `pad`, `bracelet`, `glide`, `flight` 네 가지 상황을 따로 검사한다. 표준 패드만으로 두 번째 곁길을 고르고 해제한다. 마을에 처음 온 날 팔찌와 활공막 없이 사당부터 다녀온 경우, 필요한 장비를 얻은 뒤 이전 길로 돌아가는지 확인한다. 마지막 비행에서는 직접 적은 세 질문, 네 번째 바람의 흰 실, 기관 조작과 소포 발송, 곁길과 핀 복원을 검사한다. 각 항목은 별도의 시험 기록을 사용한다. 명령 뒤에 항목 이름을 붙이면 해당 항목만 검사한다.
+
+- `node tools/play-isolated.cjs "$proof/pages-check.cjs"`는 앞서 상자를 열 때 기록한 다섯 지점에서 다음 여행자에게 보낼 질문을 쓴다. `play/shore-final.json`의 좌표를 사용한다. 한 여정의 세 장 제한을 유지하려고 두 기록을 나눠 쓰고, 편지를 한 장도 찾지 않은 기록도 검사한다.
+- `node tools/play-isolated.cjs "$proof/rumours.cjs"`는 마을에서 잔물의 이야기를 듣고 우물·가마·돌문으로 이동하는 안내를 확인한다. 토리의 제비연으로 바꾼 뒤 기존 목적지로 돌아간다.
+- `node tools/play-isolated.cjs "$proof/heat-seam.cjs"`는 가마 장막에 쓰는 실제 셰이더를 WebGL로 그린다. 인접한 두 행의 색상 차이가 유독 큰 경계선이 생기는지 10개 시점에서 확인한다.
+- 720p 무음 영상을 다시 만들 때만 FFmpeg와 ffprobe가 필요하다. `node tools/play-isolated.cjs "$proof/reel.cjs"`를 실행하고 출력된 폴더를 `node "$proof/join-reel.cjs" <출력폴더>`에 넘긴다. 첫 명령 뒤에 사당 ID를 나열해 나눠 찍었다면 두 번째 명령에 해당 폴더를 모두 넘긴다. 각 장면의 원래 카메라와 자막을 쓰고, 게임 갱신을 25분의 1초씩 진행한다. 마지막으로 영상의 프레임 수와 중복 여부, 여섯 구간을 검사한다. 결과물은 새 폴더에 저장되며 기존 사진첩과 영상을 덮어쓰지 않는다.
+
+- 사당 안에서는 `node tools/play-isolated.cjs tools/check-shrine-solves.cjs shadow v2`를 사용한다. 다른 다섯 곳도 같은 방식으로 확인한다. `$env:COAST_LATER='1'`로 정화를 미루는 선택도 시험한다. 테스트한 창에서 `Remove-Item Env:COAST_LATER`로 해제한다.
+
+
+## 그림자의 사당과 회랑 네 곳
+
+저장소 루트에서 `node tools/serve-local.cjs 5512`를 실행한다. 브라우저 검사는 Chrome과 Playwright를 사용한다. **한 번에 하나씩** 실행하고 `tmp/browser-temp.log`의 새 임시 경로와 정리 여부를 확인한다. 비교 이미지는 각 실행에서 출력한 `tmp/moon-*`에 있다.
+
+- [그림자의 사당](http://127.0.0.1:5512/?chapter=4&shrine=shadow)은 통합 저장을 읽거나 쓰지 않는 4장 미리보기다. `shrine`을 `sift`, `strata`, `water`, `fire`, `balance`로 바꾸면 해당 퍼즐로 간다. `court`가 있으면 보스전 미리보기가 우선한다.
+- `node tools/check-moon-garden.mjs`로 네 압축본과 GLB의 일치, 줄등 120개의 연결, 진주등과 물길, 풍차축, 원경용 형상, 파일당 800KiB 한도를 검사한다.
+- `node tools/play-isolated.cjs tools/check-shrine-preview.cjs`로 일반 주소를 열어 목표 확인, 뒤로 걷기, E로 퇴장, 새로고침을 거친다. 임의로 넣은 세 저장 항목의 값이 그대로인지 비교한다. 처음 조작 가능 시점과 2.5초 뒤까지 완료된 같은 출처 응답의 본문 크기도 합산한다. 방문자 집계 응답은 가짜로 대체해 집계에서 뺀다.
+- `node tools/play-isolated.cjs tools/check-moon-zoom.cjs`로 Chrome이 만든 일회용 프로필에서 브라우저 확대율을 200%로 설정하고 여섯 창 크기로 나침반과 힌트를 확인한다. 개인 프로필은 쓰지 않는다. `check-moon-garden.cjs`의 `lines light reverseView` 옵션을 함께 쓰면 마지막 다리에서 앞, 뒤, 다시 앞을 보며 가림판, 진행등과 부조가 시야를 막지 않는지도 확인한다.
+- `node tools/play-isolated.cjs tools/check-moon-garden.cjs all turn sizes guide walk profile lines light reverseView seals follow`로 여섯 입구를 방문한다. 화면 크기별 UI, 나침반을 통한 힌트 확인, 방향키 이동과 점프를 포함한다. 입구 이외의 시점 비교에서는 캐릭터의 좌표와 시선 방향을 시험용으로 배치한다. `profile`은 각 입구에서 64회의 화면 갱신 간격을 기록한다.
+- `seals`는 세 문 앞에 서서 기둥과 달, 반사 광선, 쌍등 문양이 지정된 위치에 보이는지 검사한다. `follow`는 첫 문 바로 앞에서 나침반을 누르고 방향키로 건넌다. 다리에 들어서면 이전 설명이 남지 않고 거울 방의 안내가 나와야 한다.
+- 같은 명령의 옵션을 `touch sizes guide walk`로 바꾸면 에뮬레이션 조이스틱과 터치, `light reduce guide walk`로 바꾸면 동작 줄이기와 다리 점등을 확인한다. `light`는 두 번째와 세 번째 관문을 시험용으로 열어 색을 비교한다. `detail`은 가까운 구조를 따로 보는 검수 카메라다. `raw fast guide`는 압축만, `fallback fast guide`는 압축과 GLB를 모두 고장 내서 복구를 확인한다.
+- `node tools/play-isolated.cjs tools/check-moon-garden.cjs optics operate same`는 거울과 가림판에 접근할 위치를 만든 뒤 실제 E와 방향키로 조작한다. `same`을 `reverse`로 바꿔 반대편 표적도 확인한다. 광선이 닿은 표적, 첫 단계 완료 직후 보이는 두 그림자와 진행등, 전환 전후의 조명 수와 등불 중심, 프로그램 수와 가장 긴 프레임 간격을 기록한다. `optics legacy fast`는 이전 방식의 임시 저장을 새로고침으로 복원해 세 단계 표시를 확인한다.
+- `node tools/play-isolated.cjs tools/check-shrine-solves.cjs shadow v2`로 직접 퍼즐 상태를 바꾸지 않고 게임의 이동과 조작 입력을 순서대로 넣는다. 다리 점등 순서, 저장 후 재개, 구슬 한 번 획득과 해안 복귀를 확인한다.
+- `node tools/play-isolated.cjs tools/capture-moon-walk.cjs`는 마우스와 방향키로 돌아보고 걸어간다. FFmpeg로 Chrome이 보낸 프레임 시각에 맞춰 무음 영상을 만든다. 끝에 `--measure`를 붙이면 같은 길을 녹화 없이 이동해 `tour.json`과 `raf.json`에 프레임 간격을 남긴다. 카메라 회전과 보행은 따로 비교한다. `--cpu4`는 입장 후 Chrome CPU 속도를 4배 느리게 설정하고 녹화 없이 측정한다. 휴대폰 그래픽 장치를 모사하지 않는다.
+- `node tools/play-isolated.cjs tools/check-navigator-chains.cjs`는 이전 `Navigator.js`와 현재 코드를 동일한 리그로 390프레임 재생한다. 각 관절 변환과 양손 접점을 대조하고 두 행렬 갱신 함수의 호출 횟수를 센다. 완전한 로컬 Git 이력에 있는 원본이 필요하다.
+- `node tools/play-isolated.cjs tools/compare-moon-frame.cjs`는 같은 Chrome 탭의 같은 입구에서 서 있는 자세로 팔 관절 계산, 마지막 물리 단계의 자세 적용, 반복 모형용 재질 구분을 번갈아 비교한다. 원본을 불러오는 비교 동작은 이 검사 탭에서만 사용한다. 일반 CPU와 Chrome 4배 감속에서 각각 순서를 바꾼 네 쌍을 기록한다. `--fixed`를 더하면 게임의 속도 우선 설정을 선택하고 CPU 단계를 바꿀 때마다 4.5초간 준비한 뒤 순서를 반대로 비교한다. 모든 표본의 캔버스 너비와 효과 단계가 같은지도 확인한다. `capture-moon-walk.cjs --profile`은 별도로 CPU 표본을 남긴다. 측정 도구 자체의 부하가 있어 프로필 촬영 결과를 일반 성능으로 쓰지 않는다.
+- `node tools/play-isolated.cjs reports/2026-12-31/moon-garden/check-layout.cjs`로 비교 페이지의 24개 장면과 창 크기 7종, 키보드와 터치 조작, 로컬 파일과 HTTP에서 영상 재생 및 이동을 확인한다.
+
+## 빛과 재질 단계 비교
+
+로컬 서버에서 `/?ridge&art=10`은 저장하지 않는 비교용 바람고개다. 숫자는 0부터 10까지이고 보통 진입에는 패널이 없다. 해상도를 고정해 비교하려면 수첩의 화질을 선명하게 설정한다. 자동에서는 장면에 따라 몇몇 효과가 줄어든다.
+
+1. `node tools/check-art-direction.mjs`로 단계 경계와 자동 품질의 하강·안정·회복, 수동 설정 전환을 검사한다.
+2. `node tools/play-isolated.cjs tools/check-light-play.cjs`로 솔숲에서 −/+ 양방향과 단계별 이동·점프, 화면 크기, 동작 줄이기와 절약 모드를 검사한다. 출력 경로의 metrics.json에서 예열 후 프레임 간격과 마지막 렌더의 통계를 본다.
+3. `node tools/play-isolated.cjs tools/check-purification.cjs`로 첫 항해와 착륙, 여신 6명, 보상 후 복귀를 확인한다. 첫 카메라에 꽃이 없어도 인스턴스 색상 속성이 유효해야 한다.
+4. 아래 소품 검사로 다섯 구역을 같은 좌표에서 촬영해 비교한다. 기본 화면과 별도 검수 카메라를 구분하고 실제 휴대폰을 사용했는지 기록한다.
+
+## 블렌더 소품 43종
+
+- `node tools/check-planet-craft.mjs`로 배포 파일 네 개의 구성과 크기, 기하 데이터와 반복 배치를 검사한다.
+- 로컬 서버를 켜고 `node tools/play-isolated.cjs tools/check-planet-craft.cjs`를 실행한다. 전체 실행은 다섯 구역을 모두 연 뒤 새 모델의 장면 등록도 확인한다. 뒤에 `coast ice field ship rooms` 중 원하는 구역만 써도 된다.
+- 화면은 출력된 `tmp/craft-숫자`에 저장된다. `node tools/play-isolated.cjs tools/planet-craft-proof.cjs tmp/craft-숫자`로 한 장에 16컷씩 모은다. `shots.json`의 view가 null이면 게임 화면이고, 좌표가 있으면 별도 검수 카메라다.
 
 ## 첫 항해 로딩과 선택 탐험
 

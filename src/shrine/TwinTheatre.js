@@ -23,7 +23,10 @@ export function installTwinTheatre(scene,seg,rects,g,api){
   mesh(new T.CylinderGeometry(.045,.045,.08,16),dark,wheel,[.24,0,.22]).rotation.x=Math.PI/2;
   mesh(new T.TorusGeometry(.045,.007,8,24),brass,wheel,[.24,0,.22]);
   for(const head of heads){const body=mesh(new T.CylinderGeometry(.245,.215,.28,16),dark,head,[0,0,.16]);body.rotation.x=Math.PI/2;}
-  const cores=heads.map(head=>{const m=new T.Mesh(new T.SphereGeometry(.175,16,12),material(C.lamp,true));head.add(m);return m;}),lights=heads.map(head=>{const light=new T.PointLight(C.lamp,13,16,2);head.add(light);return light;});
+  const cores=heads.map(head=>{const m=new T.Mesh(new T.SphereGeometry(.175,16,12),material(C.lamp,true));head.add(m);return m;});
+  // Keep both lights in the render list so revealing the second head doesn't
+  // change NUM_POINT_LIGHTS and rebuild every lit shader during the puzzle.
+  const lights=heads.map(()=>{const light=new T.PointLight(C.lamp,13,16,2);root.add(light);return light;});
   const wheelBody={shape:'box',x:D.axisX+1.35,z:g.lampZ+.35,x0:D.axisX+1.14,x1:D.axisX+1.56,z0:g.lampZ+.11,z1:g.lampZ+.59,minY:0,padding:.28,r:.6,escapeZ:1,twinTheatre:true};
   Object.defineProperty(wheelBody,'maxY',{enumerable:true,get:()=>api.mode==='twin'?1.04:0});api.obstacles.push(wheelBody);
   const wheelCap={shape:'box',x:wheelBody.x,z:wheelBody.z,x0:wheelBody.x-.292,x1:wheelBody.x+.292,z0:wheelBody.z-.08,z1:wheelBody.z+.27,minY:.758,padding:.28,r:.6,escapeZ:1,twinTheatre:true};
@@ -37,7 +40,7 @@ export function installTwinTheatre(scene,seg,rects,g,api){
   const targetMaterial=material(C.target,true),targets=[0,1].map(()=>[0,1,2,3].map(()=>{const m=new T.Mesh(new T.BoxGeometry(1,1,1),targetMaterial);targetRoot.add(m);return m;}));
   const shadowMaterial=new T.MeshBasicMaterial({color:C.shadow,transparent:true,opacity:.58,depthWrite:false,side:T.DoubleSide});shadowMaterial.userData.outlineParameters={visible:false};
   const shadows=[0,1].map(i=>{const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(384*3),3).setUsage(T.DynamicDrawUsage));const m=new T.Mesh(geometry,shadowMaterial);m.position.z=g.wallZ+.006+i*.0005;m.renderOrder=2+i;m.frustumCulled=false;g.group.add(m);return m;});
-  api.mode='twin';api.native={loaded:false,models:[],fallback};api.sourceHeads=heads;api.sourceCores=cores;api.sourceLights=lights;api.wheel=wheel;api.wheelGrip=grip;api.modernShadows=shadows;api.modernTargets=targets;api.wheelObstacle=wheelBody;api.legacy=legacy;
+  api.mode='twin';api.native={loaded:false,models:[],fallback};api.sourceStand=stand;api.sourceHeads=heads;api.sourceCores=cores;api.sourceLights=lights;api.wheel=wheel;api.wheelGrip=grip;api.modernShadows=shadows;api.modernTargets=targets;api.wheelObstacle=wheelBody;api.legacy=legacy;
   g.spanIndex=(twinProfile(g.answers,g.lampZ).span+1)%3;
   api.setMode=mode=>{const changed=api.mode!==mode;api.mode=mode;const modern=mode==='twin';root.visible=modern;targetRoot.visible=modern;g.hole.visible=!modern;g.shadow.visible=!modern;api.stemShadow.visible=!modern;for(const m of shadows)m.visible=modern;for(const m of api.lampHardware.parts)m.visible=!modern;api.lampHardware.light.visible=!modern;if(!modern)g.pips.forEach(p=>p.visible=true);if(changed)api.onObjective?.();};
   api.target=()=>twinTarget(g.answers,g.lampZ,g.wallZ,g.round,D.panelSize);
@@ -50,7 +53,12 @@ export function installTwinTheatre(scene,seg,rects,g,api){
   api.resize=(score=false)=>{
     if(api.mode==='legacy'){api.setMode('legacy');return legacy.resize(score);}
     legacy.resize(false);api.setMode('twin');const dual=g.round>0,span=dual?LAMP_SPREADS[g.spanIndex]:0;
-    heads.forEach((head,i)=>{head.position.set(D.axisX+(dual?(i?1:-1)*span:0),D.beamY,g.lampZ);head.visible=dual||i===0;lights[i].intensity=dual?13:i===0?26:0;});wheel.rotation.z=g.spanIndex*Math.PI*2/3;
+    heads.forEach((head,i)=>{
+      head.position.set(D.axisX+(dual?(i?1:-1)*span:0),D.beamY,g.lampZ);
+      head.visible=dual||i===0;
+      lights[i].position.copy(head.position);lights[i].intensity=dual?13:i===0?26:0;
+    });
+    wheel.rotation.z=g.spanIndex*Math.PI*2/3;
     const bounds={x0:D.axisX-D.screenSize/2,x1:D.axisX+D.screenSize/2,y0:D.beamY-D.screenSize/2,y1:D.beamY+D.screenSize/2};
     const box={x0:D.axisX-D.panelSize/2,x1:D.axisX+D.panelSize/2,y0:D.beamY-D.panelSize/2,y1:D.beamY+D.panelSize/2,z0:g.objZ-D.panelDepth,z1:g.objZ};
     const stem={...box,x0:D.axisX-D.stemWidth/2,x1:D.axisX+D.stemWidth/2,y0:D.stemBottom,y1:box.y0};

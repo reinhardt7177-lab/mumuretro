@@ -42,7 +42,24 @@ export function roomBatches(scene){
    const unit=canonical.get(kind);
    if(sameShape(g,unit,scale))return {unit,scale};
  }
+ // r160 checks the last program used by each material. An ordinary mesh
+ // alternating with an instanced mesh forces a cache lookup for each switch.
+ // Keep the two draw modes apart without duplicating a clock or gate state.
+ const variants=new Map();
  scene.traverse(o=>{
+   const base=o.material;
+   if(o.isInstancedMesh&&base?.isShaderMaterial&&base.userData.separateInstances){
+     let copy=variants.get(base);
+     if(!copy){
+       copy=base.clone();
+       copy.uniforms=base.uniforms;
+       copy.onBeforeCompile=base.onBeforeCompile;
+       copy.customProgramCacheKey=base.customProgramCacheKey;
+       copy.onBeforeRender=base.onBeforeRender;
+       variants.set(base,copy);
+     }
+     o.material=copy;
+   }
    if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||o.isBatchedMesh||o.morphTargetInfluences||
       o.renderOrder||o.customDepthMaterial||o.customDistanceMaterial||o.layers.mask!==1||
       o.onBeforeRender!==T.Object3D.prototype.onBeforeRender||o.onAfterRender!==T.Object3D.prototype.onAfterRender)return;

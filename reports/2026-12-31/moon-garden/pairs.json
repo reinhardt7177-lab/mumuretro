@@ -1,0 +1,827 @@
+[
+  {
+    "id": "shadow-wide",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        10
+      ],
+      "camera": [
+        0,
+        3.9004429448872058,
+        15.935078112030004
+      ],
+      "rotation": [
+        -0.42,
+        0,
+        0,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 2.5
+    },
+    "error": 0,
+    "before": {
+      "calls": 291,
+      "triangles": 460660
+    },
+    "after": {
+      "calls": 287,
+      "triangles": 476388
+    }
+  },
+  {
+    "id": "shadow-entry",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        10
+      ],
+      "camera": [
+        0,
+        3.9004429448872058,
+        15.935078112030004
+      ],
+      "rotation": [
+        -0.42,
+        0,
+        0,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 291,
+      "triangles": 453016
+    },
+    "after": {
+      "calls": 286,
+      "triangles": 453366
+    }
+  },
+  {
+    "id": "shadow-left",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        11
+      ],
+      "camera": [
+        5.531724778680536,
+        3.9004429448872058,
+        13.150621577318848
+      ],
+      "rotation": [
+        -0.8891308474665603,
+        1.0179523791671812,
+        0.8092228197207711,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 124,
+      "triangles": 265506
+    },
+    "after": {
+      "calls": 136,
+      "triangles": 318029
+    }
+  },
+  {
+    "id": "shadow-right",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        10.8
+      ],
+      "camera": [
+        -5.531724778680536,
+        3.9004429448872058,
+        12.950621577318849
+      ],
+      "rotation": [
+        -0.8891308474665603,
+        -1.0179523791671812,
+        -0.8092228197207711,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 120,
+      "triangles": 263581
+    },
+    "after": {
+      "calls": 136,
+      "triangles": 315185
+    }
+  },
+  {
+    "id": "shadow-back",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        8
+      ],
+      "camera": [
+        7.26837441258706e-16,
+        3.9004429448872058,
+        2.064921887969996
+      ],
+      "rotation": [
+        -2.721592653589793,
+        1.118211448090317e-16,
+        3.141592653589793,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 90,
+      "triangles": 227047
+    },
+    "after": {
+      "calls": 108,
+      "triangles": 270839
+    }
+  },
+  {
+    "id": "shadow-approach",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        9
+      ],
+      "camera": [
+        0,
+        3.9004429448872058,
+        14.935078112030004
+      ],
+      "rotation": [
+        -0.42,
+        0,
+        0,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 289,
+      "triangles": 447618
+    },
+    "after": {
+      "calls": 285,
+      "triangles": 436737
+    }
+  },
+  {
+    "id": "shadow-gate",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        6.6
+      ],
+      "camera": [
+        0,
+        3.9004429448872058,
+        12.535078112030003
+      ],
+      "rotation": [
+        -0.42,
+        0,
+        0,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 288,
+      "triangles": 436292
+    },
+    "after": {
+      "calls": 284,
+      "triangles": 412840
+    }
+  },
+  {
+    "id": "shadow-mirrors",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        -13
+      ],
+      "camera": [
+        0,
+        3.9004429448872058,
+        -7.064921887969996
+      ],
+      "rotation": [
+        -0.42,
+        0,
+        0,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 244,
+      "triangles": 383693
+    },
+    "after": {
+      "calls": 244,
+      "triangles": 381399
+    }
+  },
+  {
+    "id": "shadow-silhouette",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        -33
+      ],
+      "camera": [
+        0,
+        3.9004429448872058,
+        -27.064921887969994
+      ],
+      "rotation": [
+        -0.41999999999999976,
+        0,
+        0,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 179,
+      "triangles": 327287
+    },
+    "after": {
+      "calls": 189,
+      "triangles": 339961
+    }
+  },
+  {
+    "id": "shadow-sanctum",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        -53
+      ],
+      "camera": [
+        0,
+        3.9004429448872058,
+        -47.064921887969994
+      ],
+      "rotation": [
+        -0.41999999999999976,
+        0,
+        0,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 116,
+      "triangles": 258426
+    },
+    "after": {
+      "calls": 129,
+      "triangles": 283088
+    }
+  },
+  {
+    "id": "sift-wide",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        10
+      ],
+      "camera": [
+        0,
+        3.9004429448872058,
+        15.935078112030004
+      ],
+      "rotation": [
+        -0.42,
+        0,
+        0,
+        "XYZ"
+      ],
+      "fov": 62,
+      "aspect": 2.5
+    },
+    "error": 0,
+    "before": {
+      "calls": 268,
+      "triangles": 444580
+    },
+    "after": {
+      "calls": 274,
+      "triangles": 471636
+    }
+  },
+  {
+    "id": "strata-wide",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        10
+      ],
+      "camera": [
+        0,
+        3.9004429448872058,
+        15.935078112030004
+      ],
+      "rotation": [
+        -0.42,
+        0,
+        0,
+        "XYZ"
+      ],
+      "fov": 62,
+      "aspect": 2.5
+    },
+    "error": 0,
+    "before": {
+      "calls": 352,
+      "triangles": 524355
+    },
+    "after": {
+      "calls": 353,
+      "triangles": 520220
+    }
+  },
+  {
+    "id": "water-wide",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        4.7
+      ],
+      "camera": [
+        0,
+        3.9004429448872058,
+        10.635078112030005
+      ],
+      "rotation": [
+        -0.4199999999999999,
+        0,
+        0,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 2.5
+    },
+    "error": 0,
+    "before": {
+      "calls": 234,
+      "triangles": 357201
+    },
+    "after": {
+      "calls": 244,
+      "triangles": 379217
+    }
+  },
+  {
+    "id": "water-back",
+    "source": "intermediate",
+    "view": {
+      "position": [
+        0,
+        0,
+        11
+      ],
+      "camera": [
+        7.26837441258706e-16,
+        3.9004429448872058,
+        5.064921887969996
+      ],
+      "rotation": [
+        -2.721592653589793,
+        1.118211448090317e-16,
+        3.141592653589793,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 53,
+      "triangles": 134625
+    },
+    "after": {
+      "calls": 56,
+      "triangles": 158194
+    }
+  },
+  {
+    "id": "fire-wide",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        27
+      ],
+      "camera": [
+        0,
+        3.9004429448872058,
+        32.935078112030006
+      ],
+      "rotation": [
+        -0.41999999999999976,
+        0,
+        0,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 2.5
+    },
+    "error": 0,
+    "before": {
+      "calls": 199,
+      "triangles": 534778
+    },
+    "after": {
+      "calls": 199,
+      "triangles": 534778
+    }
+  },
+  {
+    "id": "balance-wide",
+    "source": "before",
+    "view": {
+      "position": [
+        0,
+        0,
+        10
+      ],
+      "camera": [
+        0,
+        3.9004429448872058,
+        15.935078112030004
+      ],
+      "rotation": [
+        -0.42,
+        0,
+        0,
+        "XYZ"
+      ],
+      "fov": 62,
+      "aspect": 2.5
+    },
+    "error": 0,
+    "before": {
+      "calls": 268,
+      "triangles": 478369
+    },
+    "after": {
+      "calls": 269,
+      "triangles": 478381
+    }
+  },
+  {
+    "id": "shadow-gallery",
+    "source": "before-workshop",
+    "view": {
+      "position": [
+        0,
+        0,
+        -20.2
+      ],
+      "camera": [
+        0.47639429427294155,
+        3.840960631898749,
+        -14.257780593049846
+      ],
+      "rotation": [
+        -0.4111723628090388,
+        0.07335720479165075,
+        0.031946078189540796,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 224,
+      "triangles": 379796
+    },
+    "after": {
+      "calls": 228,
+      "triangles": 344079
+    }
+  },
+  {
+    "id": "shadow-prisms",
+    "source": "before-workshop",
+    "view": {
+      "position": [
+        0.17,
+        0,
+        -23
+      ],
+      "camera": [
+        4.181254130520121,
+        3.5397825162880845,
+        -18.426518139482056
+      ],
+      "rotation": [
+        -0.46417950604200303,
+        0.665072293494738,
+        0.29966426069179786,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 208,
+      "triangles": 346261
+    },
+    "after": {
+      "calls": 211,
+      "triangles": 325532
+    }
+  },
+  {
+    "id": "shadow-theatre",
+    "source": "before-workshop",
+    "view": {
+      "position": [
+        0.64,
+        0,
+        -38.440000000000005
+      ],
+      "camera": [
+        2.7087458422213957,
+        3.448278402110643,
+        -32.68345045125941
+      ],
+      "rotation": [
+        -0.364783802309339,
+        0.32390254643681465,
+        0.12094540698792036,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 188,
+      "triangles": 350075
+    },
+    "after": {
+      "calls": 194,
+      "triangles": 335593
+    }
+  },
+  {
+    "id": "shadow-focus",
+    "source": "before-workshop",
+    "view": {
+      "position": [
+        -1.42,
+        0,
+        -43.370000000000005
+      ],
+      "camera": [
+        0.3831840237656574,
+        3.7766161111257186,
+        -37.32741702460156
+      ],
+      "rotation": [
+        -0.25522734308460354,
+        0.2811002962217255,
+        0.07225589832037889,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 171,
+      "triangles": 312328
+    },
+    "after": {
+      "calls": 174,
+      "triangles": 304645
+    }
+  },
+  {
+    "id": "shadow-paper",
+    "source": "before-workshop",
+    "view": {
+      "position": [
+        -1.77,
+        0,
+        -46.72
+      ],
+      "camera": [
+        -0.011301283155400466,
+        3.523186539381057,
+        -40.60394275653261
+      ],
+      "rotation": [
+        -0.2130626490459834,
+        0.27398406272991227,
+        0.05846989526410106,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 151,
+      "triangles": 298199
+    },
+    "after": {
+      "calls": 151,
+      "triangles": 286388
+    }
+  },
+  {
+    "id": "shadow-rear",
+    "source": "before-owl",
+    "view": {
+      "position": [
+        -0.38,
+        0,
+        -52.81
+      ],
+      "camera": [
+        1.6327372449850426,
+        2.3945020674248085,
+        -58.88363184596419
+      ],
+      "rotation": [
+        -2.9553388686633215,
+        0.31482690011592573,
+        3.083308608723292,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 261,
+      "triangles": 364160
+    },
+    "after": {
+      "calls": 278,
+      "triangles": 355811
+    }
+  },
+  {
+    "id": "shadow-seal-shade",
+    "source": "before-insignia",
+    "view": {
+      "position": [
+        0.42,
+        0,
+        -7.89
+      ],
+      "camera": [
+        0.771582124529884,
+        2.9210235872990085,
+        -1.618312015063137
+      ],
+      "rotation": [
+        -0.26039002320464133,
+        0.054115967196151755,
+        0.014410581353714692,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 248,
+      "triangles": 379262
+    },
+    "after": {
+      "calls": 246,
+      "triangles": 370267
+    }
+  },
+  {
+    "id": "shadow-seal-beam",
+    "source": "before-insignia",
+    "view": {
+      "position": [
+        -0.27,
+        0,
+        -28.32
+      ],
+      "camera": [
+        -0.33281430166150167,
+        2.9210235872990085,
+        -22.03877921625126
+      ],
+      "rotation": [
+        -0.26001242247999806,
+        -0.00966388913609931,
+        -0.002570885551803091,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 198,
+      "triangles": 349591
+    },
+    "after": {
+      "calls": 197,
+      "triangles": 342989
+    }
+  },
+  {
+    "id": "shadow-seal-twins",
+    "source": "before-insignia",
+    "view": {
+      "position": [
+        0.05,
+        0,
+        -46.34
+      ],
+      "camera": [
+        -0.17608641283349352,
+        2.9210235872990085,
+        -40.06253513712562
+      ],
+      "rotation": [
+        -0.2601610692414865,
+        -0.03478954232821171,
+        -0.009258635492227791,
+        "XYZ"
+      ],
+      "fov": 58,
+      "aspect": 1.7777777777777777
+    },
+    "error": 0,
+    "before": {
+      "calls": 158,
+      "triangles": 310525
+    },
+    "after": {
+      "calls": 157,
+      "triangles": 304985
+    }
+  }
+]

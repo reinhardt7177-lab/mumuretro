@@ -183,15 +183,16 @@ export function shrinePaths(port,snow,blocks,iceBlocks,book,reliefs,pigment,dial
       const phase=quiet.matches?0:t;
       const selected=book.waypoint===g, cleared=book.cleared.includes(g.id);
       if(spin){spin(t,selected);continue}
-      chime?.(purified?.has(g.id)===true,phase);
+      const answered=cleared&&purified?.has(g.id)===true;
+      chime?.(answered,phase);
       gem.position.y=ring.position.y+.09*Math.sin(phase*2);
       gem.rotation.y=phase*.93;
       const locked=!cleared&&!canVisit(g.id,book.cleared);
       curtain?.update(phase,selected,cleared,locked);
-      gem.material.emissiveIntensity=selected?.55:cleared?.12:.21;
-      gem.material.color.setHex(cleared?0x84edd5:locked?0x737991:g.color||0x20b9ad);
+      gem.material.emissiveIntensity=selected?.55:answered?.31:cleared?.12:.21;
+      gem.material.color.setHex(answered?0xffcb68:cleared?0x84edd5:locked?0x737991:g.color||0x20b9ad);
       gem.material.emissive.copy(gem.material.color);
-      ring.material.color.setHex(selected?0xfffdbe:cleared?0x75dfbb:canVisit(g.id,book.cleared)?gold:0x827d85);
+      ring.material.color.setHex(selected?0xfffdbe:answered?0xffedab:cleared?0x75dfbb:canVisit(g.id,book.cleared)?gold:0x827d85);
       // 다섯 지킴이가 깨어난 뒤의 시간의 문.
       if(g.id==='strata')ring.rotation.y=canVisit(g.id,book.cleared)?phase*.8:0;
       ring.rotation.z=.11*Math.sin(phase*.86);

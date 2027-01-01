@@ -4,6 +4,8 @@ export const roomPacks=[
   'guardian-regalia/dress-balance','guardian-regalia/dress-water','guardian-regalia/dress-shadow',
   'guardian-regalia/dress-fire','guardian-regalia/dress-strata','guardian-regalia/dress-sift',
   'shrine-vistas/gatehouses',
+  'shrine-vistas/awaken-balance','shrine-vistas/awaken-shadow','shrine-vistas/awaken-sift',
+  'shrine-vistas/awaken-water','shrine-vistas/awaken-fire','shrine-vistas/awaken-strata',
   'shrine-vistas/vista-balance','shrine-vistas/vista-water','shrine-vistas/vista-shadow',
   'shrine-vistas/vista-fire','shrine-vistas/vista-strata','shrine-vistas/vista-sift',
   'keeper-court/shadow','keeper-court/sift','keeper-court/strata',

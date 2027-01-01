@@ -1,3 +1,4 @@
+import {installCraft} from './planetCraft.js';
 import * as T from 'three';
 import {palette,V,noise} from './paint.js';
 import {smooth} from './ground.js';
@@ -23,16 +24,13 @@ export function dressQuay(parent){
      if(i%4===1)daisy(x+dx,y-step+.037,z+.125*w,w*.109);
    }
  }
+ const fixtures=[],draft=new T.Group(),fallback=palette(draft);
+ parent.add(draft);
  function planter(x,y,z,w){
    blocks.push({x,z,w:w+.1,d:.61,h:y+.56});
-   put('box',wood,x,y+.205,z,w,.41,.51);
-   for(const dy of [.056,.388])put('box',oak,x,y+dy,z,w+.105,.096,.61);
-   for(let i=0;i<w*6;i++){
-     const u=x+random()*w-w*.5;
-     put('rock',green[i%5],u,y+.48,z,.412,.422,.537,i*.26,.3,.1);
-     daisy(u,y+.56+random()*.245,z+.156,.09+.049*random());
-     if(i%4===0)vine(u,y+.43,z+.29,4,.48);
-   }
+   fixtures.push(['WindowGarden',x,y,z,0,w/1.95,1,1]);
+   fallback.put('box',wood,x,y+.205,z,w,.41,.51);
+   fallback.put('rock',green[1],x,y+.48,z,w,.38,.54);
  }
  for(const x of [19.35,22.76,27.79,31.63,35.94]){
    for(let i=-2;i<=2;i++)vine(x+i*.223,6.436,10.329,4+Math.floor(random()*12),.78);
@@ -50,7 +48,7 @@ export function dressQuay(parent){
  planter(1.21,1.5,-16.34,1.46);
  // Rope belayed on the old pier and mail fenders on the timber edge.
  for(const x of [-19.5,-15,-10.5,-6]){
-   for(let i=0;i<4;i++)put('pole',i%2?0xd9a564:0xeec386,x,1.89+i*.077,4.58,.513,.073,.513);
+   fixtures.push(['Hawser',x,1.85,4.58,0,1.06]);
    if(x===-6)continue;
    let prev=V(x,2.1,4.58);
    for(let j=1;j<=12;j++){
@@ -59,11 +57,7 @@ export function dressQuay(parent){
    }
  }
  for(const x of [-3.82,1.19,7.93,15.7]){
-   for(let i=0;i<16;i++){
-     const a=i*Math.PI/8,b=a+Math.PI/8;
-     beam(i%4===1?cream:red,V(x+.319*Math.cos(a),.93+.319*Math.sin(a),5.154),
-       V(x+.319*Math.cos(b),.93+.319*Math.sin(b),5.154),.135,.135,'pole');
-   }
+   fixtures.push(['Lifebelt',x,.93,5.154]);
    beam(0xf9d69a,V(x,1.22,5.145),V(x,1.454,4.93),.048);
  }
  // Bell bracket and enamel postal crest at the upper landing.
@@ -74,28 +68,28 @@ export function dressQuay(parent){
  }
  put('box',wood,35.47,9.049,9.94,2.65,.182,.224);
  put('box',red,35.47,9.25,9.94,2.92,.234,.94);
- put('box',0x1d6760,35.47,8.124,9.94,1.31,.862,.137);
- put('box',cream,35.47,8.124,10.021,.85,.473,.05);
- for(const s of [-1,1]){
-   beam(0xa13323,V(35.47+s*.419,8.327,10.058),V(35.47,8.064,10.058),.042);
-   beam(0xde9132,V(35.47+s*.51,8.538,9.94),V(35.47+s*.51,9.04,9.94),.044);
- }
+ fixtures.push(['MailSign',35.47,8.124,9.94]);
+ for(const s of [-1,1])beam(0xde9132,V(35.47+s*.473,8.538,9.94),V(35.47+s*.473,9.04,9.94),.044);
+ fallback.finish();
+ installCraft(parent,'coast',fixtures,[draft],58);
  // Departure bell under the yellow signal on the hoist.
  beam(oak,V(18.74,9.23,6.43),V(17.36,9.23,6.43),.124);
  beam(wood,V(18.74,8.7,6.43),V(18.17,9.23,6.43),.093);
  put('pole',wood,17.621,9.014,6.43,.067,.381,.067);
- const {rock:leaves,bud:petals}=finish();
+ const {rock:leaves,bud:petals}=finish(true,true);
  leaves.name='나루의 담쟁이';petals.name='나루의 데이지';
  leaves.computeBoundingBox();petals.computeBoundingBox();
  const fine=[leaves.geometry,petals.geometry];
  const simple=new T.OctahedronGeometry(.5);
  let near=true;
  const bell=new T.Group();bell.position.set(17.621,9.064,6.43);parent.add(bell);
+ bell.name='출항종 원경';
  const cast=palette(bell);
  cast.put('peak',0xffaf24,0,-.544,0,.745,.749,.745);
  cast.put('pole',0xffcd5c,0,-.897,0,.89,.119,.89);
  cast.put('pole',0x9a4a1d,0,-.787,0,.759,.06,.759);
  cast.put('round',0xf3891c,0,-1.017,0,.213,.21,.218);cast.finish();
+ installCraft(bell,'coast',[['DepartureBell']],bell.children.slice(),36);
  return {blocks,update(seconds,camera){
    if(camera){
      const d=leaves.boundingBox.distanceToPoint(camera.position)*lensDistance(camera);

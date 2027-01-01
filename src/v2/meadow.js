@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {noise} from './paint.js';
 import {grass,road,paved} from './ground.js';
+import {clearOfRelief} from './afterglow.js';
 
 // Bundle a fan of blades around each root. All bending happens in world
 // space after instancing, so neighbouring grasses lean in the same gust.
@@ -54,7 +55,7 @@ export function meadow(scene,plan=null){
    const scale=.58+rand()*.7+.23*field;
    obj.position.set(x,y-.014,z);obj.rotation.y=rand()*6.28;obj.scale.setScalar(scale);obj.updateMatrix();
    color.setHSL((plan?.moon?.456:.206)+field*.034+rand()*.04,.64+rand()*.19,.25+.118*rand());
-   if(!plan&&paved(x,z))continue;
+   if(!plan&&(paved(x,z)||!clearOfRelief(x,z)))continue;
    groups.get(k).push([obj.matrix.clone(),color.clone()]);
  }
  for(const batch of groups.values()){

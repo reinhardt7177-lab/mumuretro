@@ -1,3 +1,4 @@
+import {installCraft} from './planetCraft.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {palette,V,noise,pennant} from './paint.js';
@@ -138,10 +139,11 @@ export function buildField(parent,f,art,models,flora,dial){
    blocks.push({x,z,w:.5,d:.5,h:y+1.2});
    for(const s of [-1,1]){
      const px=x+s*3,pz=z-2.4,py=land(px,pz);
-     put('taper',wood,px,py+2,pz,.2,4.2,.2);put('pole',brass,px,py+4.12,pz,.3,.12,.3);
+     put('taper',wood,px,py+2,pz,.2,4.2,.2);
      blocks.push({x:px,z:pz,w:.2,d:.2,h:py+4});
    }
  }
+ installCraft(root,'coast',[-1,1].map(s=>['Finial',PORT.x+s*3,land(PORT.x+s*3,PORT.z-2.4)+4.04,PORT.z-2.4,0,1.14]),[],53);
  const flags=[-1,1].map(s=>pennant(root,PORT.x+s*3,land(PORT.x+s*3,PORT.z-2.4)+3.9,PORT.z-2.4,1.9,s<0?0xff8a2b:0x2ba6a0));
  const gem=!spin&&new T.Mesh(new T.OctahedronGeometry(.34),new T.MeshLambertMaterial({color:0x59f0dc,emissive:0x18776d}));
  if(gem){gem.position.set(PORT.x,land(PORT.x,PORT.z)+1.62,PORT.z);root.add(gem)}
@@ -177,12 +179,15 @@ export function buildField(parent,f,art,models,flora,dial){
    for(const [k,h] of [[-4.4,1.4],[4.4,1.4]])blocks.push({x:s.x+k,z:s.z-2.1,w:1.7,d:2,h:s.y+h});
  }
  // 쪽지: 자리마다 말뚝에 꽂힌 종이 한 장
+ const notes=[],rough=new T.Group(),posts=palette(rough);root.add(rough);
  for(const s of f.sites)if(s.cands&&s.cands.length>1||s.trap){
    const a=Math.atan2(TREE.x-s.x,TREE.z-s.z),r=s.trap?4.6:3.3,x=s.x+sin(a)*r,z=s.z+cos(a)*r,y=land(x,z);
-   put('taper',wood,x,y+.55,z,.13,1.15,.13);put('box',oak,x,y+1.12,z,.72,.56,.07,-.16,a);put('box',cream,x+sin(a)*.05,y+1.14,z+cos(a)*.05,.5,.4,.05,-.16,a);
-   for(const d of [-.08,.02,.1])put('box',0x3d6f9e,x+sin(a)*.085,y+1.14+d,z+cos(a)*.085,.34,.02,.03,-.16,a);
+   notes.push(['SurveyNote',x,y,z,a]);
+   posts.put('taper',wood,x,y+.55,z,.13,1.15,.13);
+   posts.put('box',cream,x,y+1.12,z,.72,.56,.07,-.16,a);
    blocks.push({x,z,w:.14,d:.14,h:y+1.2});
  }
+ posts.finish();installCraft(root,'wild',notes,[rough],120);
  tiles(root,terrain,turf(art,14,14),N,N,40,40);
  finish();
 
@@ -239,12 +244,15 @@ export function buildField(parent,f,art,models,flora,dial){
    const g=new T.Group(),lid=new T.Group(),p=palette(g),q=palette(lid);
    g.position.set(s.trap.x,land(s.trap.x,s.trap.z),s.trap.z);g.rotation.y=s.turn;
    p.put('pole',stone[2],0,.08,0,2.3,.18,2.3);p.put('pole',0x2b231c,0,.18,-.05,1.5,.02,1.5);p.finish();
+   installCraft(g,'wild',[['TrapBed']],g.children.slice(),38);
    lid.position.set(0,.18,.75);g.add(lid);
    q.put('box',oak,0,.62,-.75,1.56,.12,1.56);for(const x of [-.72,.72])q.put('box',0xb07a44,x,.3,-.75,.1,.6,1.5);
    for(const z of [-1.45,-.05])q.put('box',0xb07a44,0,z<-1?.3:.52,z,1.5,z<-1?.6:.16,.1);
    for(const z of [-1.2,-.75,-.3])q.put('box',wood,0,.69,z,1.62,.05,.09);for(const x of [-.6,.6])q.put('box',brass,x,.7,-.75,.1,.05,1.6);q.finish();
    const stick=new T.Group(),w=palette(stick);w.put('box',wood,0,.42,0,.1,.95,.1);w.finish();stick.position.set(0,.16,-.62);g.add(stick);root.add(g);
-   const bait=new T.Mesh(new T.DodecahedronGeometry(.19),new T.MeshLambertMaterial());bait.position.set(0,.36,.1);g.add(bait);
+   installCraft(lid,'wild',[['SnareBox']],lid.children.slice(),35);
+   installCraft(stick,'wild',[['SnareHook']],stick.children.slice(),31);
+   const bait=new T.Group();bait.name='덫에 놓은 미끼';bait.position.set(0,.204,.1);g.add(bait);
    return {lid,stick,bait};
  }
  const shades={fruit:0xb8402c,mushroom:0xb9663f,herb:0x6f9c52,salt:0xcfe3ea};
@@ -255,9 +263,12 @@ export function buildField(parent,f,art,models,flora,dial){
      if(tracks){tracks.position.set(s.x,0,s.z);v.g.add(repaint(tracks))}
      v.beast=createFieldBeast(s.beast.id);if(v.beast){v.beast.scale.setScalar(1.35);v.g.add(repaint(v.beast))}
      Object.assign(v,crate(s));
-     const p=palette(v.g);
-     for(const d of s.dishes){const y=land(d.x,d.z);p.put('taper',stone[1],d.x,y+.2,d.z,.66,.42,.66);p.put('pole',oak,d.x,y+.44,d.z,.86,.1,.86);p.put('pole',wood,d.x,y+.5,d.z,.68,.02,.68)}
-     p.finish();
+     const stands=new T.Group(),p=palette(stands);v.g.add(stands);
+     const trays=s.dishes.map(d=>{
+       const y=land(d.x,d.z);p.put('taper',stone[1],d.x,y+.23,d.z,.66,.53,.66);
+       return ['BaitTray',d.x,y,d.z];
+     });
+     p.finish();installCraft(v.g,'wild',trays,[stands],39);
      v.marks=s.dishes.map(d=>{
        const name={fruit:'fruit_ripe',mushroom:'mushroom_umbrella_ring',herb:'herb_paired_toothed',salt:'shard_cube'}[d.key],m=single(name)??new T.Mesh(new T.DodecahedronGeometry(.17),new T.MeshLambertMaterial({color:shades[d.key]}));
        m.scale.setScalar(specimens?.get(name)?{fruit:.7,mushroom:.42,herb:.4,salt:1.3}[d.key]:1);
@@ -301,11 +312,13 @@ export function buildField(parent,f,art,models,flora,dial){
  const birds=[];
  if(swallow)for(let i=0;i<7;i++){const b=repaint(swallow.clone(true));b.scale.setScalar(1.5);b.visible=false;root.add(b);birds.push(b)}
  // 풀밭 -----------------------------------------------------------------
- const sward=grassBed(root,terrain,(x,z)=>hypot(x-PORT.x,z-PORT.z)<3.5||
+ const trapSites=f.sites.filter(s=>s.trap);
+ const nearTrap=(x,z)=>trapSites.some(({trap})=>(trap.x-x)**2+(trap.z-z)**2<1.43**2);
+ const sward=grassBed(root,terrain,(x,z)=>nearTrap(x,z)||hypot(x-PORT.x,z-PORT.z)<3.5||
    hypot(x-TREE.x,z-TREE.z)<2.15||hypot(x-FIRE.x,z-FIRE.z)<3||hypot(x-13,z+59)<6.5);
  const sway=meadow(root,{count:15000,height:land,
    root:r=>{const a=r()*PI*2,d=66*Math.sqrt(r());return [d*cos(a),d*sin(a)]},
-   bare:(x,z,y)=>y<1.35||y>17||trail(x,z)<1.7||hypot(x-PORT.x,z-PORT.z)<4||hypot(x-FIRE.x,z-FIRE.z)<3.4||hypot(x-TREE.x,z-TREE.z)<3.2||hypot(x-13,z+59)<6.5});
+   bare:(x,z,y)=>nearTrap(x,z)||y<1.35||y>17||trail(x,z)<1.7||hypot(x-PORT.x,z-PORT.z)<4||hypot(x-FIRE.x,z-FIRE.z)<3.4||hypot(x-TREE.x,z-TREE.z)<3.2||hypot(x-13,z+59)<6.5});
  const swayFlowers=flowers?.finish();
  if(art)dapple(root,art);
 
@@ -349,7 +362,14 @@ export function buildField(parent,f,art,models,flora,dial){
        v.lid.rotation.x+=((q.done?0:.75)-v.lid.rotation.x)*(1-Math.exp(-dt*(q.done?16:7)));
        v.lid.rotation.z=q.caught?.045*sin(t*5.5):0;
        v.stick.rotation.z=q.done?1.4:0;v.stick.position.x=q.done?.95:0;
-       v.bait.visible=!!q.bait&&!q.done;if(q.bait)v.bait.material.color.setHex(shades[q.bait]);
+       v.bait.visible=!!q.bait&&!q.done;
+       if(v.bait.visible&&v.bait.userData.food!==q.bait){
+         const source=v.marks[s.dishes.findIndex(d=>d.key===q.bait)];
+         if(source){
+           const food=source.clone();food.visible=true;food.position.set(0,['fruit','salt'].includes(q.bait)?.16:0,0);
+           v.bait.clear();v.bait.add(food);v.bait.userData.food=q.bait;
+         }
+       }
        v.marks.forEach((m,i)=>{m.visible=q.bait!==s.dishes[i].key});
        if(v.beast){
          v.beast.visible=k!==null;

@@ -63,12 +63,18 @@ function ornaments(root,forms){
        material.onBeforeCompile=shader=>{
          shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
            float chalk=smoothstep(.33,.86,diffuseColor.r);
-           outgoingLight+=diffuseColor.rgb*${moon?'.19+.78*chalk':'.08+.21*chalk'};
+           // Cool translucent bells, not clipped white tips. Keep the effect off the leaves.
+           outgoingLight+=diffuseColor.rgb*${moon?'(.17+.23*chalk)':'.08+.21*chalk'};
+           ${moon?`float vein=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.);
+           outgoingLight=mix(outgoingLight,outgoingLight*vec3(.74,.92,1.)+vec3(.018,.066,.12)*vein,chalk);`:''}
            #include <opaque_fragment>`);
        };
      }
      const mesh=new T.InstancedMesh(forms.get(name),material,items.length);
-     mesh.name=name;mesh.userData.bed=true;
+     mesh.name=name;
+     // The grove and the shelves each have fewer than sixteen placements,
+     // but thousands of faces per rock. Cull these like other vista pieces.
+     mesh.userData.bed=name.startsWith('Hoodoo')||name==='BasaltSpur'?'vista':true;
      items.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));
      mesh.receiveShadow=!name.startsWith('Hoodoo')&&name!=='BasaltSpur';
      root.add(mesh);
@@ -124,7 +130,7 @@ function lanterns(root,flow,add){
  }
  glimmers(root,flow,lamps,0xffb24e);
 }
-function bridges(id,rects,add,rand,root,flow){
+function bridges(id,rects,add,rand,root,flow,edging){
  const moon=id==='shadow',sift=id==='sift',water=id==='water';
  const pollen=[];
  for(const r of rects){
@@ -138,7 +144,8 @@ function bridges(id,rects,add,rand,root,flow){
    }
    if((moon||sift||id==='strata')&&r.kind==='corridor'&&/^(entry|c\d+)$/.test(r.id)){
      for(const s of [-1,1])for(let i=0;i<(r.id==='entry'?19:8);i++){
-       const z=r.z0+.68+rand()*(r.z1-r.z0-1.36);
+       const inset=edging?1.58:.68;
+       const z=r.z0+inset+rand()*(r.z1-r.z0-2*inset);
        const x=s*(r.x1+.8+rand()*(r.id==='entry'?3.6:2.6));
        const size=.62+rand()*.65,turn=rand()*6.28;
        add(moon?'MoonCress':'Oats',x,-.73,z,turn,size);
@@ -148,7 +155,7 @@ function bridges(id,rects,add,rand,root,flow){
  }
  glimmers(root,flow,pollen,0x73f5ee);
 }
-export function chamberArt(room,actor,forms){
+export function chamberArt(room,actor,forms,edging){
  const root=new T.Group(),flow=room.mood.flow,rand=noise(4130);
  root.name='회랑의 풍경';room.scene.add(root);
  const {add,finish}=ornaments(root,forms),shadow=footprint(root,actor);
@@ -156,7 +163,7 @@ export function chamberArt(room,actor,forms){
  if(id==='fire')caldera(root,flow,add,rand,haze);
  if(id==='strata')estuary(root,flow,add,rand,haze);
  if(id==='balance'&&forms?.has('CopperSconce'))lanterns(root,flow,add);
- if(id!=='shadow'||forms.has('MoonCress'))bridges(id,room.dungeon.rects,add,rand,root,flow);
+ if(id!=='shadow'||forms.has('MoonCress'))bridges(id,room.dungeon.rects,add,rand,root,flow,edging);
  finish();
  motes(root,id,room.dungeon.rects,flow,rand);
  const quiet=matchMedia('(prefers-reduced-motion: reduce)');

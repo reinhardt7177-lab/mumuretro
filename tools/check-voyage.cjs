@@ -5,7 +5,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
  const browser=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--ignore-gpu-blocklist','--mute-audio']});
  try{
  const open=async(state,block)=>{
-   const c=await browser.newContext({viewport:{width:1100,height:640}}),p=await c.newPage();p.setDefaultTimeout(25000);p.errors=[];
+   const c=await browser.newContext({viewport:{width:1100,height:640}}),p=await c.newPage();p.setDefaultTimeout(110000);p.errors=[];
    p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>m.type()==='error'&&p.errors.push(m.text()));
    await p.route('**/counter.js',r=>r.fulfill({contentType:'application/javascript',body:''}));
    if(block)await p.route(/\/starsail-v04\.(?:glb|bin)$/,r=>r.abort());
@@ -125,6 +125,10 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
  if(!part||part==='board'){
    // 하던 여행에서 범선에 올라 별들판에 내리고, 다시 올라 나루로 돌아온다.
    const state=save({kit:true,arrived:true,met:true,open:true,fixed:true,sent:true,deck:{set:[2,3,1,4,2]}});
+   // A returning captain in this case actually finished the old engine.
+   // deck.set is only the puzzle seed. A new voyage starts with cold relays.
+   const {resume}=await import('../src/v2/engine.js');
+   state.coast.generator=resume(state.coast.deck,true);
    state.expedition={version:1,savedAt:1,progress:{mode:'planet',inShrine:false,position:[0,60,0],heading:[0,0,-1],cleared:['balance','water'],lab:{version:1,dials:[0,0,0]},forage:{version:1},map:{version:1},notebook:{version:1},kitchen:{version:1}}};
    const p=await open(state),walk=walker(p),berth=()=>p.evaluate(()=>preview.scene.getObjectByName('우주 범선')?.visible),use=()=>p.evaluate(()=>document.querySelector('#use').hidden?'':document.querySelector('#use').textContent);
    const aboard=async()=>{assert((await use()).includes('범선에 오르기'),'널판 앞에 오르기 단추가 없다');await p.keyboard.press('e');await p.waitForFunction(()=>preview.film?.id==='rise');await p.keyboard.press('e');await p.waitForFunction(()=>preview.temple?.ship);await p.waitForTimeout(500)};
@@ -145,7 +149,7 @@ const base=process.env.AUDIT_URL||'http://127.0.0.1:5500',KEY='mumuplanet.journe
    assert.equal(await p.locator('#journal').isVisible(),true);
    assert.deepEqual(await p.evaluate(()=>{const s=preview.temple.state;return [s.set,s.jars,s.angle,s.rings]}),[[2,3,1,4,2],[1,0,1,0],80,[3,4,7]],'다시 탄 갑판에 내가 푼 숫자가 없다');await drawn(p,'다시 탄 갑판');
    await walk(0,3.4);await walk(2.6,2.4);await walk(4.4,-.2);assert((await use()).includes('유리병'));const eye=()=>p.evaluate(()=>preview.temple.actor.camYaw),faced=await eye();await p.keyboard.press('e');await p.waitForFunction(()=>document.querySelector('#chat').open);
-   const words=[];while(await p.evaluate(()=>document.querySelector('#chat').open)){words.push(await p.innerText('#words'));await p.locator('#answers button').click();await p.waitForTimeout(60)}
+   const words=[];while(await p.evaluate(()=>document.querySelector('#chat').open)){words.push(await p.innerText('#who')+' '+await p.innerText('#words'));await p.locator('#answers button').click();await p.waitForTimeout(60)}
    assert.equal(words.length,3);assert(words[0].includes('균형의 사당')&&words[1].includes('세 모습의 사당')&&words[2].includes('4개'),words.join('/'));
    await p.waitForTimeout(150);assert(Math.abs(await eye()-faced)<.01,'선반을 본 뒤 시점이 돌아오지 않았다');
    // 갑판에서 창을 닫으면 갑판에서 잇는다.

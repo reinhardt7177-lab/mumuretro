@@ -1,7 +1,7 @@
 // Both the frost-side ending and the second ship show the same physical
 // first leaf. Ink is painted locally once, even while the reading hand sways.
 const places={hill:'첫눈 언덕',wind:'쌍봉 우편소',winter:'나비의 꽃밭',wheel:'물돌마을',lake:'비취 호수의 작은 섬',ridge:'바람고개',
-  balance:'긴 돌 위',shadow:'그림자 돌',sift:'모래 종',water:'비취 호수',fire:'붉은 들길'};
+  balance:'저울대 위',shadow:'그림자 돌',sift:'모래 종',water:'비취 호수',fire:'붉은 들길'};
 export const postingSite=site=>Object.hasOwn(places,site)?places[site]:'무무 행성';
 const avoid=/^[.!?,。？！…’”\])]/u;
 export function linesOnPage(text,width){

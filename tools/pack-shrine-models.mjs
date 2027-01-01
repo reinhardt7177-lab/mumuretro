@@ -66,7 +66,15 @@ for(const id of roomPacks){
  const original=readFileSync(new URL(id+'.glb',input));
  const source=id==='heritage/water-deity'?coastDeity(original):original;
  const target=new URL(packName(id),out);
- const result=check?readFileSync(target):gzipSync(source,{level:8});
+ let result=check?readFileSync(target):gzipSync(source,{level:8});
+ // A hand-packed garden may already have a smaller, lossless gzip. Keep
+ // it only when the compressed stream reproduces the current GLB exactly.
+ if(!check&&id.startsWith('shrine-vistas/vista-')){
+   try{
+     const previous=readFileSync(target);
+     if(previous.length<result.length&&gunzipSync(previous).equals(source))result=previous;
+   }catch{/* A missing or damaged pack is regenerated from source. */}
+ }
  assert(gunzipSync(result).equals(source),'Out-of-date '+id);
  assert(result.length<original.length);
  if(!check)writeFileSync(target,result);

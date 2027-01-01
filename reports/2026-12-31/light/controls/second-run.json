@@ -1,0 +1,181 @@
+{
+  "rows": [
+    {
+      "stage": 0,
+      "n": 60,
+      "p50": 16.7,
+      "p95": 16.8,
+      "calls": 178,
+      "triangles": 677526,
+      "geometries": 420,
+      "textures": 38,
+      "pressure": 0,
+      "size": [
+        1281,
+        720
+      ],
+      "gl": 0
+    },
+    {
+      "stage": 1,
+      "n": 14,
+      "p50": 16.7,
+      "p95": 17.2,
+      "calls": 176,
+      "triangles": 677522,
+      "geometries": 420,
+      "textures": 38,
+      "pressure": 0,
+      "size": [
+        1281,
+        720
+      ],
+      "gl": 0
+    },
+    {
+      "stage": 2,
+      "n": 14,
+      "p50": 16.7,
+      "p95": 16.8,
+      "calls": 176,
+      "triangles": 677522,
+      "geometries": 420,
+      "textures": 38,
+      "pressure": 0,
+      "size": [
+        1281,
+        720
+      ],
+      "gl": 0
+    },
+    {
+      "stage": 3,
+      "n": 14,
+      "p50": 16.7,
+      "p95": 16.9,
+      "calls": 177,
+      "triangles": 689184,
+      "geometries": 421,
+      "textures": 38,
+      "pressure": 0,
+      "size": [
+        1281,
+        720
+      ],
+      "gl": 0
+    },
+    {
+      "stage": 4,
+      "n": 14,
+      "p50": 16.7,
+      "p95": 16.8,
+      "calls": 179,
+      "triangles": 689188,
+      "geometries": 421,
+      "textures": 38,
+      "pressure": 0,
+      "size": [
+        1281,
+        720
+      ],
+      "gl": 0
+    },
+    {
+      "stage": 5,
+      "n": 14,
+      "p50": 16.7,
+      "p95": 17.1,
+      "calls": 177,
+      "triangles": 689184,
+      "geometries": 421,
+      "textures": 38,
+      "pressure": 0,
+      "size": [
+        1281,
+        720
+      ],
+      "gl": 0
+    },
+    {
+      "stage": 6,
+      "n": 14,
+      "p50": 16.7,
+      "p95": 16.9,
+      "calls": 178,
+      "triangles": 689186,
+      "geometries": 421,
+      "textures": 38,
+      "pressure": 0,
+      "size": [
+        1281,
+        720
+      ],
+      "gl": 0
+    },
+    {
+      "stage": 7,
+      "n": 14,
+      "p50": 16.6,
+      "p95": 17,
+      "calls": 180,
+      "triangles": 689190,
+      "geometries": 421,
+      "textures": 38,
+      "pressure": 0,
+      "size": [
+        1281,
+        720
+      ],
+      "gl": 0
+    },
+    {
+      "stage": 8,
+      "n": 14,
+      "p50": 16.7,
+      "p95": 16.9,
+      "calls": 180,
+      "triangles": 689212,
+      "geometries": 421,
+      "textures": 38,
+      "pressure": 0,
+      "size": [
+        1281,
+        720
+      ],
+      "gl": 0
+    },
+    {
+      "stage": 9,
+      "n": 14,
+      "p50": 16.7,
+      "p95": 16.9,
+      "calls": 180,
+      "triangles": 689212,
+      "geometries": 421,
+      "textures": 38,
+      "pressure": 0,
+      "size": [
+        1281,
+        720
+      ],
+      "gl": 0
+    },
+    {
+      "stage": 10,
+      "n": 60,
+      "p50": 16.7,
+      "p95": 16.9,
+      "calls": 181,
+      "triangles": 689212,
+      "geometries": 421,
+      "textures": 38,
+      "pressure": 0,
+      "size": [
+        1281,
+        720
+      ],
+      "gl": 0
+    }
+  ],
+  "errors": []
+}

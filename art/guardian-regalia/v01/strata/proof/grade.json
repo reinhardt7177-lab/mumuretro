@@ -1,0 +1,258 @@
+{
+  "verdict": "FAIL",
+  "scores": [
+    {
+      "metric": "front outline IoU",
+      "value": 0.80803,
+      "limit": 0.9,
+      "rule": "min",
+      "risk": 1.9197,
+      "ok": false
+    },
+    {
+      "metric": "front feature MAE p75",
+      "value": 35.59967,
+      "limit": 25,
+      "rule": "max",
+      "risk": 1.424,
+      "ok": false
+    },
+    {
+      "metric": "front sRGB MAE",
+      "value": 25.23011,
+      "limit": 21,
+      "rule": "max",
+      "risk": 1.2014,
+      "ok": false
+    },
+    {
+      "metric": "back outline IoU",
+      "value": 0.81434,
+      "limit": 0.83,
+      "rule": "min",
+      "risk": 1.0921,
+      "ok": false
+    },
+    {
+      "metric": "visual review required",
+      "value": 1.0,
+      "limit": 0,
+      "rule": "max",
+      "risk": 100.0,
+      "ok": false
+    },
+    {
+      "metric": "left sRGB MAE",
+      "value": 26.8653,
+      "limit": 32,
+      "rule": "max",
+      "risk": 0.8395,
+      "ok": true
+    },
+    {
+      "metric": "right outline IoU",
+      "value": 0.81399,
+      "limit": 0.77,
+      "rule": "min",
+      "risk": 0.8088,
+      "ok": true
+    },
+    {
+      "metric": "right sRGB MAE",
+      "value": 25.63339,
+      "limit": 32,
+      "rule": "max",
+      "risk": 0.801,
+      "ok": true
+    },
+    {
+      "metric": "back sRGB MAE",
+      "value": 24.12527,
+      "limit": 32,
+      "rule": "max",
+      "risk": 0.7539,
+      "ok": true
+    },
+    {
+      "metric": "left outline IoU",
+      "value": 0.89136,
+      "limit": 0.77,
+      "rule": "min",
+      "risk": 0.4724,
+      "ok": true
+    },
+    {
+      "metric": "right enamel sRGB bias",
+      "value": 8.9224,
+      "limit": 36,
+      "rule": "max",
+      "risk": 0.2478,
+      "ok": true
+    },
+    {
+      "metric": "left enamel sRGB bias",
+      "value": 8.52075,
+      "limit": 36,
+      "rule": "max",
+      "risk": 0.2367,
+      "ok": true
+    },
+    {
+      "metric": "front enamel sRGB bias",
+      "value": 5.15057,
+      "limit": 24,
+      "rule": "max",
+      "risk": 0.2146,
+      "ok": true
+    },
+    {
+      "metric": "front landmark median % head",
+      "value": 0.26373,
+      "limit": 1.9,
+      "rule": "max",
+      "risk": 0.1388,
+      "ok": true
+    },
+    {
+      "metric": "back enamel sRGB bias",
+      "value": 2.48678,
+      "limit": 36,
+      "rule": "max",
+      "risk": 0.0691,
+      "ok": true
+    },
+    {
+      "metric": "editable textures not packed",
+      "value": 0.0,
+      "limit": 0,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    },
+    {
+      "metric": "parts without texture",
+      "value": 0.0,
+      "limit": 0,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    },
+    {
+      "metric": "front unpainted %",
+      "value": 0.0,
+      "limit": 0.15,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    },
+    {
+      "metric": "left unpainted %",
+      "value": 0.0,
+      "limit": 0.15,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    },
+    {
+      "metric": "back unpainted %",
+      "value": 0.0,
+      "limit": 0.15,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    },
+    {
+      "metric": "right unpainted %",
+      "value": 0.0,
+      "limit": 0.15,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    }
+  ],
+  "angles": {
+    "front": 0,
+    "left": -90,
+    "back": 180,
+    "right": 90
+  },
+  "hair_fit_percent": {},
+  "feature_offsets": {
+    "front": {
+      "sole": [
+        2.0,
+        19.875568389892578,
+        [
+          0,
+          2
+        ]
+      ],
+      "hood_l": [
+        0.0,
+        35.95027542114258,
+        [
+          0,
+          0
+        ]
+      ],
+      "hood_r": [
+        0.0,
+        32.47401809692383,
+        [
+          0,
+          0
+        ]
+      ],
+      "mantle_l": [
+        0.0,
+        35.1960334777832,
+        [
+          0,
+          0
+        ]
+      ],
+      "mantle_r": [
+        0.0,
+        32.4527702331543,
+        [
+          0,
+          0
+        ]
+      ],
+      "lap_l": [
+        2.0,
+        21.222299575805664,
+        [
+          0,
+          2
+        ]
+      ],
+      "lap_r": [
+        2.0,
+        18.96918487548828,
+        [
+          0,
+          2
+        ]
+      ],
+      "base_l": [
+        4.47213595499958,
+        38.177425384521484,
+        [
+          -4,
+          -2
+        ]
+      ],
+      "base_r": [
+        4.47213595499958,
+        35.59967041015625,
+        [
+          4,
+          2
+        ]
+      ]
+    }
+  },
+  "sha256": "726ab59eaf3a1e28d2226a094162fe6f857e43c2c6f3d1c33f78e38ef9db4b12",
+  "seconds": 28.07
+}

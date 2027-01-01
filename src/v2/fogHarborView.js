@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {stations,lamps as route} from './fogHarbor.js';
+import {stations} from './fogHarbor.js';
+import {harborLights} from './fogLanterns.js';
 import {ground} from './ground.js';
 
 const {oldOven,earWell,fogArch,fishPost,moonPost}=stations;
@@ -41,7 +42,14 @@ function workshop(){
    if(at)mesh.position.set(at.x,at.y,at.z);
    parent.add(mesh);return mesh;
  }
- return {put,finish,dispose(){for(const g of Object.values(shapes))g.dispose()}};
+ const ab=new T.Vector3(),ac=new T.Vector3();
+ function face(a,b,d,color){
+   vec.fromArray(a);
+   ab.fromArray(b).sub(vec);ac.fromArray(d).sub(vec);ab.cross(ac).normalize();
+   c.setHex(color);xyz.push(...a,...b,...d);
+   for(let i=0;i<3;i++){normals.push(ab.x,ab.y,ab.z);colors.push(c.r,c.g,c.b)}
+ }
+ return {put,face,finish,dispose(){for(const g of Object.values(shapes))g.dispose()}};
 }
 
 function kiln(root,{put,finish}){
@@ -112,25 +120,62 @@ function pillar(at,fish,put){
  block(slate,.59,1.35,.21,1.33);block(gold,.695,1.29,.061,1.28);
  for(let j=0;j<5;j++)block(j%2?stone:0xd3c3a4,.98+j*.55,1.2,.54,1.18);
  block(deep,2.026,.96,2.52,1.23);
- for(const k of [-1,1])put('box',brass,x+k*.477,y+2,.623,.044,2.42,.052);
+ for(const k of [-1,1]){
+   put('box',brass,x+k*.477,y+2,.623,.044,2.42,.052);
+   put('box',teal,x+k*.56,y+2,.597,.087,2.46,.035);
+   for(let i=0;i<6;i++){
+     const h=y+.964+.414*i;
+     put('gem',gold,x+k*.553,h,.625,.076,.142,.036);
+     put('gem',brass,x+k*.48,h,.652,.062,.06,.041);
+   }
+   for(const h of [.821,3.183]){
+     put('box',brass,x+k*.36,y+h,.643,.232,.049,.046);
+     put('gem',gold,x+k*.423,y+h,.671,.131,.149,.042);
+   }
+ }
+ block(teal,.25,1.641,.079,1.608);block(brass,.291,1.662,.027,1.632);
+ for(let j=-3;j<=3;j++)put('gem',jade,x+.203*j,y+.114,.809,.125,.191,.068);
  block(teal,3.5,1.46,.29,1.4);block(brass,3.702,1.55,.121,1.5);
  block(stone,3.895,1.65,.297,1.61);
  put('ring',gold,x,y+2.66,.646,.967,.967,.41);
+ put('ring',brass,x,y+2.66,.648,.793,.793,.24);
+ for(let i=0;i<12;i++){
+   const a=i*PI/6;
+   put('gem',i%3?brass:cream,x+.435*cos(a),y+2.66+.435*sin(a),.679,.095,.061,.053,0,0,a);
+ }
  if(fish){
    put('gem',jade,x+.091,y+2.66,.688,.53,.3,.12);
    put('gem',gold,x-.19,y+2.66,.696,.219,.38,.09);
+ put('gem',teal,x+.04,y+2.8,.695,.19,.121,.048,0,0,-.53);
+ put('gem',gold,x+.07,y+2.621,.754,.141,.083,.049,0,0,.28);
    put('ball',coal,x+.193,y+2.7,.738,.066,.068,.045);
  }else{
    put('arc',gold,x,y+2.54,.7,.641,.618,.452);
    put('box',cream,x,y+2.54,.7,.62,.05,.06);
+ put('gem',jade,x,y+2.657,.722,.088,.139,.064);
  }
  put('box',brass,x,y+2.144,.82,.08,.09,.43);
  put('drum',gold,x,y+1.963,1.02,.056,.33,.056);
  put('bell',brass,x,y+1.628,1.02,.58,.519,.58);
- put('drum',gold,x,y+1.382,1.02,.63,.069,.63);
+ for(const [h,width,height,c] of [[1.35,.66,.045,brass],[1.39,.65,.046,gold],
+   [1.446,.586,.063,teal],[1.49,.573,.032,gold],[1.777,.46,.029,gold],
+   [1.844,.436,.061,deep],[1.885,.436,.037,gold],[1.934,.246,.076,brass]]){
+   put('drum',c,x,y+h,1.02,width,height,width);
+ }
+ for(let j=0;j<10;j++){
+   const a=j*PI/5;
+   put('gem',gold,x+.249*sin(a),y+1.633,1.02+.249*cos(a),.118,.208,.063,-.18,a);
+   put('gem',teal,x+.273*sin(a),y+1.633,1.02+.273*cos(a),.066,.114,.036,-.18,a);
+ }
  put('ball',gold,x,y+1.29,1.02,.17,.17,.17);
- put('drum',rust,x,y+1.062,1.02,.06,.42,.06);
- put('gem',rust,x,y+.815,1.02,.149,.33,.16);
+ put('drum',rust,x,y+1.116,1.02,.042,.321,.042);
+ for(const k of [-1,1]){
+   put('ring',rust,x+k*.073,y+.996,1.02,.157,.123,.335,0,0,k*.41);
+   put('box',rust,x+k*.056,y+.874,1.02,.054,.213,.047,0,0,k*.329);
+ }
+ put('gem',gold,x,y+.979,1.057,.09,.132,.083);
+ put('bell',rust,x,y+.743,1.02,.127,.209,.127);
+ put('drum',gold,x,y+.82,1.02,.115,.044,.115);
  for(let i=0;i<(fish?4:2);i++){
    const a=.118+i*.239;
    put('box',i%2?stone:cream,x+s*2.74*(1-cos(a)),y+4+2.28*sin(a),0,.944,.51,1.08,0,0,-s*a);
@@ -142,7 +187,59 @@ function pillar(at,fish,put){
  }
 }
 
-function stones(root,{put,finish}){
+// Broken flagstones follow the path contour, even above the steep pine bank.
+// Keep the bevels, small plants and cobbles in the same draw as the road.
+function roadMasonry({face,put}){
+ function rock(x,z,w,d,h,seed,cap){
+   const ring=[],crown=[x,ground(x,z)+h,z];
+   const n=8;
+   for(let i=0;i<n;i++){
+     const a=seed-i*2*PI/n,r=.91+.105*sin(23*i+seed);
+     const dx=w*r*cos(a),dz=d*r*sin(a);
+     const y=ground(x+dx,z+dz);
+     const level=y+h*(.82+.14*sin(i*11+seed));
+     // Sink the outer edge into the slope. The upper bevel rounds into the bank.
+     const rim=ground(x+dx*.72,z+dz*.72);
+     ring.push([[x+dx*1.09,y-.125,z+dz*1.09],[x+dx,level-h*.54,z+dz],
+        [x+dx*.72,rim+level-y,z+dz*.72]]);
+   }
+   for(let i=0;i<n;i++){
+     const a=ring[i],b=ring[(i+1)%n];
+     const tint=(i+Math.floor(seed))%7===0?0x818550:cap;
+     for(let k=0;k<2;k++){
+       const col=k?tint:0x7f7467;
+       face(a[k],b[k],a[k+1],col);face(a[k+1],b[k],b[k+1],col);
+     }
+     face(a[2],b[2],crown,cap);
+   }
+ }
+ function herbs(x,z,seed){
+   const y=ground(x,z);
+   for(let j=0;j<10;j++){
+     const a=seed+2.4*j,dx=cos(a),dz=sin(a),h=.12+.048*sin(4*j+seed);
+     const base=[x,y-.03,z],tip=[x+.18*dx,y+h,z+.18*dz];
+     const mid=[x+.065*dx,y+h*.83,z+.065*dz];
+     for(const s of [-1,1]){
+       const side=[mid[0]+.036*s*dz,y+h*.61,mid[2]-.036*s*dx];
+       face(base,side,mid,0x406344);face(mid,side,tip,s===1?0x92b848:0x6b9a4d);
+     }
+   }
+   for(let i=0;i<3;i++){
+     const u=x+.074*cos(i*2),v=z+.074*sin(i*2),top=y+.171+.049*sin(i*4+seed);
+     const petal=(seed+i)%3<1?0x94d5ff:0xffefbc;
+     put('box',0x58753d,u,(top+y)/2,v,.009,top-y,.009);
+     for(let j=0;j<5;j++){
+       const a=j*PI*.4;
+       put('gem',petal,u+.03*sin(a),top,v+.03*cos(a),.044,.023,.071,-.32,a);
+     }
+     put('gem',gold,u,top+.009,v,.04,.034,.04);
+   }
+ }
+ return {rock,herbs};
+}
+
+function stones(root,shop){
+ const {put,finish}=shop,{rock,herbs}=roadMasonry(shop);
  pillar(fishPost,true,put);pillar(moonPost,false,put);
  // Set each worn paving stone on the slope instead of cutting through it.
  for(let j=-3;j<=3;j++){
@@ -154,29 +251,30 @@ function stones(root,{put,finish}){
  }
  finish(root,'FogGate',fogArch);
  // A fork from the pine chime and two broken paths to the water.
+ const posts=[];
  const joins=[[-14,54,-21,58],[-22,58,-28,56],[-28,54,-25,46],[-22,57,-24,46]];
  for(const [x,z,X,Z] of joins){
    const n=Math.ceil(Math.hypot(X-x,Z-z)/1.34);
    for(let i=0;i<n;i++){
      const f=i/n,u=x+(X-x)*f+.15*sin(i*3),v=z+(Z-z)*f;
-     const y=ground(u,v);
-     put('ball',i%2?stone:edge,u,y-.06,v,.85,.29,.69,0,i);
-     put('ball',moss,u+.326,y-.04,v,.43,.215,.46);
+     rock(u,v,.45,.355,.105+.02*sin(i),i,i%2?0xbab197:0x978b80);
+     rock(u+.338,v-.184,.171,.147,.074,i+1,0x878471);
      if(i%3===1){
        const a=u-.41,b=v+.423,h=ground(a,b);
-       put('box',slate,a,h+.123,b,.29,.624,.288,0,.4);
-       put('drum',brass,a,h+.375,b,.41,.072,.41);
-       put('drum',gold,a,h+.477,b,.265,.16,.265);
-       put('roof',teal,a,h+.658,b,.57,.234,.57);
-       put('gem',jade,a,h+.799,b,.11,.19,.11);
+       posts.push({x:a,y:h+.04,z:b,scale:.96+.05*sin(posts.length*2),yaw:.25*sin(posts.length*3)});
+       herbs(a-.27,b+.066,i);herbs(a+.244,b-.121,i+1);
+       rock(a-.14,b+.234,.132,.102,.084,i+3,0x989372);
      }
    }
  }
  for(let i=0;i<12;i++){
    const x=-25+(i%2?1:-1)*(3.81+.576*sin(i)),z=42+i*.383;
-   put('box',i%3?stone:edge,x,ground(x,z)+.07,z,.72,.55,.69,.19,i,.287);
+   rock(x,z,.577,.501,.367+.127*sin(i*11),i,i%3?0xaca287:0x888273);
+   rock(x+.28,z+.24,.283,.236,.201,i+2,0x798053);
+   if(i%3===0)herbs(x-.26,z+.418,i);
  }
  finish(root,'OldPostRoad');
+ return posts;
 }
 
 export function fogHarborView(parent,state){
@@ -184,23 +282,11 @@ export function fogHarborView(parent,state){
  root.name='FogHarbor';parent.add(root);
  kiln(root,shop);
  const fish=well(root,shop);
- stones(root,shop);
- const {put}=shop;
- put('bell',deep,0,.092,0,.79,.17,.79,PI);
- put('drum',brass,0,.189,0,.735,.068,.735);
- for(let i=0;i<6;i++){
-   const a=PI*i/3;
-   put('box',rust,.221*cos(a),.463,.221*sin(a),.038,.551,.038);
- }
- put('roof',teal,0,.794,0,.69,.22,.69);
- put('gem',gold,0,.973,0,.132,.227,.132);
- const lamp=shop.finish(parent,'LakeLamp');
- const lamps=new T.InstancedMesh(lamp.geometry,lamp.material,route.length);
- parent.remove(lamp);parent.add(lamps);lamps.name='HomecomingLights';
- lamps.frustumCulled=false;
+ const posts=stones(root,shop);
+ const drawLights=harborLights(root,parent,posts,state);
  shop.dispose();
  let turn=state.well?PI/2:PI,previous=0;
- const jewel=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),96);
+ const jewel=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),112);
  jewel.name='FogSignals';jewel.frustumCulled=false;parent.add(jewel);
  const matrix=new T.Object3D(),color=new T.Color();
  let count=0;
@@ -213,9 +299,9 @@ export function fogHarborView(parent,state){
    const t=still?0:clock;
    root.visible=show&&Math.hypot(p.x+25,p.z-51)<(low?43:59);
    jewel.visible=show&&(root.visible||state.lit);
-   lamps.visible=show&&state.lit;
-   if(!jewel.visible)return;
    count=0;
+   drawLights(t,p,low,show,spark);
+   if(!jewel.visible)return;
    if(root.visible){
      const target=state.well?PI/2:PI;
      turn=still?target:turn+(target-turn)*(1-Math.exp(-6*Math.max(0,clock-previous)));
@@ -235,26 +321,19 @@ export function fogHarborView(parent,state){
        spark(site.x+(j===2?0:j?.18:-.18),site.y+3.5,site.z+.76,.129,.139,j<state.beats?blue:0x916435);
      }
      if(state.lit){
-       spark(-25,5.58+.17*sin(t*2),44,.435,.96,fire);
+       const y=5.58+.17*sin(t*2);
+       spark(-25,y,44,.164,.481,fire);
+       spark(-25,y,44,.363,.103,pearl);
+       for(let j=0;j<8;j++){
+         const a=j*PI/4+t*.39;
+         spark(-25+.524*cos(a),y+.526*sin(a),44,.039,.073,j%2?fire:blue);
+       }
        const n=low?16:32;
        for(let i=0;i<n;i++){
          const f=(i/n+t*.215)%1,a=2*PI*f+i*2.23;
          spark(-25+1.61*cos(a),1.24+f*12,44+1.05*sin(a),.035,.134,i%3?blue:pearl);
        }
      }
-   }
-   if(state.lit){
-     // The lights run across the lake to the fisher's end of the quay.
-     for(let i=0;i<route.length;i++){
-       const {x,z}=route[i],y=.057+.048*sin(t*2+i);
-       matrix.position.set(x,y,z);matrix.rotation.set(.06*sin(t+i),i,.04*cos(t+i));matrix.scale.setScalar(1);
-       matrix.updateMatrix();lamps.setMatrixAt(i,matrix.matrix);
-       matrix.rotation.set(0,0,0);
-       spark(x,y+.462,z,.288,.433,fire);
-       spark(x,y+.456,z,.31,.199,pearl);
-       if(state.home)spark(x+.54,y+.514+.111*cos(t+i),z,.157,.288,blue);
-     }
-     lamps.instanceMatrix.needsUpdate=true;
    }
    jewel.count=count;
    jewel.instanceMatrix.needsUpdate=true;

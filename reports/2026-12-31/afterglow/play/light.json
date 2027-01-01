@@ -1,0 +1,57 @@
+{
+  "low": true,
+  "errors": [],
+  "runs": [
+    {
+      "after": "shadow",
+      "cleared": [
+        "balance",
+        "shadow"
+      ],
+      "coast": [
+        "balance",
+        "shadow"
+      ],
+      "ice": false,
+      "opened": false,
+      "pos": [
+        6,
+        55.3
+      ],
+      "sprouted": true,
+      "pressure": 0,
+      "detail": 3,
+      "leg": "sift",
+      "url": "/?chapter=4&after=shadow"
+    },
+    {
+      "after": "strata",
+      "cleared": [
+        "balance",
+        "shadow",
+        "sift",
+        "water",
+        "fire",
+        "strata"
+      ],
+      "coast": [
+        "balance",
+        "shadow",
+        "sift",
+        "water",
+        "fire"
+      ],
+      "ice": true,
+      "opened": true,
+      "pos": [
+        -9,
+        -8.7
+      ],
+      "sprouted": true,
+      "pressure": 0,
+      "detail": 3,
+      "leg": "knot",
+      "url": "/?chapter=4&after=strata"
+    }
+  ]
+}

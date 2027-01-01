@@ -1,0 +1,1979 @@
+{
+  "errors": [],
+  "balance": {
+    "photos": [
+      {
+        "pic": "balance-before",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "balance",
+        "time": 0.016800000000001092,
+        "camera": [
+          -14.010017550008353,
+          8.141681644223382,
+          82.74997714842662
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 86,
+        "triangles": 363771,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "balance",
+        "time": 2.1566000000000005,
+        "camera": [
+          -14.238430115382682,
+          8.141681644223382,
+          82.4525649539288
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 92,
+        "triangles": 379393,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-second",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "balance",
+        "time": 4.866700000000001,
+        "camera": [
+          -14.781328991986792,
+          8.141681644223382,
+          81.7456653750172
+        ],
+        "line": "풀밭에서 저울대가 솟았다. 한쪽 끝은 아직 바위 밑에 깔려 있다.",
+        "calls": 85,
+        "triangles": 356344,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "balance",
+        "time": 2.1567000000000007,
+        "camera": [
+          -19.506845995945504,
+          11.051681644223383,
+          87.67203285424678
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 110,
+        "triangles": 438555,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "balance",
+        "time": 2.1567000000000007,
+        "camera": [
+          -14.238448459923084,
+          8.141681644223382,
+          82.45254106780848
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 94,
+        "triangles": 390990,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "balance",
+        "time": 2.1567999999999996,
+        "camera": [
+          -14.238466804918998,
+          8.141681644223382,
+          82.45251718109505
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 79,
+        "triangles": 320097,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "balance",
+        "time": 2.1568000000000014,
+        "camera": [
+          -19.50681924282646,
+          11.051681644223383,
+          87.67201374487604
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 115,
+        "triangles": 458604,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "balance",
+        "time": 2.1567000000000007,
+        "camera": [
+          -14.238448459923084,
+          8.141681644223382,
+          82.45254106780848
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 91,
+        "triangles": 373755,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -4,
+          4.9079228724465604,
+          87.06299900199319
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 227,
+        "triangles": 901726,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -4,
+          4.9079228724465604,
+          87.06299900199319
+        ],
+        "line": "",
+        "calls": 247,
+        "triangles": 962083,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-balance.bin",
+      "awaken-balance.bin"
+    ],
+    "models": [
+      "balance_Pavement",
+      "balance_Beam",
+      "balance_Fulcrum",
+      "balance_Boulder",
+      "balance_Chest",
+      "balance_Cover",
+      "balance_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  },
+  "shadow": {
+    "photos": [
+      {
+        "pic": "shadow-before",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "shadow",
+        "time": 0.01669999999999891,
+        "camera": [
+          2.45094689,
+          16.93823481,
+          60.5777789
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 241,
+        "triangles": 755109,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "shadow",
+        "time": 2.1566000000000005,
+        "camera": [
+          2.5722792200000004,
+          16.71204738,
+          60.2931722
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 249,
+        "triangles": 774307,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-second",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "shadow",
+        "time": 4.866700000000001,
+        "camera": [
+          3.800679,
+          6.66,
+          36.961992
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 147,
+        "triangles": 539355,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "shadow",
+        "time": 2.156699999999999,
+        "camera": [
+          0.2802260624000006,
+          17.3262849082,
+          60.0847731063
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 138,
+        "triangles": 474997,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-second-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "shadow",
+        "time": 4.866699999999999,
+        "camera": [
+          3.12882159,
+          7.962,
+          38.63401032
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 117,
+        "triangles": 488487,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "shadow",
+        "time": 2.1566000000000005,
+        "camera": [
+          2.5722792200000004,
+          16.71204738,
+          60.2931722
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 254,
+        "triangles": 807735,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-second-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "shadow",
+        "time": 4.866599999999998,
+        "camera": [
+          3.8006419999999994,
+          6.66,
+          36.962016
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 158,
+        "triangles": 564345,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "shadow",
+        "time": 2.1566000000000005,
+        "camera": [
+          2.5722792200000004,
+          16.71204738,
+          60.2931722
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 224,
+        "triangles": 710120,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-second-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "shadow",
+        "time": 4.866700000000001,
+        "camera": [
+          3.800679,
+          6.66,
+          36.961992
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 133,
+        "triangles": 513061,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "shadow",
+        "time": 2.1733999999999996,
+        "camera": [
+          0.2826220448000001,
+          17.3241313764,
+          60.082683752600005
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 165,
+        "triangles": 546689,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-second-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "shadow",
+        "time": 4.866499999999999,
+        "camera": [
+          3.12873205,
+          7.962,
+          38.634068400000004
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 133,
+        "triangles": 512801,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "shadow",
+        "time": 2.1566000000000005,
+        "camera": [
+          2.5722792200000004,
+          16.71204738,
+          60.2931722
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 247,
+        "triangles": 770101,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-second-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "shadow",
+        "time": 4.866699999999999,
+        "camera": [
+          3.8006789999999997,
+          6.66,
+          36.961992
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 145,
+        "triangles": 538817,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          7.17531156539917,
+          15.646437058828354,
+          59.98979132791309
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 239,
+        "triangles": 819534,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          7.17531156539917,
+          15.646437058828354,
+          59.98979132791309
+        ],
+        "line": "",
+        "calls": 238,
+        "triangles": 817128,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-balance.bin",
+      "awaken-shadow.bin",
+      "awaken-balance.bin",
+      "awaken-shadow.bin"
+    ],
+    "models": [
+      "shadow_Tablet",
+      "shadow_Traveller",
+      "shadow_Sundial",
+      "shadow_Lake",
+      "shadow_Sail",
+      "shadow_Chest",
+      "shadow_Cover",
+      "shadow_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  },
+  "sift": {
+    "photos": [
+      {
+        "pic": "sift-before",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "sift",
+        "time": 0.016600000000000364,
+        "camera": [
+          23.40302784,
+          6.590249473626109,
+          53.89745024
+        ],
+        "line": "체의 지킴이가 눈을 뜨자, 들판의 모래가 가라앉았다.",
+        "calls": 107,
+        "triangles": 407895,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "sift",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "sift",
+        "time": 2.1567000000000007,
+        "camera": [
+          23.79338208,
+          6.590249473626109,
+          53.568730880000004
+        ],
+        "line": "체의 지킴이가 눈을 뜨자, 들판의 모래가 가라앉았다.",
+        "calls": 118,
+        "triangles": 429571,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "sift-second",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "sift",
+        "time": 4.866499999999999,
+        "camera": [
+          24.2876496,
+          6.590249473626109,
+          53.1525056
+        ],
+        "line": "추를 잃은 종이 서 있다. 그 곁의 검은 돌에는 쇳가루가 수염처럼 돋았다.",
+        "calls": 115,
+        "triangles": 421667,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "sift-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "sift",
+        "time": 2.1565000000000003,
+        "camera": [
+          21.415149648,
+          7.580249473626109,
+          55.571452928
+        ],
+        "line": "체의 지킴이가 눈을 뜨자, 들판의 모래가 가라앉았다.",
+        "calls": 95,
+        "triangles": 343628,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "sift-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "sift",
+        "time": 2.1567,
+        "camera": [
+          23.79338208,
+          6.590249473626109,
+          53.568730880000004
+        ],
+        "line": "체의 지킴이가 눈을 뜨자, 들판의 모래가 가라앉았다.",
+        "calls": 130,
+        "triangles": 425743,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "sift-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "sift",
+        "time": 2.1566000000000005,
+        "camera": [
+          23.79336384,
+          6.590249473626109,
+          53.56874624
+        ],
+        "line": "체의 지킴이가 눈을 뜨자, 들판의 모래가 가라앉았다.",
+        "calls": 110,
+        "triangles": 386932,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "sift-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "sift",
+        "time": 2.1565999999999996,
+        "camera": [
+          21.4151739072,
+          7.580249473626109,
+          55.5714324992
+        ],
+        "line": "체의 지킴이가 눈을 뜨자, 들판의 모래가 가라앉았다.",
+        "calls": 105,
+        "triangles": 367306,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "sift-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "sift",
+        "time": 2.1567,
+        "camera": [
+          23.79338208,
+          6.590249473626109,
+          53.568730880000004
+        ],
+        "line": "체의 지킴이가 눈을 뜨자, 들판의 모래가 가라앉았다.",
+        "calls": 118,
+        "triangles": 405683,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "sift-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          23,
+          4.98793175817523,
+          54.433810438368674
+        ],
+        "line": "체의 지킴이가 눈을 뜨자, 들판의 모래가 가라앉았다.",
+        "calls": 232,
+        "triangles": 733070,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "sift-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          23,
+          4.98793175817523,
+          54.433810438368674
+        ],
+        "line": "",
+        "calls": 229,
+        "triangles": 730091,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-shadow.bin",
+      "awaken-sift.bin",
+      "awaken-balance.bin",
+      "awaken-shadow.bin",
+      "awaken-sift.bin",
+      "awaken-balance.bin"
+    ],
+    "models": [
+      "sift_Belfry",
+      "sift_Bell",
+      "sift_Tongue",
+      "sift_Magnet",
+      "sift_Stand",
+      "sift_Chest",
+      "sift_Cover",
+      "sift_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  },
+  "water": {
+    "photos": [
+      {
+        "pic": "water-before",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "water",
+        "time": 0.0165,
+        "camera": [
+          -2.143329875000001,
+          7.24,
+          8.995492025
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 211,
+        "triangles": 709891,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "water",
+        "time": 2.1565999999999996,
+        "camera": [
+          -1.2781944500000009,
+          7.24,
+          9.707824310000001
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 218,
+        "triangles": 668548,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-second",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "water",
+        "time": 4.8666,
+        "camera": [
+          -3.610009999999999,
+          4.73,
+          12.01
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 184,
+        "triangles": 628442,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "water",
+        "time": 2.1565999999999996,
+        "camera": [
+          -3.5206152845000016,
+          7.7943999999999996,
+          7.861467415100002
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 156,
+        "triangles": 490328,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-second-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "water",
+        "time": 4.8667,
+        "camera": [
+          -6.047985909999999,
+          5.758900000000001,
+          10.635999999999997
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 140,
+        "triangles": 471912,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "water",
+        "time": 2.1568000000000005,
+        "camera": [
+          -1.278113600000001,
+          7.24,
+          9.70789088
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 228,
+        "triangles": 740533,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-second-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "water",
+        "time": 4.866700000000001,
+        "camera": [
+          -3.6099949999999987,
+          4.73,
+          12.01
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 198,
+        "triangles": 653544,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "water",
+        "time": 2.1567000000000007,
+        "camera": [
+          -1.2781540249999992,
+          7.24,
+          9.707857595
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 196,
+        "triangles": 632934,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-second-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "water",
+        "time": 4.866499999999999,
+        "camera": [
+          -3.6100249999999994,
+          4.73,
+          12.01
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 172,
+        "triangles": 535857,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "water",
+        "time": 2.1567000000000007,
+        "camera": [
+          -3.5205663702499983,
+          7.7943999999999996,
+          7.861507689950001
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 175,
+        "triangles": 528400,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-second-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "water",
+        "time": 4.8667,
+        "camera": [
+          -6.047985909999999,
+          5.758900000000001,
+          10.635999999999997
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 163,
+        "triangles": 512064,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "water",
+        "time": 2.1567000000000007,
+        "camera": [
+          -1.2781540249999992,
+          7.24,
+          9.707857595
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 216,
+        "triangles": 668198,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-second-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "water",
+        "time": 4.866700000000001,
+        "camera": [
+          -3.6099949999999987,
+          4.73,
+          12.01
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 186,
+        "triangles": 628338,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          23.433810438368678,
+          4.355258558683582,
+          3.0000000000000004
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 220,
+        "triangles": 711679,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          23.433810438368678,
+          4.355258558683582,
+          3.0000000000000004
+        ],
+        "line": "",
+        "calls": 217,
+        "triangles": 710694,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-water.bin",
+      "awaken-water.bin"
+    ],
+    "models": [
+      "water_Fountain",
+      "water_Spring",
+      "water_Wheel",
+      "water_Chest",
+      "water_Cover",
+      "water_Blossom"
+    ],
+    "sprouts": [
+      8,
+      true
+    ]
+  },
+  "fire": {
+    "photos": [
+      {
+        "pic": "fire-before",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "fire",
+        "time": 0.016899999999999638,
+        "camera": [
+          20.79519337,
+          6.843591188590748,
+          64.167533445
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 106,
+        "triangles": 378266,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.1565999999999996,
+        "camera": [
+          21.45272318,
+          6.843591188590748,
+          63.85524423
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 116,
+        "triangles": 394252,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-second",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "fire",
+        "time": 4.8666,
+        "camera": [
+          22.28550618,
+          6.843591188590748,
+          63.45971973
+        ],
+        "line": "흘러내리는 붉은 장막 뒤에 무언가 놓여 있다.",
+        "calls": 114,
+        "triangles": 383751,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.1567000000000007,
+        "camera": [
+          19.423442387500003,
+          7.6910911885907485,
+          64.81903704375
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 80,
+        "triangles": 296362,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.1567000000000007,
+        "camera": [
+          21.452753910000002,
+          6.843591188590748,
+          63.855229635
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 130,
+        "triangles": 436196,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.1567000000000007,
+        "camera": [
+          21.452753910000002,
+          6.843591188590748,
+          63.855229635
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 96,
+        "triangles": 341996,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.156699999999999,
+        "camera": [
+          19.4234423875,
+          7.6910911885907485,
+          64.81903704375
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 87,
+        "triangles": 326999,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.1567000000000007,
+        "camera": [
+          21.452753910000002,
+          6.843591188590748,
+          63.855229635
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 116,
+        "triangles": 393374,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          10.012267407029867,
+          12.44707944544509,
+          71.40931720793114
+        ],
+        "line": "다섯 지킴이가 모두 눈을 떴다.",
+        "calls": 265,
+        "triangles": 924711,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          10.012267407029867,
+          12.44707944544509,
+          71.40931720793114
+        ],
+        "line": "",
+        "calls": 282,
+        "triangles": 928135,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-balance.bin",
+      "awaken-shadow.bin",
+      "awaken-sift.bin",
+      "awaken-fire.bin",
+      "awaken-water.bin",
+      "awaken-balance.bin",
+      "awaken-shadow.bin",
+      "awaken-sift.bin",
+      "awaken-fire.bin",
+      "awaken-water.bin"
+    ],
+    "models": [
+      "fire_Kiln",
+      "fire_Shutter",
+      "fire_Winch",
+      "fire_Chest",
+      "fire_Cover",
+      "fire_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  },
+  "strata": {
+    "photos": [
+      {
+        "pic": "strata-before",
+        "width": 1280,
+        "height": 720,
+        "film": "heave",
+        "time": 0.016700000000000728,
+        "camera": [
+          -3.4994789999999996,
+          7.438350000000001,
+          -10.050688000000001
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 66,
+        "triangles": 364665,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata",
+        "width": 1280,
+        "height": 720,
+        "film": "heave",
+        "time": 2.1735999999999986,
+        "camera": [
+          -2.140632000000001,
+          8.5168,
+          -11.431103999999998
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 74,
+        "triangles": 408143,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-second",
+        "width": 1280,
+        "height": 720,
+        "film": "heave",
+        "time": 4.8664,
+        "camera": [
+          -0.2168000000000001,
+          5.956032,
+          -0.4832000000000001
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 92,
+        "triangles": 461999,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-390",
+        "width": 390,
+        "height": 844,
+        "film": "heave",
+        "time": 2.1567000000000007,
+        "camera": [
+          -3.0758719799999996,
+          8.364727,
+          -1.9840665599999987
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 88,
+        "triangles": 438972,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-second-390",
+        "width": 390,
+        "height": 844,
+        "film": "heave",
+        "time": 4.864299999999999,
+        "camera": [
+          -0.5565975000000005,
+          6.8369834,
+          3.9865974999999985
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 89,
+        "triangles": 435618,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-844",
+        "width": 844,
+        "height": 390,
+        "film": "heave",
+        "time": 2.156699999999997,
+        "camera": [
+          -2.151279000000002,
+          8.508349999999998,
+          -11.420287999999998
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 73,
+        "triangles": 411757,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-second-844",
+        "width": 844,
+        "height": 390,
+        "film": "heave",
+        "time": 4.866599999999998,
+        "camera": [
+          -0.21670000000000078,
+          5.956008000000001,
+          -0.48329999999999984
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 102,
+        "triangles": 471993,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "heave",
+        "time": 2.1569000000000016,
+        "camera": [
+          -2.151152999999999,
+          8.508450000000002,
+          -11.420416
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 74,
+        "triangles": 410687,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-second-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "heave",
+        "time": 4.866700000000001,
+        "camera": [
+          -0.21664999999999957,
+          5.955996,
+          -0.4833500000000015
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 90,
+        "triangles": 458642,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-768",
+        "width": 768,
+        "height": 1024,
+        "film": "heave",
+        "time": 2.156800000000003,
+        "camera": [
+          -3.0757699199999973,
+          8.364808000000004,
+          -1.984170240000001
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 88,
+        "triangles": 439548,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-second-768",
+        "width": 768,
+        "height": 1024,
+        "film": "heave",
+        "time": 4.866599999999998,
+        "camera": [
+          -0.5550450000000011,
+          6.836610800000001,
+          3.985045000000003
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 92,
+        "triangles": 454289,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-640",
+        "width": 640,
+        "height": 360,
+        "film": "heave",
+        "time": 2.1567000000000007,
+        "camera": [
+          -2.1512789999999997,
+          8.50835,
+          -11.420288
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 74,
+        "triangles": 410687,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-second-640",
+        "width": 640,
+        "height": 360,
+        "film": "heave",
+        "time": 4.866700000000001,
+        "camera": [
+          -0.21664999999999957,
+          5.955996,
+          -0.4833500000000015
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 92,
+        "triangles": 461999,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -14.8615907388231,
+          4.071217578479033,
+          -5.964590988549218
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 109,
+        "triangles": 463308,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -9,
+          3.4534059060918985,
+          -1.4229614885154875
+        ],
+        "line": "",
+        "calls": 103,
+        "triangles": 436846,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-strata.bin",
+      "awaken-strata.bin"
+    ],
+    "models": [
+      "strata_Arch",
+      "strata_Clock",
+      "strata_Hand",
+      "strata_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  },
+  "early": {
+    "photos": [
+      {
+        "pic": "early-before",
+        "width": 1280,
+        "height": 720,
+        "film": "orbits",
+        "time": 0.033299999999999275,
+        "camera": [
+          -4.242351,
+          5.62332,
+          -10.964642000000001
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 67,
+        "triangles": 323369,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early",
+        "width": 1280,
+        "height": 720,
+        "film": "orbits",
+        "time": 2.1567,
+        "camera": [
+          -3.116949,
+          6.4726799999999995,
+          -12.535958
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 63,
+        "triangles": 327357,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-second",
+        "width": 1280,
+        "height": 720,
+        "film": "orbits",
+        "time": 4.8666,
+        "camera": [
+          -1.6807020000000001,
+          7.55664,
+          -14.541284000000001
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 58,
+        "triangles": 324612,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-390",
+        "width": 390,
+        "height": 844,
+        "film": "orbits",
+        "time": 2.1565999999999996,
+        "camera": [
+          -4.4683531,
+          5.7150919999999985,
+          -4.778620200000002
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 74,
+        "triangles": 346447,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-second-390",
+        "width": 390,
+        "height": 844,
+        "film": "orbits",
+        "time": 4.8667,
+        "camera": [
+          -2.2420059500000002,
+          7.395353999999999,
+          -7.887104900000001
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 71,
+        "triangles": 321257,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-844",
+        "width": 844,
+        "height": 390,
+        "film": "orbits",
+        "time": 2.1565999999999996,
+        "camera": [
+          -3.1170020000000003,
+          6.472639999999999,
+          -12.535884000000001
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 63,
+        "triangles": 327933,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-second-844",
+        "width": 844,
+        "height": 390,
+        "film": "orbits",
+        "time": 4.866700000000001,
+        "camera": [
+          -1.6806489999999998,
+          7.55668,
+          -14.541358000000002
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 58,
+        "triangles": 324612,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "orbits",
+        "time": 2.1566000000000005,
+        "camera": [
+          -3.117002,
+          6.47264,
+          -12.535884000000001
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 63,
+        "triangles": 327357,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-second-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "orbits",
+        "time": 4.8666,
+        "camera": [
+          -1.6807020000000001,
+          7.55664,
+          -14.541284000000001
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 57,
+        "triangles": 317128,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-768",
+        "width": 768,
+        "height": 1024,
+        "film": "orbits",
+        "time": 2.1567999999999996,
+        "camera": [
+          -4.468188800000001,
+          5.715215999999999,
+          -4.778849600000001
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 75,
+        "triangles": 352779,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-second-768",
+        "width": 768,
+        "height": 1024,
+        "film": "orbits",
+        "time": 4.866699999999999,
+        "camera": [
+          -2.242005950000001,
+          7.395353999999999,
+          -7.887104900000001
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 73,
+        "triangles": 339901,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-640",
+        "width": 640,
+        "height": 360,
+        "film": "orbits",
+        "time": 2.1565999999999987,
+        "camera": [
+          -3.117002000000001,
+          6.472639999999998,
+          -12.535884
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 63,
+        "triangles": 327357,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-second-640",
+        "width": 640,
+        "height": 360,
+        "film": "orbits",
+        "time": 4.866599999999998,
+        "camera": [
+          -1.680702000000001,
+          7.556639999999999,
+          -14.541284000000001
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 58,
+        "triangles": 324612,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -11.694582675867336,
+          3.240299418849907,
+          -2.9037394238537155
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 91,
+        "triangles": 377466,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -9,
+          3.4534059060918985,
+          -1.4229614885154875
+        ],
+        "line": "",
+        "calls": 89,
+        "triangles": 369601,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-strata.bin",
+      "awaken-strata.bin"
+    ],
+    "models": [
+      "strata_Arch",
+      "strata_Clock",
+      "strata_Hand",
+      "strata_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  },
+  "thaw": {
+    "photos": [
+      {
+        "pic": "thaw-before",
+        "width": 1280,
+        "height": 720,
+        "film": "heave",
+        "time": 0.016599999999998546,
+        "camera": [
+          -3.4995420000000013,
+          7.4383,
+          -10.050624
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 71,
+        "triangles": 381209,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw",
+        "width": 1280,
+        "height": 720,
+        "film": "heave",
+        "time": 2.1565000000000003,
+        "camera": [
+          -2.151405,
+          8.50825,
+          -11.42016
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 73,
+        "triangles": 408061,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-second",
+        "width": 1280,
+        "height": 720,
+        "film": "heave",
+        "time": 4.883299999999999,
+        "camera": [
+          -0.20835000000000026,
+          5.954004,
+          -0.4916499999999999
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 92,
+        "triangles": 461999,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-390",
+        "width": 390,
+        "height": 844,
+        "film": "heave",
+        "time": 2.1565999999999987,
+        "camera": [
+          -3.0759740400000015,
+          8.364645999999999,
+          -1.9839628799999929
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 88,
+        "triangles": 438972,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-second-390",
+        "width": 390,
+        "height": 844,
+        "film": "heave",
+        "time": 4.866499999999999,
+        "camera": [
+          -0.5551125000000003,
+          6.836627,
+          3.9851124999999996
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 89,
+        "triangles": 435618,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-844",
+        "width": 844,
+        "height": 390,
+        "film": "heave",
+        "time": 2.1565000000000003,
+        "camera": [
+          -2.151405,
+          8.50825,
+          -11.42016
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 74,
+        "triangles": 411839,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-second-844",
+        "width": 844,
+        "height": 390,
+        "film": "heave",
+        "time": 4.866700000000001,
+        "camera": [
+          -0.21664999999999957,
+          5.955996,
+          -0.4833500000000015
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 102,
+        "triangles": 471993,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "heave",
+        "time": 2.1569000000000016,
+        "camera": [
+          -2.151152999999999,
+          8.508450000000002,
+          -11.420416
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 73,
+        "triangles": 410605,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-second-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "heave",
+        "time": 4.866499999999999,
+        "camera": [
+          -0.21675000000000022,
+          5.9560200000000005,
+          -0.48324999999999996
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 90,
+        "triangles": 458642,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-768",
+        "width": 768,
+        "height": 1024,
+        "film": "heave",
+        "time": 2.1567000000000007,
+        "camera": [
+          -3.0758719799999996,
+          8.364727,
+          -1.9840665599999987
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 88,
+        "triangles": 439548,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-second-768",
+        "width": 768,
+        "height": 1024,
+        "film": "heave",
+        "time": 4.866499999999999,
+        "camera": [
+          -0.5551125000000003,
+          6.836627,
+          3.9851124999999996
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 92,
+        "triangles": 454289,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-640",
+        "width": 640,
+        "height": 360,
+        "film": "heave",
+        "time": 2.1567000000000007,
+        "camera": [
+          -2.1512789999999997,
+          8.50835,
+          -11.420288
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 74,
+        "triangles": 410687,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-second-640",
+        "width": 640,
+        "height": 360,
+        "film": "heave",
+        "time": 4.866700000000001,
+        "camera": [
+          -0.21664999999999957,
+          5.955996,
+          -0.4833500000000015
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 92,
+        "triangles": 461999,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -14.8615907388231,
+          4.071217578479033,
+          -5.964590988549218
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 108,
+        "triangles": 460644,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -9,
+          3.4534059060918985,
+          -1.4229614885154875
+        ],
+        "line": "",
+        "calls": 104,
+        "triangles": 435178,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-strata.bin",
+      "awaken-strata.bin"
+    ],
+    "models": [
+      "strata_Arch",
+      "strata_Clock",
+      "strata_Hand",
+      "strata_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  }
+}

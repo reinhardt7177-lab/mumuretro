@@ -130,9 +130,19 @@ export function addBoard(scene, seg, side, title, body, glowHex, dim = false) {
   }
   scene.add(g);
 
-  let plaque=false,plaqueWeight=500,metrics=null,state={title,body,dim},foot;
+  let plaque=false,plaqueWeight=500,metrics=null,state={title,body,dim},foot,paintFace;
+  function redraw(){
+    const {title,body,dim}=state;
+    if(paintFace)metrics=paintFace(cv,title,body,dim,fit);
+    else if(plaque)metrics=paintPlaque(cv,title,body,dim,plaqueWeight);
+    else paint(cv,title,body,glowHex,dim);
+    tex.needsUpdate=true;
+  }
   return {group:g,face,back,get state(){return {...state};},get post(){return post;},get shell(){return[back,post,foot].filter(Boolean);},get metrics(){return metrics;},
     usePlaque(options={}){if(plaque)return;plaque=true;plaqueWeight=options.bodyWeight===700?700:500;cv.width=1024;cv.height=384;face.geometry.dispose();face.geometry=new THREE.PlaneGeometry(2.4,.9);face.position.set(0,1.35,.111);back.geometry.dispose();back.geometry=new THREE.BoxGeometry(2.62,1.10,.16);back.position.set(0,1.35,0);if(post){post.geometry.dispose();post.geometry=new THREE.BoxGeometry(.24,.74,.24);post.position.set(0,.55,-.06);}foot=new THREE.Mesh(new THREE.BoxGeometry(.82,.18,.64),back.material);foot.position.set(0,.09,-.03);g.add(foot);metrics=paintPlaque(cv,state.title,state.body,state.dim,plaqueWeight);tex.needsUpdate=true;},
-    set(t,b,d=false){state={title:t,body:b,dim:d};if(plaque)metrics=paintPlaque(cv,t,b,d,plaqueWeight);else paint(cv,t,b,glowHex,d);tex.needsUpdate=true;},
+    useFinish(painter,width,height){
+      paintFace=painter;cv.width=width;cv.height=height;redraw();
+    },
+    set(t,b,d=false){state={title:t,body:b,dim:d};redraw();},
   };
 }

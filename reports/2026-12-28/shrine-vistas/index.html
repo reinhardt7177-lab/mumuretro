@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무무 행성 · 여섯 사당의 풍경</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1723;color:#fff6dd;font:16px/1.6 system-ui,sans-serif;word-break:keep-all}
+main{max-width:1200px;margin:auto;padding:clamp(10px,3vw,36px)}
+nav,header,footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+header,footer{justify-content:space-between}
+header{border-bottom:1px solid #645439;padding:0 0 8px}
+h1,h2,p{margin:0}
+h1{font:700 clamp(18px,3vw,26px) Batang,serif}
+h2{font:700 clamp(19px,2.3vw,26px) Batang,serif;color:#f5cd82}
+button,a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;font:inherit;padding:5px 12px;color:inherit;border:1px solid #486072;background:#102638;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:#f5d89c;color:#132534}
+button:hover,a:hover{border-color:#ffce7c}
+nav{margin:10px 0}
+figure{margin:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;background:#06101b;border-radius:10px;overflow:hidden}
+img{min-width:0;max-width:100%;max-height:70vh;object-fit:contain}
+footer{margin:14px 0}
+p{color:#d7e2ed}
+small{color:#b3c2d2;display:block;margin:12px 0}
+@media(max-width:500px){button,a{padding:4px 9px}main{padding-top:16px}}
+</style></head>
+<body><main>
+<header><h1>무무 행성 · 여섯 사당의 풍경</h1><a id="original" href="shadow-gate.jpg">원본 보기 ↗</a></header>
+<nav id="places" aria-label="사당"></nav>
+<figure><img id="scene" src="shadow-gate.jpg" alt="그림자 사당의 입구"></figure>
+<footer><h2 id="title" aria-live="polite"></h2><nav id="modes" aria-label="화면"></nav></footer>
+<p id="caption"></p>
+<small>웹 2.0의 게임 화면입니다. 입구와 전당은 검사 위치로 이동한 뒤 게임 카메라로, 회랑은 같은 위치의 검수 카메라로 촬영했습니다. 입구에서는 전투와 초목, 전당에서는 퍼즐의 배치가 조금씩 달라집니다. 회랑 조명은 비교를 위해 저녁 하늘로 고정했습니다.</small>
+</main>
+<script>
+const halls={
+shadow:['그림자','달을 거는 누각','기둥 양옆의 초승달을 따라 안으로 들어가면 올빼미 뒤로 보랏빛 산과 푸른 폭포가 보입니다.'],
+sift:['체','바람을 가르는 이삭','이삭을 본뜬 첨탑 너머로 가을빛 계곡이 펼쳐집니다. 돌다리 위 풍차와 수로가 곡식의 길을 잇습니다.'],
+balance:['균형','황동 저울과 비취 유리','풀밭의 입구에 금빛 저울접시를 걸었습니다. 지붕으로 덮인 실내에는 저울을 중심으로 대칭을 이루는 유리창을 두었습니다.'],
+water:['세 모습','부두 위의 쌍등','나무 부두의 좁은 폭에 맞춘 푸른 등으로 입구를 표시했습니다. 얼음 봉우리와 밝은 푸른 창이 전당을 둘러쌉니다.'],
+fire:['흔들리는','불씨와 현무암','고개에는 불붙은 바위를, 용암 너머에는 봉화탑을 세웠습니다. 제단 양편의 창은 용광로처럼 빛납니다.'],
+strata:['시간','빛을 잇는 지층','빙하의 처마에는 눈이 내려앉았습니다. 회랑의 등불 아래로 층마다 다른 빛깔의 절벽이 이어집니다.']
+};
+const byId=id=>document.getElementById(id);
+let room='shadow',view='gate';
+function bar(element,items,current,choose){
+  element.replaceChildren(...Object.entries(items).map(([id,label])=>{
+    const b=document.createElement('button');
+    b.textContent=label;
+    b.setAttribute('aria-pressed',String(current===id));
+    b.onclick=()=>{choose(id);show();element.querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+    return b;
+  }));
+}
+function show(){
+  const views={'gate-old':'입구 이전',gate:'새 입구','entry-old':'회랑 이전',entry:'새 회랑','hall-old':'전당 이전',hall:'새 전당'};
+  if(room==='shadow')Object.assign(views,{portrait:'폰 세로',wide:'폰 가로'});
+  const [name,title,caption]=halls[room],file=room+'-'+view+'.jpg';
+  byId('original').href=file;
+  byId('scene').src=file;
+  byId('scene').alt=name+' 사당 · '+title+' · '+views[view];
+  byId('title').textContent=title;
+  byId('caption').textContent=caption;
+  bar(byId('places'),Object.fromEntries(Object.keys(halls).map(k=>[k,halls[k][0]])),room,id=>{room=id;if(['portrait','wide'].includes(view))view='gate'});
+  bar(byId('modes'),views,view,id=>view=id);
+}
+show();
+</script></body></html>

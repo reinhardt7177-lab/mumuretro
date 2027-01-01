@@ -4,8 +4,10 @@ import {pickApproach} from './streamPolicy.js';
 import {stageDoor,cancelApproach} from './RoomModelLoader.js';
 import {prepareDepth} from './prepareDepth.js';
 import * as T from 'three';
-import {bindFolio,openFolio,icon,placeNames} from './atlas.js';
+import {bindFolio,openFolio,icon,emblem,destinationStatus,directBattle,finalNote,placeNames} from './atlas.js';
 import {buildKid,animateLimbs} from '../sphere/Character.js';
+import {atmosphere} from './air.js';
+import {detail as artLevel,load as artBudget,panel as artPanel,motion as artTime} from './artDirection.js';
 import {valley,lake,groundShade} from './valley.js';
 import {bellTrail} from './bellTrail.js';
 import {windMail} from './windMail.js';
@@ -14,7 +16,8 @@ import {postArt,mountainArt,wharfArt,canopyArt,compassArt,budArt,armoryArt,rimeA
 import {windPosts} from './swallows.js';
 import {slipstream} from './slipstream.js';
 import {walkingGuide} from './guidance.js';
-import {itinerary} from './itinerary.js';
+import {itinerary,shipLead} from './itinerary.js';
+import {serviceNote,repairs} from './engine.js';
 import {nextAction,milestones,questNames} from './travelNotes.js';
 import {postOffice} from './postOffice.js';
 import {bookmark,recoverScene} from './sceneMemory.js';
@@ -27,8 +30,8 @@ import {sunbreak} from './sunbreak.js';
 import {residentDetail} from './model.js';
 import {windrose} from './windrose.js';
 import {landmarks} from './landmarks.js';
-import {ground,clamp,smooth,atGate,gateAxis} from './ground.js';
-import {fieldwork,inherit,area as plain,land as meadowY,PORT,BERTH,TREE,FIRE,BELL,NEST,mapScrap} from './field.js';
+import {grass as grassAt,road as roadAt,ground,clamp,smooth,atGate,gateAxis} from './ground.js';
+import {trail as fieldPath,fieldwork,inherit,area as plain,land as meadowY,PORT,BERTH,TREE,FIRE,BELL,NEST,mapScrap} from './field.js';
 import {RULES} from '../data/forage.js';
 import {INGREDIENTS,RECIPES} from '../data/recipes.js';
 import {explorer,advance,blocked} from './travel.js';
@@ -83,6 +86,9 @@ import {canReceive,returnNote,windward} from './returnLetter.js';
 import {warped,guardian,unseal,releaseStamps,liberated,goddessPages} from './unseal.js';
 import {stir,order,SUN} from './stir.js';
 import {stirred} from './stirred.js';
+import {clockScene,returnPreview} from './afterglow.js';
+import {warmInstrument,flock,glacierTime,courtyards} from './awakened.js';
+import {sideTrails,writeLeads,thirdLeaf} from './shoreNotes.js';
 import {duration,caption,frameShot,chimes,MORNING,CARD} from './scenes.js';
 import {signalScore,signalTime,farewellLine} from './signalScore.js';
 import {restoreEcho,remembered,deliver,postscript,replyToWind,windWords,answerFrom,threadLog} from './postmark.js';
@@ -97,7 +103,7 @@ import {ferry,passageState,passage} from './ferry.js';
 import {battleView} from './battle.js';
 import {counterWind} from './counterWind.js';
 import {snowFrame} from './moonFrame.js';
-import {moonLesson} from './moonLesson.js';
+import {moonLesson,storyCoach} from './moonLesson.js';
 import {restTime} from './crown.js';
 import {HIGH,SWING,duel,fence,aloft,bladeStep,DODGE_WAIT,RETURN_TIME,LAST_STEP,LANE,DIZZY,facesRock} from './duel.js';
 import {BLOOM,REFILL,CHAMBER,QUICK_OPEN,QUICK_CLOSE,releaseCue} from './arsenal.js';
@@ -127,6 +133,9 @@ const endingPreview=chapter==='6'&&params.has('echo');
 const preview=!practice&&/^[2-6]$/.test(chapter)?Number(chapter):0;
 // 전투 연습 바로 가기는 저장과 분리된 4장 미리보기에서만 한 번 실행한다.
 const rehearsal=preview===4&&gates.find(g=>g.id===params.get('court'));
+// Open an actual puzzle on the disposable chapter-four journey. The
+// existing court link still starts a boss fight and takes precedence.
+const walkIn=preview===4&&!rehearsal&&gates.find(g=>g.id===params.get('shrine'));
 // ?ridge opens just before the first flight. No preview can import a
 // player's earlier quest state, route, photo album or progress.
 const summit=params.has('ridge')&&!practice&&!params.has('chapter');
@@ -143,7 +152,8 @@ let data=summit||spar?{kit:true,landed:true}:book.coast;
 // 제4장 미리보기에서는 사당 문 앞에서 E를 누르면 푼 것으로 친다. 해안이 바뀌는 모습을 바로 보기 위해서다.
 // 제5장은 사당 여섯을 모두 풀고 나온 자리에서, 종장(6)은 눈언덕까지 읽고 마을로 돌아온 자리에서 시작한다.
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const staged=preview>=5?gates.map(g=>g.id):[];
+const returning=returnPreview(preview,params.get('after'),rehearsal||walkIn);
+const staged=returning?.cleared??(preview>=5?gates.map(g=>g.id):[]);
 if(preview>=4)Object.defineProperty(book,'cleared',{get:()=>staged});
 const classic=!params.has('pilot');
 const floraReady=postArt();
@@ -165,7 +175,8 @@ if(fresh)import('./starship.js').then(m=>m.prefetch()).catch(()=>{});
 if(practice)data={kit:true,arrived:true,met:true,fixed:true,open:true,sent:true,glacier:true,cleared:[false,false,true],stamped:true};
 if(preview)data={kit:true,arrived:true,met:true,fixed:true,open:true,sent:true,glacier:true,bread:1};
 if(preview>=3)Object.assign(data,{bread:2,cleared:[false,false,true],sheets:[true,true,true],stamped:true,replied:true});
-if(preview>=4)Object.assign(data,{crowned:true,glacier:preview===5||!!rehearsal?.ice});
+if(preview>=4)Object.assign(data,{crowned:true,glacier:preview===5||!!(rehearsal||walkIn)?.ice});
+if(returning)Object.assign(data,returning.data);
 if(preview>=5)Object.assign(data,{erased:[...order],stirred:[...order]});
 if(preview===6)Object.assign(data,{hill:{seen:[...eras],string:2}});
 // This shortcut replays a completed send with sample questions. Keep the
@@ -178,6 +189,7 @@ const purified=releaseStamps(data.purified,book.cleared);
 const mill=restore(data),fx=chimes();
 let up=mill.met&&!data.glacier&&data.up===true,film=null;
 const sown=seeds(data.seeds);
+const coach=storyCoach();
 const combat=duel({...data,hearts:sown.hearts},combatEvent),lettersState=letters(data,mill,combat.won);
 combat.rehearsal=practice;
 if(spar){setPartner(combat.foes[0],lesson);combat.recover();combat.cold=lesson.kind==='water'}
@@ -213,12 +225,14 @@ scene.add(sun,sun.target,ambient);
 let dusk=0,hush=0,night=false,sat=false;
 const explorerModel=buildKid({jacket:0x648249,hasCap:false,scarf:0xff5319});
 let avatar=explorerModel;
+let gateNotice=false;
 let yaw=0,pitch=.22,clock=0,previous=0,notice='',until=0,arrived=mill.met||ice||data.arrived===true;
 const note=$('note'),MUSIC_KEY='mumuplanet.audio.music.v1',music=score(()=>fx.device);
 const audioStory=signalScore(fx);
 try{music.on=localStorage.getItem(MUSIC_KEY)!=='off'}catch{}
 // 사당은 해안과 같은 엔진에서 열린다. 여섯 곳의 규칙은 temple.js가 돌리고 여기서는 화면과 조작만 잇는다.
 let temple=null,pressed={};
+let tabletUntil=0;
 const TOUCH_KEYS=/(^|· |\/ )[EQR] (— )?/g;
 let temples=null,shrineManager=null,stagedGate=null;
 const chime={glass:i=>fx.glass(i),crank:()=>fx.start('set'),land:()=>fx.start('snap'),open:()=>fx.start('freeze'),click:()=>fx.start('set'),route:()=>fx.start('stir'),sail:()=>fx.start('ride'),ring:()=>fx.start('stir'),bump:()=>fx.start('snap')};
@@ -226,6 +240,12 @@ let craft=null,cabin=null,bulk=[];
 let numbers=data.deck?.set;
 const chat=$('chat');
 const {pace,report}=bindDisplay(renderer,visiting,resize),specks=thin();
+const inspectArt=artPanel(renderer,params);
+const climate=atmosphere({grass:grassAt,road:roadAt,land:meadowY,trail:fieldPath,camera,
+ occupied:(x,z,wild)=>wild
+   ?field.sites.some(s=>(x-s.x)**2+(z-s.z)**2<(s.trap?23:4))
+   :blocks.some(b=>Math.abs(x-b.x)<b.w*.75+.22&&Math.abs(z-b.z)<b.d*.75+.22)
+});
 let tall=innerHeight,beat=false,lastDepth=-1;
 const viewSize=new T.Vector2();
 resize();window.addEventListener('resize',resize);
@@ -323,12 +343,15 @@ sun.layers.enable(3);scene.children.find(o=>o.isHemisphereLight).layers.enable(3
 const blocks=[...harbour.blocks,...village.blocks,...launch.blocks,...people.blocks,...race.blocks,...quay.blocks,...locals.town,...locals.props,...harborWalls];
 const places=stir(blocks,()=>book.cleared,data.erased,stirEvent);
 // 사당 안에서 창을 닫았다면 해안이 바뀌는 장면을 아직 못 본 것이다. 예전 저장에는 이 칸이 없어 조용히 지나간다.
-const unseen=places.wake().filter(id=>data.stirred&&!data.stirred.includes(id));
+const unseen=places.wake().filter(id=>Array.isArray(data.stirred)&&!data.stirred.includes(id));
 const thaw=frost(blocks,data.posts,places.vents),lakeside=new T.Group(),drawFloes=floes(lakeside,thaw);
 port.add(lakeside);lakeside.traverse(o=>o.layers.enable(3));
 const minnows=fishingHole(lakeside,thaw);
 let pool=restorePool(data.pool,thaw.found,combat.crowned);
 const drawStir=stirred(port,places);
+const postSwallows=flock(port,book),timeArch=glacierTime(snow,book);
+const flowersAtDoors=courtyards(port,snow,book);
+let clockSeen=data.clockSeen===true;
 if(sailing)await nextFrame();
 const [atlasModels,dial]=await Promise.all([floraReady,dialReady]);
 const paths=practice?null:shrinePaths(port,snow,blocks,iceBlocks,book,atlasModels?.reliefs,landscapeArt?.pigment,dial,await wingsReady);
@@ -455,20 +478,28 @@ const loadTemple=()=>temples??=import('./temple.js').then(m=>{return m.temples({
    save();return true;
  },
  onLeave(from,done){
+   tabletUntil=0;
    $('fight').hidden=true;$('hurt').hidden=true;
    temple=null;document.body.classList.remove('inside');text('start','나루로');
    flight={mist:1,landed:true};previous=0;resize();book.returnHome();stopMoving();
    const gate=gates.find(g=>g.id===from),axis=gateAxis(gate);
    if(Math.hypot(p.x-gate.x,p.z-gate.z)<.4)Object.assign(p,atGate(gate,Math.sign(p[axis]-gate[axis])||1));
+   // Normal journeys get the orb from the save adapter. A chapter link
+   // owns a temporary list instead, and can still reveal the real site.
+   if(preview===4&&done&&(walkIn||returning)&&!staged.includes(from))staged.push(from);
    save();rouse();
  },
  openChat})}).then(t=>shrineManager=t).catch(error=>{temples=null;throw error});
-function openChat(who,line,label,next,scene){
+function openChat(who,line,label,next,scene,alternative){
  if(who===null){shutChat();return}
  if(scene)chat.dataset.scene=scene;else delete chat.dataset.scene;
  chat.scrollTop=0;
  controls.clear();text('who',who);text('words',line);
  const b=document.createElement('button');b.textContent=label;b.onclick=next;$('answers').replaceChildren(b);
+ if(alternative){
+   const later=document.createElement('button');later.textContent=alternative.label;
+   later.onclick=alternative.choose;$('answers').append(later);
+ }
  if(!chat.open)chat.showModal();
  b.focus({preventScroll:true});
 }
@@ -489,7 +520,8 @@ async function visit(id){
    while(clock-begun<.42)await new Promise(requestAnimationFrame);
    place.sound(!fx.muted);
    await place.enter(id);book.enter(id);
-   if(place.cleared&&['balance','fire'].includes(id))place.challenge(()=>place.leave());
+   if(!place.cleared)warmInstrument(id);
+   if(place.cleared&&directBattle(id))place.challenge(()=>place.leave());
    temple=place;document.body.classList.add('inside');text('start','사당 밖으로');
  }catch(error){
    console.error('사당',error);if(!temples||!(await temples.catch(()=>0)))temples=null;if(book.inside)book.returnHome();
@@ -505,8 +537,13 @@ function stepTemple(dt){
  // Integrate collisions in short steps. Rigging, deck signs and sails only
  // need one sample for the image we present. Keep interaction order intact.
  const walking=n>1&&temple.ship&&!temple.flying&&!temple.film&&!chat.open&&!now.action;
+ // Preserve every collision step and all initial action/hand contacts.
+ // The free walk only needs one sampled skeleton per displayed image.
+ const stride=n>1&&temple.room&&!temple.battle&&!chat.open&&!now.action&&!now.power&&!now.recover&&!move.jump&&
+   !avatar.userData.carrying&&!avatar.userData.workContact&&!avatar.userData.navigator?.poseLayer?.use;
  for(let i=0;i<n&&temple;i++)temple.step(dt/n,{x:-move.x,y:-move.z,run:move.run,
    battlePoseDt:temple.battle?(i===n-1?dt:0):undefined,
+   roomPoseDt:stride?(i===n-1?dt:0):undefined,
    deckPoseDt:walking?(i===n-1?dt:0):undefined,jump:i===0&&move.jump,...(i===0?now:{})});
 }
 // Repeated hidden/disabled writes still invalidate element styles in Chrome.
@@ -516,6 +553,7 @@ function setHidden(id,hidden){
  if(el.hidden!==hidden)el.hidden=hidden;
 }
 function templeHud(){
+ if(temple.room)setHidden('chapter',true);
  if(temple.battle){
    const s=temple.battle,{name,goal,clue,prompt,move,max}=temple.battleHud;
    const touch=touching(),small=innerWidth<=760||innerHeight<=530;
@@ -562,8 +600,8 @@ function templeHud(){
  const touch=touching(),words=touch?prompt?.replace(TOUCH_KEYS,'$1'):prompt;
  const mark=temple.errand?.(),at=temple.actor.position;
  const angle=mark?Math.atan2(mark.x-at.x,at.z-mark.z):0;
- const signal=temple.distress;
- text('place',signal?.source??temple.name);text('goal',signal?.goal??temple.goal);
+ const signal=temple.distress,task=temple.task;
+ text('place',signal?.source??temple.name);text('goal',signal?.goal??task??temple.goal);
  text('metres',mark?Math.ceil(Math.hypot(mark.x-at.x,mark.z-at.z))+'m':'');
  $('needle').style.transform='rotate('+(angle+temple.actor.camYaw)+'rad)';
  setHidden('use',!offer);
@@ -578,12 +616,15 @@ function templeHud(){
  }
  const more=offer?rest.join(' · '):words||'';
  const learning=temple.ship&&!temple.film&&!temple.flying&&!temple.state.book&&temple.state.crank===0;
+ // Keep the compass reading live as a gate opens, including on the bridge.
+ const tablet=task&&clock<tabletUntil&&(temple.hint()||temple.goal);
  const line=signal?.line|| (temple.powering?(clock<until?notice:more||(touch?'금빛 장치를 찾아요 · 수첩에 단서가 있어요':'금빛 장치를 찾아요 · N 수첩에서 단서 보기')):
+   temple.maintenance&&!temple.flying?(more||(clock<until?notice:offer?'':touch?'정비는 선택이에요 · 오른쪽 손잡이로 출항':'N 수첩에 장치 단서 · 오른쪽 손잡이로 출항')):
    temple.voyage?.intro?(touch?'왼쪽 스틱으로 별고리를 따라가요':'WASD로 별고리를 따라가요'):
    temple.shortcut?(touch?'갑판을 둘러보려면 앞으로 걸어가세요':'W로 갑판 탐험 · 난간에서 소포 건지기'):
    learning?offer?'':at.z>6.5?
    (touch?'왼쪽 스틱으로 금빛 길을 따라가세요':'WASD로 금빛 길을 따라가세요'):
-   '난간 옆 금빛 손잡이로 다가가세요':clock<until?notice:more);
+   '난간 옆 금빛 손잡이로 다가가세요':clock<until?notice:tablet||more);
  $('hint').classList.toggle('over',!!line&&offer);text('hint',chat.open?'':line);
  if(!temple.ship)return;
  // 범선의 짧은 장면은 해안의 장면과 같은 자막 창을 쓴다. 수첩은 소포를 연 뒤에야 생긴다.
@@ -609,6 +650,7 @@ async function voyageOut(gentle,models=atlasModels){
          spawn('ridge');save();say('다시 바람을 타고 오세요. 켠 불은 그대로 남아 있어요.',5);
          faraway=others=null;return;
        }
+       if(cabin?.maintenance)generator=structuredClone(cabin.state);
        if(to){comeDown(to);return}
        const rescued=!landed&&!cabin.state.read;
        signalSeen=true;flight={mist:1,landed:true};landed=true;arrive(rescued);save();
@@ -632,7 +674,10 @@ const beside=()=>(wild?'field':ice?'ice':'dock')===berth,shore={dock:blocks,fiel
 const letterState=()=>({cleared:book.cleared,purified,answered:last.sent,first:last.pages[0]?.text});
 let letterRead=data.letterRead===true&&canReceive(letterState());
 const mail=windMail(data.windMail,bells,letterRead);
-const cabinFor=()=>({...letterState(),powering:last.powering,outfit:closet.worn.id,read:letterRead,receive(){letterRead=true;save()},at:berth,ports:['dock','field',...(mill.sent?['ice']:[])]});
+const canService=()=>mill.sent&&!last.sent&&!last.powering;
+const side=sideTrails({places,mail,fog:fogPort,bells,letterRead:()=>letterRead,saved:data.side,
+ service:()=>canService()&&!last.flying?shipLead(berth):null});
+const cabinFor=()=>({...letterState(),powering:last.powering,maintenance:canService(),outfit:closet.worn.id,read:letterRead,receive(){letterRead=true;save()},at:berth,ports:['dock','field',...(mill.sent?['ice']:[])]});
 // The same hull plays the future traveller. Finish that rehearsal before
 // giving the deck back to the player, then keep it warm for the last shot.
 async function returnToEngine(){
@@ -645,7 +690,7 @@ async function returnToEngine(){
    deck.enter(cabinFor(),generator??{set:numbers});
    temple=deck;numbers=deck.state.set;
    document.body.classList.add('inside','starship');text('start','바람고개로');
-   save();say('여섯 여신의 빛을 엔진에 모으자. 금빛 장치부터 살펴보자.',6);
+   save();say(repairs(deck.state)<4?'여섯 구슬의 빛을 모으자. 아직 어두운 장치가 있다.':deck.state.lit[4]?'다섯 불이 돌아왔다. 금빛 손잡이를 당기자.':'미리 켠 네 불이 빛난다. 항로 고리만 남았다.',6);
  }catch(error){
    console.error('마지막 항해',error);last.disembark();spawn('ridge');
    say('범선에 닿지 못했어요. 바람을 타고 다시 올라가세요.',6);
@@ -671,9 +716,11 @@ async function toStars(){
  alongside();flight={mist:1,landed:false};
  try{
    const deck=await deckReady;if(!deck)throw Error('갑판을 준비하지 못했다');
-   deck.enter(cabinFor(),{set:numbers});numbers=deck.state.set;temple=deck;save();
+   deck.enter(cabinFor(),canService()&&generator||{set:numbers});
+   if(side.active?.key==='service')side.clear();
+   numbers=deck.state.set;temple=deck;save();
    document.body.classList.add('inside','starship');text('start','별로 내려가기');
-   say('점화 손잡이를 당기면 다시 떠나요',5);
+   say(temple.maintenance?'원할 때 정비하세요. 오른쪽 손잡이로 언제든 떠날 수 있어요.':'점화 손잡이를 당기면 다시 떠나요.',5);
  }catch(error){console.error('우주 범선',error);say('범선이 떠오르지 않았어요. 연결을 확인하고 다시 해 보세요.',6)}
  previous=0;pressed={};flight.landed=true;
 }
@@ -706,12 +753,14 @@ function openLog(){
 }
 function save(){
  if(practice||spar||film?.replay)return;
- const atGateShot=(film?.id==='stir'||film?.id==='hours')&&paths?.near(p,ice);
+ const atGateShot=(film?.id==='stir'||film?.id==='hours'||film?.id==='orbits'||film?.id==='heave')&&paths?.near(p,ice);
  const anchor=atGateShot||nearGate()?{x:p.x,z:p.z,yaw}:null;
  // A return button changes the nearest safe starting point, not the
  // chapter the traveller has reached. Never persist arbitrary fall points.
  const rest=wild||ice||up||ship.aboard?null:p.z>85?'harbour':p.kit&&p.z>38?'ridge':null;
- return book.saveCoast({fogHarbor:fogPort.state,windMail:{...mail.state},windBells:[...bells.heard],landed,berth,rest,interrupted:bookmark(film??cue),signal:signalSeen,echo,letterRead,purified:[...purified],postcards:post.cards.save(),generator:temple?.powering?temple.state:generator,deck:landed?numbers&&{set:numbers}:cabin?.state,aboard:landed&&!!temple?.ship,kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],pool,sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,seeds:sown.save(),field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
+ // Snapshot the cabinets before the shared ship is re-dressed for the ending.
+ if(temple?.maintenance||temple?.powering)generator=structuredClone(temple.state);
+ return book.saveCoast({clockSeen,side:side.save(),fogHarbor:fogPort.state,windMail:{...mail.state},windBells:[...bells.heard],landed,berth,rest,interrupted:bookmark(film??cue),signal:signalSeen,echo,letterRead,purified:[...purified],postcards:post.cards.save(),generator,deck:landed?numbers&&{set:numbers}:cabin?.state,aboard:landed&&!!temple?.ship,kit:p.kit,arrived,up,glacier:ice,anchor,posts:[...thaw.found],pool,sheets:[...blizzard.found],erased:[...places.found],stirred:[...places.woken],hill:hill.save(),last:last.save(),outfit:closet.save(),steed:pony.save(),hung,seeds:sown.save(),field:{...field.save(),here:wild},...mill,...lettersState,...combat.save()});
 }
 function spawn(at){
  const kit=p.kit;
@@ -986,19 +1035,27 @@ function stirEvent(event,id){
  if(event==='page'){
    save();
    const all=places.whole;
-   talk({id:'erased'},{text:erasedNotes[id],choices:[all?['다섯 장을 나란히 놓기','sewn']:['종이를 수첩에 끼우기','close']]});
+   talk({id:'erased'},{text:erasedNotes[id]+'\n종이를 걷자 가느다란 흰 깃이 남았다.',choices:[all?['다섯 장을 나란히 놓기','sewn']:['종이를 수첩에 끼우기','close']]});
  }
 }
 // 사당을 새로 풀고 나왔으면 해안이 바뀌는 장면부터 보여 준다.
 function rouse(){
  if(book.cleared.includes('strata'))prepareFinale();
- const [site,...next]=[...unseen.splice(0),...places.wake()];
+ const fresh=[...unseen.splice(0),...places.wake()];
+ side.arrive(fresh);
+ const [site,...next]=fresh;
  if(site)play('stir',{site,next,freed:purified.has(site),last:!book.cleared.includes('strata')&&canVisit('strata',book.cleared)});
 }
 // 루미라와 겨루던 날을 떠올리는 동안에는 언덕이 아직 없다.
 function mound(){
  const past=combat.trial||combat.queen.calm||cue?.id==='wake'||film?.id==='moth'||film?.id==='wake';
- if(ice&&!past&&!hill.opened&&!practice&&!film&&!cue&&!chat.open&&!ship.aboard&&combat.crowned&&book.cleared.includes('strata')){hill.open();play('heave')}
+ if(ice&&!past&&!practice&&!film&&!cue&&!chat.open&&!ship.aboard&&!combat.foe){
+   const cut=clockScene(book.cleared,combat.crowned,hill.opened,clockSeen);
+   if(cut){
+     if(cut==='heave')hill.open();
+     play(cut,{remembered:clockSeen});
+   }
+ }
  hill.show(!past);
 }
 function openLeaf(step=hill.imprint?'again':'start'){
@@ -1061,7 +1118,10 @@ function talk(person,page){
  if(!page&&last.on&&wonder[id])choices.splice(-1,0,[wonder.ask,'wonder']);
  if(!page&&last.sent&&id==='captain')choices.splice(-1,0,['소포 띄우던 밤 다시 보기','encore']);
  if(!page&&id==='keeper'&&hill.opened&&!hill.done)choices.unshift([hillTalk.ask,'mound']);
- if(!page&&id==='porter')choices.splice(-1,0,[mail.ask(letterRead),'windMail']);
+ if(!page&&id==='porter'){
+   choices.splice(-1,0,[mail.ask(letterRead),'windMail']);
+   if(mail.state.read&&!field.song)choices.splice(-1,0,['지도 한쪽이 비었어','swallowPaths']);
+ }
  const memory=!page&&fogPort.ask(id);
  if(memory)choices.splice(-1,0,[memory,'fogStory']);
  portraitTalk.set(id,line,clock);
@@ -1132,6 +1192,7 @@ function choose(key){
  }
  const replies={
    ...Object.fromEntries(order.map(at=>[at,shoreTalk[at].say])),
+   swallowPaths:'내 지도엔 길이 세 줄이나 없어. 별들판 제비들이 어디로 나는지 본 적 있어? 나는 날개를 따라가다가 지도를 거꾸로 들고 말았지!',
    sewn:erasedAll,mound:hillTalk.say,wonder:wonder[speaker?.id],
    lakeTip:'앞사람이 걸어 둔 우체통이래. 물에서는 못 올라가. 바위가 미끄러워서 다들 허탕만 쳤어. 겨울에 언 호수를 걸어 다녔다는 얘기는 들었지만.',
    frostTip:'물이면 어디든 돼. 나는 물레만 보느라 써 볼 생각을 못 했네. 호수에도 물은 많잖아?',
@@ -1173,6 +1234,7 @@ function jolt(seconds,buzz,push=0,art=combat.art){
  vibrate(art,buzz,.3+push*.7);
 }
 function combatEvent(event,e,artId){
+ if(!practice&&!spar)coach.event(event,e);
  if(event==='hurt')save();
  const returning=artId==='sword'&&combat.riposte;
  const landed=['hit','victory','counter','veil'].includes(event);
@@ -1518,19 +1580,25 @@ function battleHud(){
      foe.mode==='wind'?(foe.radial?'충격파 · 회피!':'별똥별 · 회피!'):foe.shield?'보랏빛 막에 싸였다':
      foe.air?(compact?combat.blowing?'날개바람 · ':'머리 위 보석 ':
        (combat.blowing?'날개바람':'높이 떠 있다')+'  ·  머리 위 보석 ')+'◆'.repeat(foe.feathers):'내려앉았다!';
-   if(foe.pattern&&foe.mode==='wind'&&!foe.storm&&clock>=remarkUntil)tell=warning(foe);
+   if(foe.mode==='wind'&&!foe.storm)tell=foe.pattern?warning(foe):foe.radial?'충격파 · 회피!':'별똥별 · 회피!';
    if(foe.storm&&combat.shelter(p))tell='바람이 닿지 않는다';
-   if(foe.air&&p.y>=HIGH)tell=foe.facets?'보석의 금 · '+foe.facets+' / 3':(marked?'별무늬 · ':'눈높이 · ')+'◆'.repeat(foe.feathers);
+   if(foe.mode!=='wind'&&foe.air&&p.y>=HIGH)tell=foe.facets?'보석의 금 · '+foe.facets+' / 3':(marked?'별무늬 · ':'눈높이 · ')+'◆'.repeat(foe.feathers);
    else if(foe.air&&foe.mode!=='wind'&&combat.blowing&&blizzard.at(p.x,p.z,p.y).lift>.22)tell='발밑에 오르는 바람';
    if(exposed)tell=plunge?'내려앉았다 · 낙하 베기':combat.dive?.landed?'낙하 베기!':
      marked?'내려앉았다 · 별무늬':combat.beat?'지금 한 번 더!':'내려앉았다!';
    if(magic)tell=spellHint(foe,arm,tell);
    if(practice){
-     const coach=moonLesson(combat,p,blizzard,yaw,touch,controls.pad.active,compact,plunge);
-     if(coach)tell=coach.line;
-     highlight(exact||opening?'':coach?.button??'');
+     const cueLine=moonLesson(combat,p,blizzard,yaw,touch,controls.pad.active,compact,plunge);
+     if(cueLine)tell=cueLine.line;
+     highlight(exact||opening?'':cueLine?.button??'');
    }
  }else tell=fieldHint(foe,touch,arm,magic,marked,exposed);
+ if(!practice){
+   const priority=spar||exact||wave||opening||wind||reserved||parry||magic||!!combat.queued;
+   const tip=coach.read(combat,p,blizzard,yaw,touch,controls.pad.active,compact,priority);
+   if(tip)tell=tip.line;
+   highlight(tip?.button??'');
+ }
  if(stepZone&&lesson?.id==='wind')tell=touch?'눈금에 맞춰 회피':'눈금에 맞춰 K 회피';
  if(!parry&&(exact||wave))tell=touch?'지금 회피!':'지금 K 회피!';
  if(opening)tell=combat.queued?'되베기 준비':touch?'회피 성공 · 되베기!':'회피 성공 · J 되베기!';
@@ -1644,7 +1712,7 @@ function nearGate(){
 function chosenRoute(){
  // A short detour to a telescope must not erase a pinned shrine.
  if(lensGoal&&post.cards.has(lensGoal.site))lensGoal=null;
- return lensGoal??book.waypoint;
+ return lensGoal??side.route(book.waypoint);
 }
 // The journal, compass and the walking worker consult the same itinerary.
 // The optional camera errand temporarily covers, never clears, a saved pin.
@@ -1660,8 +1728,17 @@ function activeStop(plan){
  if(wild)return aimAt(plan);
  return plan?.leg??p;
 }
+function chooseLead(key){
+ if(!side.select(key))return;
+ footAim=lensGoal=null;
+ const plan=directions(),active=side.active;
+ turnToPath=activeTrail(plan);
+ save();note.close();centre();
+ say(!active?'곁길 안내를 마쳤어요.':plan.remote?plan.leg.name+' → '+active.name:active.name+' · 금빛 길을 따라가세요.',4.2,true);
+}
 function followStory(){
  if(lensGoal){chooseLens(lensGoal.site);return}
+ if(side.active){chooseLead(side.active.key);return}
  if(book.waypoint){chooseDestination(book.waypoint);return}
  const cancel=book.guiding;
  lensGoal=footAim=null;
@@ -1678,7 +1755,7 @@ function legInfo(plan){
  const room=temple?.room;
  box.hidden=!room&&!!(temple||combat.foe||ship.aboard||practice||spar||plan.main.key==='free'&&!plan.manual);
  $('taskDetail').hidden=box.hidden;
- $('guideAction').hidden=!!room;
+ $('guideAction').hidden=!!room||plan.main.key==='gust';
  $('routeHelp').open=false;
  if(room){
    const battle=temple.battle,bars=battle&&temple.battleHud;
@@ -1704,11 +1781,11 @@ function legInfo(plan){
  text('helpTitle','길을 잃었다면');
  if(box.hidden)return;
  const {leg,manual,remote,goal,main}=plan;
- const kind=manual?'선택한 길':main.optional?'후일담 · 선택':'지금 할 일';
+ const kind=manual?(goal.target?.clue||goal.key==='service'?'곁길':'선택한 길'):main.optional?'후일담 · 선택':'지금 할 일';
  const distance=Math.round(footAim&&activeTrail(plan)?guidance.remaining:Math.hypot(leg.x-p.x,leg.z-p.z));
  text('courseName',kind+(distance>2?'　·　약 '+distance+'m':''));
  text('nextStop',leg.name);
- text('beyond',remote?'이어서 · '+goal.name:manual&&main.key!=='free'&&main.key!==leg.key?'이야기 · '+main.name:'');
+ text('beyond',plan.paused?'발송 후 · '+plan.paused.name:remote?'이어서 · '+goal.name:manual&&main.key!=='free'&&main.key!==leg.key?'이야기 · '+main.name:'');
  $('guideAction').setAttribute('aria-pressed',String(enabled));
  text('guideAction',enabled?'안내 끄기':manual?'선택 해제':plan.trail?'길 안내 켜기':'여정 따라가기');
  text('taskBrief',nextAction(plan,mill,book.cleared,purified));
@@ -1721,13 +1798,15 @@ function legInfo(plan){
  }));
  const look=controls.pad.active?'오른쪽 스틱을 눌러 목표 쪽을 보세요.':touching()?'왼쪽 위 나침반을 누르면 목표 쪽을 바라봐요.':'F를 누르면 목표 쪽을 바라봐요.';
  const path=plan.trail?(manual||enabled?'금빛 길을 따라가세요.':'‘길 안내 켜기’를 누르면 발밑에 금빛 길이 생겨요.'):'여기서는 나침반 방향과 주변 풍경을 함께 살펴보세요.';
- text('wayHelp',look+' '+path+(manual?' 선택을 해제하면 이전 목표가 다시 보여요.':''));
+ text('wayHelp',look+' '+path+(plan.paused?' 소포를 보내면 선택해 둔 길을 다시 안내해요.':manual?' 선택을 해제하면 이전 목표가 다시 보여요.':''));
 }
 function aimFor(plan){
  const goal=activeStop(plan);
  return goal.key==='free'?null:goal;
 }
-function say(text,duration=3){notice=text;until=clock+duration}
+function say(text,duration=3,atGate=false){
+ tabletUntil=0;notice=text;until=clock+duration;gateNotice=atGate;
+}
 // Project after rendering with the same camera matrices as the scene.
 const flagPoint=new T.Vector3();
 let nearbyMark=null;
@@ -1753,7 +1832,7 @@ function lookForGoal(){
  if(temple||film||flight||ship.aboard||combat.foe||practice||spar||chat.open||clock<until)return;
  const plan=directions();
  if(plan.leg.key==='free')return;
- say(plan.leg.key==='yeoul'?'붉은 물레 아래의 여울에게 말을 걸어 보세요.':nextAction(plan,mill,book.cleared,purified),4.5);
+ say(plan.leg.key==='yeoul'&&!plan.goal.target?.usesBracelet?'붉은 물레 아래의 여울에게 말을 걸어 보세요.':nextAction(plan,mill,book.cleared,purified),4.5);
 }
 function centre(){
  if(ship.aboard){ship.look=0;ship.pitch=.24;return}
@@ -1763,7 +1842,13 @@ function centre(){
    const mark=temple.errand?.(),at=temple.actor.position;
    temple.look.yaw=-temple.actor.camYaw-(mark?Math.atan2(mark.x-at.x,at.z-mark.z):0);
    if(mark)temple.look.camPitch=.33;
-   say(temple.power&&temple.hint()||temple.goal,4);return;
+   if(temple.task){
+     until=0;
+     tabletUntil=clock+(temple.hint()?5:4);
+     return;
+   }
+   const reminder=temple.power&&temple.hint();
+   say(reminder||temple.goal,reminder?5:4);return;
  }
  const mark=footAim&&!combat.foe?footAim:aimFor(directions());
  if(!mark){say('이제 어느 쪽으로든 가 볼 수 있어요.');return}
@@ -1776,17 +1861,21 @@ function chooseLens(site){
  turnToPath=activeTrail(directions());
  footAim=null;note.close();centre();
  if(selected)say('관측경 안내를 껐어요.');
+ else if(last.flying)say('소포를 보낸 뒤 관측경으로 안내할게요.',4);
  else say(ice||wild?'먼저 해안으로 돌아가세요.':site.place+' · 금빛 길을 따라가세요',4);
 }
 function chooseDestination(g){
  const selected=chosenRoute()===g;
  lensGoal=footAim=null;
- book.track(selected?null:g.id);
+ const detour=side.active;
+ side.clear();book.track(selected?null:g.id);
+ if(detour)save();
  const plan=directions();
  turnToPath=!selected&&!temple?activeTrail(plan):null;
  note.close();centre();
  if(selected)say('목적지 표시를 지웠어요.');
  else if(temple)say('사당에서 나오면 안내를 시작해요.');
+ else if(plan.paused)say('발송 후 길 안내 · '+g.name,4);
  else if(g.id==='strata'&&!canVisit(g.id,book.cleared))say('시간의 문은 구슬 다섯이 필요해요. 먼저 '+plan.leg.name,5);
  else if(plan.remote)say(plan.leg.name+' → '+g.name,4);
  else say(g.place+' · '+g.name,4);
@@ -1796,19 +1885,29 @@ function showAtlas(plan){
  atlas.hidden=practice;
  if(practice)return;
  const cleared=book.cleared;
- text('orbs','행성 지도  ·  사당 '+cleared.length+' / 6');
+ $('orbs').innerHTML='행성 지도<span class="count">'+emblem(false)+'구슬 '+cleared.length+'/6</span><span class="count">'+emblem(true)+'정화 '+purified.size+'/6</span>';
  const list=$('destinations');
  list.replaceChildren();
  text('logbook',visiting?'미리보기 · 이번 탐험과 엽서는 저장되지 않아요.':book.ok?'별들판 채집 '+field.found.size+'종  ·  요리 '+field.made.size+'종'+(bells.heard.size?'  ·  바람종 '+bells.heard.size+' / 3':''):'저장할 수 없어요. 다른 탭과 브라우저 저장 공간을 확인하세요.');
  const song=field.song?'바람종에 제비의 노래를 돌려줬어요.':'별들판의 서리 봉우리에서 뛰어내리면 제비깃이 떠 있는 길이 보여요. '+(3-field.feathersLeft.length)+' / 3';
- text('song',cleared.length===6?(last.sent&&canReceive(letterState())&&!letterRead?'갑판의 유리병 앞에 작은 종이배가 와 있어요.':last.sent?'소포는 별바다로 떠났어요.':hill.done?'새 수첩에 물음을 적고 바람고개에서 소포를 띄우세요.':hill.opened?'쌍봉 빙하에 솟은 눈언덕을 살펴보세요.':'쌍봉 빙하의 나비를 먼저 깨워 보세요.'):song);
+ text('song',cleared.length===6?finalNote(combat.crowned,hill,last,last.sent&&!letterRead&&canReceive(letterState())):song);
  for(const g of routes){
    const btn=document.createElement('button'),name=document.createElement('strong'),place=document.createElement('span');
-   const selected=chosenRoute()===g,done=g.id==='tern'?book.coast.ternSeal===true:cleared.includes(g.id);
-   name.textContent=(selected?'➤ ':done?'✓ ':'')+g.name;
-   place.textContent=selected?'안내 끄기':g.id==='tern'&&done?'날개 소인 획득':!canVisit(g.id,cleared)&&!done?'사당 다섯 곳 필요':g.place;
+   const selected=chosenRoute()===g,{phase,label,how}=destinationStatus(g,cleared,purified,book.coast.ternSeal===true);
+   const done=phase==='orb'||phase==='purified';
+   name.textContent=(selected?'➤ ':phase==='seal'?'✓ ':'')+g.name;
+   place.className='place';
+   place.textContent=(selected?(plan.paused?'발송 후 · ':'안내 끄기 · '):'')+(done?g.place:label);
    btn.innerHTML=icon(g.id);
-   btn.append(name,place);
+   btn.append(name);
+   if(done){
+     btn.classList.add('milestone');
+     const status=document.createElement('span');
+     status.className='status';status.innerHTML=emblem(phase==='purified')+label;
+     btn.append(status);
+     if(how)place.textContent+=' · '+how;
+   }
+   btn.append(place);
    // 겪은 사당은 표지와 색을 함께 적는다. 시간의 사당에서 다시 읽게 된다.
    const sign=done&&SHRINE_COLORS.find(c=>c.id===g.id);
    if(sign)name.insertAdjacentHTML('beforeend',' '+markSvg(g.id,'#'+sign.c.toString(16).padStart(6,'0'),17)+'<small>'+MARKS.find(m=>m.id===g.id).label+' · '+sign.name+'</small>');
@@ -1819,7 +1918,7 @@ function showAtlas(plan){
  const waypoint=chosenRoute();
  const route=!temple&&activeTrail(plan);
  const trail=route?guidance.trace(p,route,ice):[];
- placeNames({book,p,yaw,ice,wild,waypoint,trail,destinations:list,select:chooseDestination,
+ placeNames({book,purified,p,yaw,ice,wild,waypoint,paused:plan.paused,trail,destinations:list,select:chooseDestination,
    leg:!ship.aboard&&!temple?plan.leg:null,following:!!route,here:$('place').textContent,inside:!!temple,fieldGoal:wild&&aimAt(plan)});
 }
 const tale=()=>{
@@ -1851,7 +1950,7 @@ function recipeNotes(){
 function showStory(){
  if(practice)return;
  const state=tale(),now=chapterHeading(state),past=chapters.filter(c=>c.done(state)),pages=wetLetters.slice(0,state.letters);
- text('volume','무무 행성　/　'+now.no);text('title',now.title);
+ text('volume','무무 행성 · '+now.no);text('title',now.title);
  note.querySelector('.question').textContent='“'+now.ask+'”';
  $('story').replaceChildren(...[['지나온 이야기 '+past.length,past.map(c=>c.no+' · '+c.title+'\n'+c.recall(state))],['젖은 편지 '+pages.length+' / 3',pages],['흰솔의 답장 '+state.sheets+' / 3',snowLetters.slice(0,state.sheets)],
    ['소포의 흔적',threadLog(state).concat(returnNote(letterState(),letterRead)??[])],
@@ -1876,6 +1975,7 @@ function showStory(){
 }
 bindFolio();
 $('guideAction').onclick=followStory;
+$('service').onclick=()=>chooseLead('service');
 function toggle(page){
  if(film||chat.open||flight&&!flight.landed)return;
  if(note.open){note.close();return}
@@ -1892,10 +1992,20 @@ function toggle(page){
  if(combat.crowned)text('errand',$('errand').textContent+' · 별빛 훈장');
  $('start').disabled=!temple&&(wild||ice||ship.aboard||!!combat.foe);
  const plan=directions();legInfo(plan);
+ if(temple||combat.foe||practice||spar||ship.aboard||last.flying)$('leads').hidden=true;
+ else writeLeads($('leads'),side,places,last,chooseLead);
+ const service=$('service');
+ service.hidden=!!(temple||combat.foe||practice||spar||ship.aboard||last.flying||!canService());
+ if(!service.hidden){
+   const selected=side.active?.key==='service';
+   service.setAttribute('aria-pressed',String(selected));
+   service.firstElementChild.textContent=serviceNote(generator);
+   service.lastElementChild.textContent=selected?'선택 해제':shipLead(berth).name+' 찾기';
+ }
  $('record').textContent=ship.aboard?'자동 운항을 누르거나 W를 길게 누르세요. 나루에 닿으면 내리기를 눌러요. 새로고침하면 출발했던 나루로 돌아갑니다.':
    wild&&!plan.manual&&!book.guiding&&plan.leg.key!=='letter'?field.note(p)||'별나무 아래에서 제비 소리가 들린다. 돌아갈 때는 섬 남쪽의 나루를 찾자.':plan.reason;
  if(combat.trial||practice)text('record','우체통에 붙어 있던 쪽지\n'+memo+
-   '\n\n활공막에 매달려 별총 세 발로 별무늬를 새긴 다음, 별꽃을 활짝 피워 날려 보자. 루미라가 먼저 내려앉으면, 나도 검을 내리그으며 착지할 수 있다.');
+   '\n\n눈벽을 등지고 오르는 바람을 타자. 눈높이가 맞으면 결정 하나에 별화살 한 발, 또는 별총 세 발. 보랏빛 막은 마법으로 깨진다.');
  if(spar){
    text('record',lesson.id==='wind'?'위험 표시가 빛날 때 회피하세요. 한 번에 한 가지씩, 세 가지 반격을 모두 맞혀 보세요.\n검은 적에게 다시 파고들어요. 별총은 탄약 없이 별 두 개를 새겨요. 마법은 짧게 눌러도 꽃봉오리가 돼요.':lesson.id==='quick'?'별총 세 발을 쏘고 손을 떼세요. 속사 표시가 켜지면 별총을 다시 길게 눌러요. 첫 탄은 위력이 두 배예요.':lesson.stage?'해안 연속전 '+lesson.stage+' / 3 · '+lesson.foe.name+'\n'+lesson.tip:lesson.coat?lesson.coat.name+' · '+lesson.coat.got+'\n연습용 별빛이 가득 찼어요. 별총 세 발로 별무늬를 남기고 '+lesson.coat.art+'를 써 보세요.':range?'별총을 길게 눌러 세 발을 맞히세요. 별무늬가 남아 있을 때 검으로 파고들거나 마법을 모았다가 떼면 터져요.':'들꽃 방울이와 연습 중이에요. 공격이 닿기 직전에 회피하고, 푸른빛이 보일 때 검을 눌러 보세요.');
    $('start').disabled=true;
@@ -1918,7 +2028,7 @@ function stopMoving(){
  controls.clear();Object.assign(p,{vx:0,vy:0,vz:0,gliding:false,grounded:true});
 }
 function endFilm(){
- const {id,next,last:final,replay,returnTo}=film;
+ const {id,site,next,last:final,replay,returnTo}=film;
  if(id==='ride'){
    up=!up;Object.assign(p,{x:3.65,z:-6.25,y:up?walkY:1.5,face:up?Math.PI:0});
    yaw=up?0:Math.PI;pitch=up?.41:.25;
@@ -1926,6 +2036,16 @@ function endFilm(){
  else if(id==='burst'){yaw=0;pitch=.15;say('바람이 너무 세다. 벌판에는 숨을 데가 없다.',6)}
  else if(id==='moth'){film=null;combat.queen.calm=null;summon()}
  else if(id==='wake'){combat.queen.calm=null;yaw=0;pitch=.15;say(!lettersState.replied?'꽃이 피었다. 첫 봄 소식도 소담에게 함께 전하자.':book.cleared.length?'꽃잎 한 장이 수첩 사이에 내려앉았다.':'꽃잎이 앉은 수첩 속 물음 옆에 해안 사당의 표지가 있다.',6)}
+ else if(id==='orbits'||id==='heave'){
+   // The time gate is between two houses. Looking straight at the hill
+   // from its front step puts the camera inside the western eaves.
+   // Keep the gold arch in front and the clock clear of its right pier.
+   const gate=paths?.near(p,ice),front=gate?.ice&&p.z>gate.z;
+   swing=null;
+   yaw=front?(camera.aspect<.8?.045:-.196):
+     id==='heave'?Math.atan2(area.x-p.x,p.z-area.z):Math.atan2(-.66-p.x,p.z+26.64);
+   pitch=front?.074:id==='heave'?.2:.075;
+ }
  else if(id==='lee'){yaw=0;pitch=.15;say('흰솔의 답장을 들고 소담에게 가자.',6)}
  else if(id==='meet'){yaw=0;pitch=.22;say(touching()?'얼리기 단추로 바라보는 물을 얼리고 녹일 수 있어요':'Q · 바라보는 물을 얼리거나 녹일 수 있어요',9)}
  else if(id==='dawn')ashore();
@@ -1936,7 +2056,7 @@ function endFilm(){
  // Settle the landing or the binding before clearing the bookmark. A
  // single write is enough, even for a skip at the last frame of a cut.
  if(id==='bind'){
-   last.bind();swing=null;yaw=Math.PI;pitch=.12;Object.assign(p,{x:0,z:51,y:ground(0,51),face:0});
+   last.bind();footAim=turnToPath=swing=null;yaw=Math.PI;pitch=.12;Object.assign(p,{x:0,z:51,y:ground(0,51),face:0});
  }
  if(id==='send'){
    camera.up.set(0,1,0);faraway?.rest();faraway=others=null;hush=0;swing=null;
@@ -1948,8 +2068,16 @@ function endFilm(){
  document.body.classList.remove('filming');$('film').hidden=true;
  if(next?.length)play('stir',{site:next[0],next:next.slice(1),freed:purified.has(next[0]),last:final});
  else if(final)play('hours');
- else if(id==='hours')say('시간의 문이 열렸다. 쌍봉 빙하 서쪽이다.',6);
- else if(id==='heave'){swing=null;yaw=Math.atan2(area.x-p.x,p.z-area.z);pitch=.2;say('층마다 색이 다르다. 저마다 다른 날의 눈일까.',5)}
+ else if(id==='stir'){
+   const clue=side.available().find(q=>q.key===site);
+   if(clue){
+     const label=places.woken.size===3?thirdLeaf(!!places.found.size)+' ':clue.name+' · ';
+     say(label+'수첩에 곁길을 적었다.',7,true);
+   }
+ }
+ else if(id==='hours')say('쌍봉 서쪽, 시간의 문이 열렸다.'+(canService()?' · 정비 '+repairs(generator)+' / 4':''),6,true);
+ else if(id==='orbits')say('눈이 거꾸로 오른다. 빙하에 봄이 오면 그 아래를 다시 보자.',6,true);
+ else if(id==='heave')say('층마다 색이 다르다. 저마다 다른 날의 눈일까.',5,true);
  else if(id==='seat'){swing=null;yaw=0;pitch=.2;say(hill.paperReady?'돌 왼쪽에 종이 한 장이 드러났다. 다음 사람에게 나는 무엇을 남길까?':'다음 사람에게는 무엇을 남길까. 새 수첩의 빈 장부터 채워 보자.',7)}
  // 바다 위에서 안개로 이어진다. 못 건너가도 나루에 서 있는다.
  else if(id==='cross'){spawn('dock');crossOver(true,'field');flight.mist=1}
@@ -1975,7 +2103,8 @@ function action(){
  const gate=nearGate();
  unmount();
  if(gate){
-   if(preview>=4&&gates.includes(gate)){
+   if(gate===walkIn||returning&&gates.includes(gate)&&doorOpen(gate.id))visit(gate.id);
+   else if(preview>=4&&gates.includes(gate)){
      if(canVisit(gate.id,staged)&&order.includes(gate.id)&&!staged.includes(gate.id)){staged.push(gate.id);rouse()}
      else say('미리보기에서는 사당 안에 들어가지 않아요.');
    }else if(gate===dock||gate===featherTrail)gate===dock?embark():crossOver(true,'peak');
@@ -2039,6 +2168,7 @@ function play(id,more){
  stopMoving();until=0;bracelet.visible=mill.met;
  if(id==='wake'){echo=deliver(echo,combat.crowned,letterCount(),'wake');combat.queen.calm='wake';blizzard.clear();Object.assign(p,{x:3,y:1.5,z:-4.6,face:Math.PI})}
  if(id==='heave'&&hill.inside(p))Object.assign(p,{z:-9.6,y:BASE});
+ if(id==='orbits'||id==='heave')clockSeen=true;
  if(id==='seat')Object.assign(p,{x:-2.1,z:-12.3,y:BASE+H,face:Math.atan2(seat.x+2.1,seat.z+12.3)});
  film={id,t:0,heard:echo==='wake',...more};save();
  if(id==='bind'||id==='send')callOthers();
@@ -2158,7 +2288,8 @@ let hills=null;
 const depthFocus=new T.Vector3(Infinity,Infinity,Infinity);
 const depthEye=depthFocus.clone(),depthTurn=new T.Quaternion();
 function keepPace(seconds){
- if(pace.feed(seconds,innerWidth,tall,devicePixelRatio))resize();
+ const protect=artBudget.feed(seconds,pace.mode);
+ if((!protect||pace.light)&&pace.feed(seconds,innerWidth,tall,devicePixelRatio))resize();
 }
 function resize(){
  const width=innerWidth,height=tall=innerHeight;
@@ -2259,6 +2390,24 @@ function follow(dt){
      if(h>-.8)lift=Math.max(lift,Math.atan2(h+.8,r)-a);
    }
    lift=Math.min(lift,Math.max(0,1.02-a));
+ }
+ // A trail can point back through a gate. Tilt up over its pylons without
+ // rotating the walking axes or hiding the pilot at arm's length.
+ if(!wild&&!up&&!combat.foe&&!p.swim&&!p.gliding&&!film){
+   const gate=gates.find(g=>ice===g.ice&&(p.x-g.x)**2+(p.z-g.z)**2<24);
+   if(gate){
+     const behind=(p.x-gate.x)*sx-(p.z-gate.z)*cz;
+     const weight=smooth(-.15,1.05,behind)*smooth(4.88,2.5,Math.hypot(gate.x-p.x,gate.z-p.z));
+     if(weight>0){
+       const gap=Math.max(a+lift,portrait?.52:.43);
+       let best=gap,space=clear(gap);
+       for(let t=gap+.1;space<4.3&&t<1.27;t+=.1){
+         const test=clear(t);
+         if(test>space){best=t;space=test}
+       }
+       lift=Math.max(lift,(best-a)*weight);
+     }
+   }
  }
  if(p.swim&&!combat.foe&&!aft&&clear(a)<3.45){
    for(let probe=Math.max(.26,a+.135);probe<1.29;probe+=.12){
@@ -2412,14 +2561,21 @@ function compose(text,plan){
    pickApproach([dock,featherTrail],p,false,()=>true)))packed??=packField();
  if(gate){
    text('place',gate.place);
-   if(!plan?.manual&&!book.guiding||plan?.leg.key===gate.id){text('goal',gate.name);text('metres','')}
+   if(!plan?.manual&&!book.guiding&&!last.flying||plan?.leg.key===gate.id){text('goal',gate.name);text('metres','')}
    if(clock<until&&notice.startsWith('탐사 지역')){
      text('hint',notice);$('use').hidden=true;return;
    }
    const passing=(plan?.manual||book.guiding)&&plan?.leg.target&&plan.leg.key!==gate.id;
-   text('hint',passing?'잠시 들러도 '+plan.leg.name+' 안내는 유지돼요':'');$('use').hidden=false;
-   $('hint').classList.toggle('over',!!passing);
-   const label=preview===4&&order.includes(gate.id)&&!staged.includes(gate.id)?gate.name+' · 푼 것으로 하기':canVisit(gate.id,book.cleared)?gate.name+(gate===dock?'으로':gate===featherTrail?' 따라가기':' 입장'):book.cleared.includes(gate.id)?purified.has(gate.id)?gate.name+' 다시 보기':'여신 정화 재도전':'사당 다섯 곳 필요';
+   const update=clock<until&&gateNotice;
+   text('hint',update?notice:passing?'잠시 들러도 '+plan.leg.name+' 안내는 유지돼요':'');$('use').hidden=false;
+   $('hint').classList.toggle('over',!!(update||passing));
+   const {phase}=destinationStatus(gate,book.cleared,purified);
+   const compact=touching()&&innerWidth<500;
+   const label=gate===walkIn?gate.name+' 다시 입장':
+     preview===4&&!returning&&order.includes(gate.id)&&!staged.includes(gate.id)?gate.name+' · 푼 것으로 하기':
+     phase==='orb'?(directBattle(gate.id)?'여신 정화하기':compact?'입장 · 정화 남음':gate.name+' · 정화 남음'):
+     phase==='purified'?gate.name+(directBattle(gate.id)?' · 정화 연습':' 다시 보기'):
+     phase==='locked'?'사당 다섯 곳 필요':gate.name+(gate===dock?'으로':gate===featherTrail?' 따라가기':' 입장');
    text('use',keyName('E　')+label);
  }
 }
@@ -2561,9 +2717,11 @@ function tick(ms,boot=false){
  if(note.open||post.viewing||document.hidden){audioStory.pause();previous=0;if(!boot)requestAnimationFrame(tick);return}
  if(previous)keepPace((ms-previous)/1000);
  // 느린 기기에서는 그림자를 한 프레임 걸러 다시 그린다.
- renderer.shadowMap.autoUpdate=!pace.light||(beat=!beat);
+ renderer.shadowMap.autoUpdate=!(pace.light||artBudget.pressure>=3)||(beat=!beat);
  const dt=previous?Math.min((ms-previous)/1000,.075):1/60;
+ inspectArt?.(clock,previous?(ms-previous)/1000:dt);
  previous=ms;clock+=dt;
+ if(!reducedMotion.matches)artTime.value+=dt;
  const scoring=audioStory.sync(signalTime(temple,film),music.on);
  const quietCard=film?.id==='send'&&film.t>=CARD;
  music.update(scoring||quietCard?null:moodOf({temple,film:film&&film.id!=='send'&&film.id!=='bind',soaring:last.flying||film,trial:combat.trial,foe:combat.foe,aboard:ship.aboard,riding:pony.riding,wild,ice,z:p.z}),dt);
@@ -2592,6 +2750,8 @@ function tick(ms,boot=false){
    passenger.vx=chat.open||temple.film||temple.battle?0:traveller.travelSpeed||0;
    avatar.userData.breeze?.(passenger,relaxed,dt,clock,reducedMotion.matches);
    templeHud();sky.material.uniforms.twilight.value=temple.dusk();
+   climate(temple.scene,temple.ship?'ship':temple.inside,traveller.position,temple.dusk(),
+     reducedMotion.matches,!!(temple.battle||temple.film||temple.flying||flight),renderer.domElement.height);
    if(!temple.battle&&temple.room?.occlusion)temple.room.occlusion.draw(camera);
    else renderer.render(temple.scene,camera);
    if(!boot)requestAnimationFrame(tick);return;
@@ -2727,6 +2887,16 @@ function tick(ms,boot=false){
  ambient.color.setHex(snowy?0xd8f2ff:0xd5eaff);
  sun.intensity=(snowy?2.08:2.38)-.88*dim-.47*aurora-(snowy?0:.75*hush);
  ambient.intensity=(snowy?1.45:1.34)-.49*dim-.26*aurora-(snowy?0:.3*hush);
+ if(artLevel.value>=4){
+   const daylight=1.-dim;
+   scene.fog.density+=daylight*(wild?.0025:snowy?.00165:.00185);
+   ambient.color.b*=1.+daylight*.12;
+   ambient.groundColor.r*=1.+daylight*.06;
+   sun.color.b*=1.-daylight*.065;
+   sun.intensity+=daylight*.085;
+ }
+ climate(scene,snowy?'ice':wild?'field':'coast',p,dim,reducedMotion.matches,
+   !!(film||flight||route||combat.trial||combat.foe||post.active),renderer.domElement.height);
  if(snowy){
    glacier.update(clock,dt,blizzard.level,dim);
    snowTracks(p,clock,blizzard.level,dim,!film&&!route&&!flight&&!combat.trial&&!practice&&!pony.riding&&!ship.aboard);
@@ -2734,6 +2904,7 @@ function tick(ms,boot=false){
    glacier.box.draw(clock,film,forPost,reducedMotion.matches);
    drawDrift(clock,dt,p,forPost,film,camera.position,reducedMotion.matches);
    drawHill?.update(clock,dt,film,ice&&!film&&!chat.open&&hill.aim(p)?.melt,hush,night,camera,speaker,reducedMotion.matches);
+   if(!practice)timeArch(clock,film,reducedMotion.matches,combat.trial||!!combat.queen.calm||film?.id==='wake'||film?.id==='moth');
    bloom(combat.crowned&&!practice&&!cue&&(film?.id!=='wake'||film.t>6.2),dt,film?.id!=='wake',camera.position,clock,reducedMotion.matches);
  }
  const mouth=portraitTalk.mouth(clock);
@@ -2767,7 +2938,7 @@ function tick(ms,boot=false){
  const master=pier.update(p,clock,dt,!snowy&&!wild&&!practice);
  battle.update(p,snowy||wild&&'field',clock,dt,avatar,floorAt,!ship.aboard&&!film&&!chat.open,yaw-shoulderAngle,master);
  counterWake.frame(combat,p,camera,reducedMotion.matches);
- lightPilot(snowy?'ice':'coast');
+ lightPilot(snowy?'ice':wild&&artLevel.value>=4?'field':'coast');
  avatar.userData.breeze?.(p,combat,dt,clock,reducedMotion.matches);
  battleHud();
  fx.charge(combat.arm.age);
@@ -2788,12 +2959,15 @@ function tick(ms,boot=false){
  if(stopped&&clock-lastDepth<.032)renderer.shadowMap.autoUpdate=false;
  if(renderer.shadowMap.autoUpdate){
    lastDepth=clock;depthFocus.copy(sun.target.position);depthEye.copy(camera.position);depthTurn.copy(camera.quaternion);
-   shadeNearby(p,clock,film||flight||route||post.active?null:region(),pace.light);
+   shadeNearby(p,clock,film||flight||route||post.active?null:region(),pace.light||artBudget.pressure>=3);
  }
  const fullShadow=renderer.shadowMap.autoUpdate&&!sun.shadow.map?.scissorTest;
  waves(clock,!snowy&&(wild||p.z>69)&&!film&&!route,p,pace.light,!wild&&!snowy&&!route,snowy?snowBeds:null,fullShadow);
  if(wild)fieldView?.update(clock,dt,p,pace.light,camera,grassHit,speaker?.id==='nest');
- else if(!snowy){sky.userData.windField(clock,p,pace.light,grassHit,camera);land(clock);harbour.update(clock,course[film?.id]?.(film.t));drawFloes(clock,dt,camera);minnows.update(clock,camera,speaker,combat.crowned,reducedMotion.matches);drawStir(clock,dt,p,yaw,film)}
+ else if(!snowy){sky.userData.windField(clock,p,pace.light,grassHit,camera);land(clock);harbour.update(clock,course[film?.id]?.(film.t));drawFloes(clock,dt,camera);minnows.update(clock,camera,speaker,combat.crowned,reducedMotion.matches);drawStir(clock,dt,p,yaw,film,reducedMotion.matches);
+   if(!practice&&!spar)postSwallows(clock,p,film,reducedMotion.matches);
+ }
+ if(!practice&&!spar&&!wild)flowersAtDoors(clock,dt,p,film,snowy,reducedMotion.matches,combat.trial||!!combat.foe);
  paths?.update(clock,snowy,purified);
  if(craft&&(craft.root.visible=beside()))craft.update(clock,berth,afloat());
  specks.look(camera,pace.light?.012:.003);
@@ -2860,7 +3034,10 @@ preparing(5,fresh?'우주 범선에 불을 밝히는 중':summit?'바람고개�
 // playable frame. A fresh deck, a cut or a room has its own controls.
 if(!boarding&&!practice&&!spar&&!wander&&!book.inside&&!interrupted&&!data.field?.here){
  const trail=activeTrail(directions());
- if(trail)guidance.update(p,trail,ice,0,true);
+ if(trail){
+   guidance.update(p,trail,ice,0,true);
+   if(side.active)turnToPath=trail;
+ }
 }
 // Decode the first voyage in parallel with shader compilation. Muted
 // sessions leave the audio device closed until the player turns sound on.
@@ -2889,7 +3066,8 @@ if(opening){
  releaseDepth.push(prepareDepth(renderer,camera,scene,avatar));
  performance.mark('mumu-deck');
 }else if(deckhouse){
- deckhouse.enter(adrift?cabinFor():null,last.powering?generator:data.deck);numbers=deckhouse.state.set;temple=deckhouse;document.body.classList.add('inside','starship');text('start',last.powering?'바람고개로':adrift?'별로 내려가기':'건너뛰고 별로 내려가기');templeHud();
+ const restored=adrift&&(last.powering||canService())?generator??{set:numbers}:data.deck;
+ deckhouse.enter(adrift?cabinFor():null,restored);numbers=deckhouse.state.set;temple=deckhouse;document.body.classList.add('inside','starship');text('start',last.powering?'바람고개로':adrift?'별로 내려가기':'건너뛰고 별로 내려가기');templeHud();
  lightPilot('sail');avatar.userData.breeze?.(passenger,relaxed,0,clock,reducedMotion.matches);
  await deckhouse.primeEntry();
  performance.mark('mumu-deck');
@@ -3020,7 +3198,10 @@ if(spar&&gear&&params.get('portrait')==='1'){
  }
 }
 if(!mooring&&!practice)moorLater().catch(error=>console.error('우주 범선',error));
-if(rehearsal){
+if(walkIn){
+ Object.assign(p,atGate(walkIn));
+ visit(walkIn.id);
+}else if(rehearsal){
  Object.assign(p,atGate(rehearsal));
  visit(rehearsal.id).then(()=>{if(temple?.inside===rehearsal.id&&!temple.battle)temple.challenge()});
 }else if(book.inside){
@@ -3032,5 +3213,5 @@ if(rehearsal){
 else if((wander||data.field?.here)&&!ice&&!temple)crossOver(true,'field');
 
 if(params.has('audit')){
- window.preview={get itinerary(){return directions()},get walk(){return {aim:footAim,metres:guidance.remaining,count:guidance.length,pending:guidance.pending}},get streaming(){return {approach:stagedGate?.id,rooms:shrineManager?[...shrineManager.rooms.keys()]:[],ice:!!keeperReady,field:!!fieldView}},get portrait(){return portraitView?.inspection},glow:battle.glow,launchParcel,get faraway(){return faraway},pace,specks,sown,music,fx,field,pony,closet,dress,look(v){yaw=v;pitch=.2},get wild(){return wild},get flight(){return !!flight},get temple(){return temple},visit,last,p,ship,combat,thaw,places,blizzard,hill,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,iceBlocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
+ window.preview={artLevel,artBudget,get itinerary(){return directions()},get walk(){return {aim:footAim,metres:guidance.remaining,count:guidance.length,pending:guidance.pending}},get streaming(){return {approach:stagedGate?.id,rooms:shrineManager?[...shrineManager.rooms.keys()]:[],ice:!!keeperReady,field:!!fieldView}},get portrait(){return portraitView?.inspection},glow:battle.glow,launchParcel,get faraway(){return faraway},pace,specks,sown,music,fx,field,pony,closet,dress,look(v){yaw=v;pitch=.2},get wild(){return wild},get flight(){return !!flight},get temple(){return temple},visit,last,p,ship,combat,thaw,places,blizzard,hill,lettersState,book,paths,get ice(){return ice},camera,scene,blocks,iceBlocks,renderer,get yaw(){return yaw},get arrived(){return arrived},get complete(){return mill.sent},mill,get up(){return up},get film(){return film},wheel:village.wheel};
 }

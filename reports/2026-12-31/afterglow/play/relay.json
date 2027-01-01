@@ -1,0 +1,346 @@
+{
+  "errors": [],
+  "sequence": [
+    {
+      "id": "balance",
+      "later": false,
+      "state": {
+        "cleared": [
+          "balance"
+        ],
+        "purified": [
+          "balance"
+        ],
+        "shore": [
+          "balance"
+        ],
+        "near": [
+          -4,
+          81.3
+        ],
+        "ice": false,
+        "seen": false,
+        "hill": false,
+        "leg": "shadow",
+        "leads": [
+          "balance"
+        ]
+      },
+      "invited": true,
+      "frames": 11556,
+      "bridges": [],
+      "inside": false,
+      "checks": [
+        "actual choice pad selects three mystery crates",
+        "mystery order is inferred only from actual pan heights after real E comparisons",
+        "measured order opens first door and actual movement reaches second room",
+        "actual two-per-side placements keep animated contacts and open second door",
+        "actual right control slides visible fulcrum to third position",
+        "actual six-cell placements balance unequal weights and open final door"
+      ]
+    },
+    {
+      "id": "shadow",
+      "later": true,
+      "state": {
+        "cleared": [
+          "balance",
+          "shadow"
+        ],
+        "purified": [
+          "balance"
+        ],
+        "shore": [
+          "balance",
+          "shadow"
+        ],
+        "near": [
+          6,
+          55.3
+        ],
+        "ice": false,
+        "seen": false,
+        "hill": false,
+        "leg": "sift",
+        "leads": [
+          "shadow",
+          "balance"
+        ]
+      },
+      "invited": true,
+      "frames": 1773,
+      "bridges": [
+        0,
+        1,
+        2
+      ],
+      "inside": false,
+      "checks": [
+        "walk timed shadow route and physically cross first door",
+        "walk from first door, turn all mirrors and cross second door",
+        "continue to panel and lamp wheel, combine two conditions and reach final bridge",
+        "continue into guardian court and combine direction with height"
+      ]
+    },
+    {
+      "id": "sift",
+      "later": false,
+      "state": {
+        "cleared": [
+          "balance",
+          "shadow",
+          "sift"
+        ],
+        "purified": [
+          "balance",
+          "sift"
+        ],
+        "shore": [
+          "balance",
+          "shadow",
+          "sift"
+        ],
+        "near": [
+          23,
+          47.3
+        ],
+        "ice": false,
+        "seen": false,
+        "hill": false,
+        "leg": "water",
+        "leads": [
+          "sift",
+          "shadow",
+          "balance"
+        ]
+      },
+      "invited": true,
+      "frames": 14511,
+      "bridges": [],
+      "inside": false,
+      "checks": [
+        "three sieve orders include reusing lower mixture and actual first-door crossing",
+        "classify eighteen placements using measured notes and real carried samples",
+        "continue carrying liquid through iron, sand and salt, cross third door",
+        "four final mixtures combine five tool applications and awaken guardian"
+      ]
+    },
+    {
+      "id": "water",
+      "later": true,
+      "state": {
+        "cleared": [
+          "balance",
+          "shadow",
+          "sift",
+          "water"
+        ],
+        "purified": [
+          "balance",
+          "sift"
+        ],
+        "shore": [
+          "balance",
+          "shadow",
+          "sift",
+          "water"
+        ],
+        "near": [
+          16.3,
+          3
+        ],
+        "ice": false,
+        "seen": false,
+        "hill": false,
+        "leg": "fire",
+        "leads": [
+          "water",
+          "sift",
+          "shadow",
+          "balance"
+        ]
+      },
+      "invited": true,
+      "frames": 4274,
+      "bridges": [],
+      "inside": false,
+      "checks": [
+        "bracelet acquired with E",
+        "R freezes one parcel but does not open the first door",
+        "waiting does not auto-solve",
+        "optional water fragment earned by actual jumping",
+        "ice placement and two jumps open first room",
+        "wrong lower heating never fills upper receiver",
+        "malformed save rejected atomically",
+        "held-ice snapshot preserves one stable parcel",
+        "water physically arrives through upper drain",
+        "upper platform jumping cannot bypass lift wall",
+        "wall blocks nearby water ability",
+        "boarding rising lift and walking across opens second room",
+        "ice crossing unfolds permanent stone return bridge",
+        "melting reuses same parcel in lower bowl",
+        "stone return bridge is walkable after thawing",
+        "vapour travels through rising conduit",
+        "condensation fills altar and opens third door",
+        "v3 save round-trip"
+      ]
+    },
+    {
+      "id": "fire",
+      "later": true,
+      "state": {
+        "cleared": [
+          "balance",
+          "shadow",
+          "sift",
+          "water",
+          "fire"
+        ],
+        "purified": [
+          "balance",
+          "sift"
+        ],
+        "shore": [
+          "balance",
+          "shadow",
+          "sift",
+          "water",
+          "fire"
+        ],
+        "near": [
+          10,
+          64.3
+        ],
+        "ice": false,
+        "seen": false,
+        "hill": false,
+        "leg": "outbound",
+        "leads": [
+          "fire",
+          "water",
+          "sift",
+          "shadow",
+          "balance"
+        ]
+      },
+      "invited": true,
+      "frames": 5470,
+      "bridges": [],
+      "inside": false,
+      "checks": [
+        "main north gate prevents skipping both wings",
+        "main fracture room completed by walking and carrying",
+        "main foundry completed without old number panels",
+        "main rider actually reaches upper passage",
+        "earned passage connects to sanctum floor without falling"
+      ]
+    },
+    {
+      "id": "strata",
+      "later": false,
+      "state": {
+        "cleared": [
+          "balance",
+          "shadow",
+          "sift",
+          "water",
+          "fire",
+          "strata"
+        ],
+        "purified": [
+          "balance",
+          "sift",
+          "strata"
+        ],
+        "shore": [
+          "balance",
+          "shadow",
+          "sift",
+          "water",
+          "fire"
+        ],
+        "near": [
+          -9,
+          -8.7
+        ],
+        "ice": true,
+        "seen": true,
+        "hill": true,
+        "leg": "knot",
+        "leads": [
+          "fire",
+          "water",
+          "sift",
+          "shadow",
+          "balance"
+        ]
+      },
+      "invited": true,
+      "frames": 6434,
+      "bridges": [],
+      "inside": false,
+      "checks": [
+        "actual fossil carrying and four floor markers open first door",
+        "walk through active falling-rock shaft to open second door",
+        "five mark-and-colour levers open third door",
+        "final-temple progress round trips without changing solved rooms",
+        "five actual offerings awaken final guardian"
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "film": "stir",
+      "site": "balance"
+    },
+    {
+      "film": "stir",
+      "site": "shadow"
+    },
+    {
+      "film": "stir",
+      "site": "sift"
+    },
+    {
+      "film": "stir",
+      "site": "water"
+    },
+    {
+      "film": "stir",
+      "site": "fire"
+    },
+    {
+      "film": "hours"
+    },
+    {
+      "film": "heave"
+    }
+  ],
+  "requests": [
+    "awaken-balance.bin",
+    "awaken-shadow.bin",
+    "awaken-sift.bin",
+    "awaken-shadow.bin",
+    "awaken-sift.bin",
+    "awaken-balance.bin",
+    "awaken-water.bin",
+    "awaken-fire.bin",
+    "awaken-strata.bin",
+    "awaken-strata.bin"
+  ],
+  "views": [
+    "balance",
+    "shadow",
+    "sift",
+    "third-journal",
+    "water",
+    "fire",
+    "hours",
+    "mail-ship",
+    "heave"
+  ],
+  "reloads": 2,
+  "doing": "strata",
+  "crossed": true,
+  "complete": true
+}

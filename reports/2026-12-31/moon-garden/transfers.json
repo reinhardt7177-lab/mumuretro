@@ -1,0 +1,29 @@
+{
+  "ref": "eb98eab0b57ec4d53269388e2453c3c725b95b6b",
+  "sizes": [
+    {
+      "id": "shadow",
+      "before": 765775,
+      "after": 813546,
+      "change": 47771
+    },
+    {
+      "id": "sift",
+      "before": 617897,
+      "after": 560881,
+      "change": -57016
+    },
+    {
+      "id": "strata",
+      "before": 809696,
+      "after": 651264,
+      "change": -158432
+    },
+    {
+      "id": "water",
+      "before": 751267,
+      "after": 532956,
+      "change": -218311
+    }
+  ]
+}

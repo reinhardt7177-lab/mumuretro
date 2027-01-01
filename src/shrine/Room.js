@@ -195,7 +195,7 @@ function assembleRoom(spec, seed) {
   // **답은 주지 않는다** — 어디를 봐야 하는지만 말한다. 답을 주면 그 순간
   // 이 방은 문제가 아니라 버튼이 된다.
   const goals = {};const balanceBoards={},siftBoards={};let silhouetteGoalBoard,recordsGoal,shaftGoal,archiveGoal,sanctumGoal;
-  const hints = {};
+  const hints = {},shadowBoards={};
   for (const r of spec.rooms) {
     if (!r.goal) continue;
     const seg = dungeon.rectOf(r.id);
@@ -220,6 +220,7 @@ function assembleRoom(spec, seed) {
     if (r.gate === 'evaporate') { board.group.position.set(5.5, 2.1, seg.z1 - 4.5); board.group.rotation.y = -Math.PI / 3; board.group.scale.setScalar(.72); }
     hints[r.id] = { board, texts: r.hints, level: 0, t: 0 };
     if(spec.id==='sift')siftBoards[r.id].hint=board;
+    if(spec.id==='shadow')shadowBoards[r.id]={goal:goalBoard,hint:board};
   }
 
   const shrineSeg = dungeon.rectOf('shrine');
@@ -278,6 +279,7 @@ function assembleRoom(spec, seed) {
 
   const api = {
     fadeVeils, veils,
+    shadowBoards:spec.id==='shadow'?shadowBoards:null,
     spec, seed, scene, dungeon, gates, final, prize, goals, hints, balanceBoards:spec.id==='balance'?balanceBoards:null,siftBoards:spec.id==='sift'?siftBoards:null, court, gallery, shadeCourt, silhouetteCourt, sanctum, sieveCourt, sortCourt, evaporationCourt, siftSanctum, sanctumBoards:sanctumGoal?{goal:sanctumGoal,hint:hints.shrine.board}:null,archiveBoards:archiveGoal?{goal:archiveGoal,hint:hints.r3.board}:null,shaftBoards:shaftGoal?{goal:shaftGoal,hint:hints.r2.board}:null,recordBoards:recordsGoal?{goal:recordsGoal,hint:hints.r1.board}:null,panelBoards:silhouette?{goal:silhouetteGoalBoard,hint:hints.r3.board}:null,runTier: 0,ready:silhouetteCourt?.ready||Promise.resolve(),
     // 헤맨 시간이 쌓이면 힌트가 한 단계씩 켜진다. 실패는 시간을 크게 밀어 준다 —
     // 가만히 서 있는 것과 부딪히며 애쓰는 것은 다르게 대접해야 한다.

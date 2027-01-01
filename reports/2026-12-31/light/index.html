@@ -1,0 +1,30 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무무 행성 · 빛과 재질 전후 비교</title>
+<style>
+*{box-sizing:border-box}body{max-width:1440px;margin:auto;padding:clamp(12px,3vw,42px);background:#0c2024;color:#ffefcd;font:16px/1.55 system-ui,sans-serif;word-break:keep-all}h1,h2,p{margin:0 0 .6em}h1{font-size:clamp(22px,3vw,36px)}h2{font-size:21px}p,small{color:#b0ceca}nav{display:flex;flex-wrap:wrap;gap:6px}button{font:inherit;border-radius:24px;padding:8px 16px;min-height:44px;background:#163439;color:inherit;border:1px solid #427077;cursor:pointer}button[aria-pressed=true]{background:#ffe0a6;color:#10242a}article{padding-block:22px;border-bottom:1px solid #305155}section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}a{color:#b0ceca;text-decoration:none}a:only-child{grid-column:1/-1;max-width:1000px}img{margin-top:6px;display:block;width:100%;max-height:77vh;object-fit:contain;background:#081719;border-radius:6px}small{font-size:15px;font-weight:400;display:inline-block}a:hover{color:white}@media(max-width:760px){section{grid-template-columns:100%}}
+</style>
+<header><small>무무 행성　/　2026.12.31</small><h1>빛과 재질로 달라진 무무 행성</h1>
+<p>플레이 화면 34쌍 · 근접 검수 37쌍 · 여신 전투 6곳<br>같은 위치에서 촬영했습니다. 움직이는 캐릭터와 햇빛, 바람의 타이밍은 다를 수 있습니다. 사진을 누르면 원본이 열립니다.</p></header>
+<nav aria-label="지역 선택"></nav><main></main>
+<script>
+const zones={all:'전체',coast:'항구와 물돌마을',ice:'설원',field:'별들판',ship:'범선',rooms:'사당',battle:'여신 전투',controls:'단계 비교'};
+const titles={freight:'선착장 화물',pier:'부두 길등',barrel:'나무통',flowers:'꽃 항아리',boat:'우편배의 종',portholes:'선체 원형 창',ridge:'고갯길',bridge:'다리 난간',stump:'그루터기',mill:'출항종',postsign:'우편 표지판',homes:'문장과 문고리',lift:'승강기 표지',garden:'꽃상자',market:'장터',quay:'계류 기둥',ring:'구명환',wind:'바람개비','village-cargo':'골목의 소포',pond:'수련과 연잎',glade:'숲속 들꽃',mist:'솔숲 길등',frost:'설원 나루',harbour:'눈 덮인 기둥과 깃대',mail:'설원 우체통',gate:'별돛나루',route:'이정표',notice:'관찰 기록',trap:'채집 덫',dish:'미끼 고르기',bait:'미끼 놓기',closed:'닫힌 덫',trail:'숲길',kitchen:'야외 조리대',deck:'갑판',dials:'숫자통과 서랍',lever:'점화 손잡이',water:'물',balance:'균형',shadow:'그림자',sift:'체질',fire:'불',strata:'지층'};
+const shots=[["coast-homes-detail",true,true],["coast-mist",false,true],["rooms-shadow",false,true],["coast-freight-detail",true,true],["field-notice",false,true],["coast-pond-detail",true,true],["coast-ridge",false,true],["ship-lever",true,true],["ice-frost",false,true],["coast-freight",false,true],["coast-pier",false,true],["coast-pier-detail",true,true],["coast-barrel",true,true],["coast-flowers",true,true],["coast-boat",true,true],["coast-portholes",true,true],["coast-ridge-detail",true,true],["coast-bridge",false,true],["coast-bridge-detail",true,true],["coast-stump",false,true],["coast-stump-detail",true,true],["coast-mill",false,true],["coast-mill-detail",true,true],["coast-postsign",true,true],["coast-homes",false,true],["coast-lift",true,true],["coast-garden",true,true],["coast-market",false,true],["coast-market-detail",true,true],["coast-quay",false,true],["coast-quay-detail",true,true],["coast-ring",true,true],["coast-wind",false,true],["coast-wind-detail",true,true],["coast-village-cargo",true,true],["coast-pond",false,true],["coast-glade",false,true],["coast-glade-detail",true,true],["coast-cargo-1024",false,true],["coast-cargo-768",false,true],["coast-cargo-390",false,true],["coast-cargo-844",false,true],["coast-cargo-640",false,true],["ice-frost-detail",true,true],["ice-harbour",false,true],["ice-harbour-detail",true,true],["ice-mail",false,true],["field-gate",false,true],["field-route",true,true],["field-notice-detail",true,true],["field-trap",false,true],["field-trap-detail",true,true],["field-dish",false,true],["field-bait",true,true],["field-closed",true,true],["field-trail",false,true],["field-trail-detail",true,true],["field-kitchen",false,true],["ship-deck",false,true],["ship-dials",true,true],["rooms-water",false,true],["rooms-water-plate",true,true],["rooms-balance",false,true],["rooms-balance-plate",true,true],["rooms-shadow-plate",true,true],["rooms-sift",false,true],["rooms-sift-plate",true,true],["rooms-fire",false,true],["rooms-fire-plate",true,true],["rooms-strata",false,true],["rooms-strata-plate",true,true]];
+const nav=document.querySelector('nav'),main=document.querySelector('main');
+const fights=['balance','shadow','sift','water','fire','strata'];
+function show(key){
+ for(const b of nav.children)b.setAttribute('aria-pressed',b.value===key);
+ if(key==='battle'||key==='controls'){
+   const scenes=key==='battle'?fights.map(id=>[titles[id]+'의 사당','combat/'+id]):[['기존 화질','controls/stage-0'],['하늘과 원근','controls/stage-4'],['빛줄기','controls/stage-8'],['바람과 꽃잎','controls/stage-10'],['휴대폰 세로','controls/panel-390'],['휴대폰 가로','controls/panel-844']];
+   main.innerHTML='<section>'+scenes.map(([title,id])=>'<a href="'+id+'.jpg"><h2>'+title+'</h2><img loading="lazy" alt="'+title+'" src="'+id+'.jpg"></a>').join('')+'</section>';return;
+ }
+ main.innerHTML=shots.filter(([id])=>key==='all'||id.startsWith(key+'-')).map(([id,detail,old])=>{
+ const area=id.split('-')[0],item=id.slice(area.length+1).replace(/-(detail|plate)$/,'');
+ const title=titles[item]||('화물 · 화면 너비 '+item.slice(6)+' px');
+ function photo(dir,label){const path=dir+'/'+id+'.jpg';return '<a href="'+path+'">'+label+'<img loading="lazy" alt="'+title+' '+label+'" src="'+path+'"></a>'}
+ return '<article><h2>'+title+'　<small>'+zones[area]+' · '+(detail?'근접 검수':'플레이 화면')+'</small></h2><section>'+(old?photo('before','수정 전'):'')+photo('after','수정 후')+'</section></article>'
+ }).join('');
+}
+for(const [key,label] of Object.entries(zones)){const b=document.createElement('button');b.textContent=label;b.value=key;b.onclick=()=>show(key);nav.append(b)}
+show('all');
+</script></html>

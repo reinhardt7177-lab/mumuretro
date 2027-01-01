@@ -1,3 +1,4 @@
+import {installCraft} from './planetCraft.js';
 import * as T from 'three';
 import {lensDistance,villageLevel} from './coastDetail.js';
 import {villageBuilder} from './villageBuilder.js';
@@ -18,7 +19,11 @@ const kiln={
 };
 
 export function buildVillage(scene,models) {
-  const stalls=[];
+  const stalls=[],hardware=[];
+  function mount(name,x,y,z,scale=1){
+    const p=V(x,y,z).applyMatrix4(frame);
+    hardware.push([name,p.x,p.y,p.z,Math.atan2(frame.elements[8],frame.elements[10]),scale]);
+  }
   const blocks = [];
   const solid = (x,z,w,d,h) => blocks.push({x,z,w,d,h});
   let seed = 407;
@@ -143,11 +148,13 @@ export function buildVillage(scene,models) {
     post(oak,x,1.85,4.58,.22,1.75);
     for(const y of [2.38,2.5]) post(0xffda8f,x,y,4.58,.24,.1);
     solid(x,4.58,.44,.44,2.75);
+    hardware.push(['TimberCap',x,2.718,4.58]);
   }
   batch('물돌 선착장');
   pieces.levels();
 
   function flowers(x,y,z,w) {
+    if(w<2)mount('PlanterBand',x,y,z);
     box(oak,x,y,z,w,.31,.4);
     box(timber,x,y+.12,z,w+.09,.08,.47);
     for (let i=0;i<w*4;i++) {
@@ -166,13 +173,9 @@ export function buildVillage(scene,models) {
     beam(bark,V(x,y+.44,z),V(x,y+.44,z+.68),.088);
     beam(timber,V(x,y+.17,z),V(x,y+.42,z+.31),.06);
     post(brass,x,y+.32,z+.54,.026,.28);
-    post(0xffdf93,x,y-.1,z+.54,.159,.48);
-    for(const side of [-1,1]){
-      post(bark,x,y-.1+side*.244,z+.54,.20,.078);
-      post(brass,x,y-.1+side*.187,z+.54,.173,.028);
-      box(timber,x+side*.135,y-.1,z+.62,.025,.42,.036);
-    }
-    dot(brass,x,y-.398,z+.54,.06);
+    mount('Sconce',x,y-.1,z+.54,1.11);
+    // Keep the original seeded sequence for the roof tiles and market.
+    for(let i=0;i<8;i++)rand();
   }
   function windowBay(x,y,z,boxGarden) {
     box(0x9c6448,x,y+.866,z+.065,1.55,.083,.23);
@@ -226,8 +229,9 @@ export function buildVillage(scene,models) {
         if(k===0 && f===0 && i===1) {
           box(bark,u,2.8,front,1.76,2.61,.24);
           for(let j=-2;j<=2;j++) box(teal,u+j*.29,2.71,front+.14,.28,2.42,.08);
-          box(brass,u,3.34,front+.2,.57,.57,.08,Math.PI/4);
-          dot(brass,u+.5,2.53,front+.25,.095);
+          mount('LetterTile',u,3.34,front+.19);
+          mount('DoorPull',u+.5,2.53,front+.19);
+          rand();rand();
         } else windowBay(u,y,front,k!==2 && (i+f)%2===0);
       }
       for (const s of [-1,1]) beam(timber,V(s*side,eave-1,front),V(s*(side-1),eave,front),.16);
@@ -296,6 +300,7 @@ export function buildVillage(scene,models) {
   house(-27,-19.5,6.3,6.4,2,0,false,kiln.plum);
   house(-1.8,-21.5,7.3,6.4,1,0,false,kiln.pear);
   house(15.3,-15,7.4,6.7,2,0,false,kiln.plum);
+  const cargo=[];
   // Keep the outline, windows and each tile's glazed face at every distance.
   // The extra five faces of a tile, ironwork and petals come back before
   // they fill a few pixels. One immutable index, still a single draw.
@@ -331,19 +336,17 @@ export function buildVillage(scene,models) {
     const stack = x===-16 || x===9.5 ? 2:1;
     solid(x,z,1.16,1.17,1.5+1.13*stack);
     for(let i=0;i<stack;i++) {
-      const y=2.06+i*1.13;
-      box(oak,x,y,z,1.09,1.09,1.09);
-      for(const s of [-1,1]) {
-        box(0xd5914e,x,y+.45*s,z,1.16,.14,1.16);
-        box(0xd5914e,x+.47*s,y,z,.12,.89,1.14);
-      }
-      box(0xd5914e,x,y,z+.55,1.09,.15,.084,.79);
-      box(cream,x-.21,y+.15,z+.55,.23,.2,.04);
+      cargo.push(['Consignment',x,1.5+i*1.13,z,0,1.054,1.046,1.054]);
+      // The wooden core keeps its silhouette and shadow even without the fittings.
+      box(oak,x,2.065+i*1.13,z,.98,1.08,.98);
+      for(let n=0;n<6;n++)rand();
     }
   }
   post(oak,-18.8,4.03,3.95,.105,5.22);
   solid(-18.8,3.95,.23,.23,6.65);
-  dot(brass,-18.8,6.68,3.95,.18);
+  hardware.push(['Finial',-18.8,6.61,3.95,0,1.13]);rand();
+  installCraft(scene,'coast',hardware,[],59);
+  installCraft(scene,'coast',cargo,[],45);
   bunting(V(-18.8,6.46,3.95),V(-9,7.1,1.84),1.27);
   bunting(V(-18.8,6.46,3.95),V(-17,8,-4),1.08);
   bunting(V(-24,5,-6.9),V(-19,8,-5),.84);

@@ -1,0 +1,227 @@
+{
+  "errors": [],
+  "runs": [
+    {
+      "test": "pad",
+      "steps": [
+        {
+          "label": "choose second",
+          "main": "sift",
+          "goal": "detour-balance",
+          "leg": "detour-balance",
+          "manual": true,
+          "reason": "한쪽 끝이 바위에 깔렸다. 받침돌 옆에 발자국이 여러 개 남았다.",
+          "side": "balance",
+          "pin": "water",
+          "kit": true,
+          "met": true,
+          "posted": false
+        },
+        {
+          "label": "reload",
+          "main": "sift",
+          "goal": "detour-balance",
+          "leg": "detour-balance",
+          "manual": true,
+          "reason": "한쪽 끝이 바위에 깔렸다. 받침돌 옆에 발자국이 여러 개 남았다.",
+          "side": "balance",
+          "pin": "water",
+          "kit": true,
+          "met": true,
+          "posted": false
+        },
+        {
+          "label": "cancel",
+          "main": "sift",
+          "goal": "water",
+          "leg": "water",
+          "manual": true,
+          "reason": "“물은 몇 가지 모습인가?”",
+          "side": null,
+          "pin": "water",
+          "kit": true,
+          "met": true,
+          "posted": false
+        }
+      ],
+      "padEvents": 38
+    },
+    {
+      "test": "bracelet",
+      "steps": [
+        {
+          "label": "without bracelet",
+          "main": "yeoul",
+          "goal": "detour-fire",
+          "leg": "yeoul",
+          "manual": true,
+          "reason": "불줄기 너머에서 모서리 하나가 반짝였다. 열기는 돌계단 위에서 흘러온다.",
+          "side": "fire",
+          "pin": "sift",
+          "kit": true,
+          "met": false,
+          "posted": false
+        },
+        {
+          "label": "equipped",
+          "main": "liftUp",
+          "goal": "detour-fire",
+          "leg": "detour-fire",
+          "manual": true,
+          "reason": "불줄기 너머에서 모서리 하나가 반짝였다. 열기는 돌계단 위에서 흘러온다.",
+          "side": "fire",
+          "pin": "sift",
+          "kit": true,
+          "met": true,
+          "posted": false
+        },
+        {
+          "label": "reload",
+          "main": "liftUp",
+          "goal": "detour-fire",
+          "leg": "detour-fire",
+          "manual": true,
+          "reason": "불줄기 너머에서 모서리 하나가 반짝였다. 열기는 돌계단 위에서 흘러온다.",
+          "side": "fire",
+          "pin": "sift",
+          "kit": true,
+          "met": true,
+          "posted": false
+        }
+      ]
+    },
+    {
+      "test": "glide",
+      "steps": [
+        {
+          "label": "without glider",
+          "main": "yeoul",
+          "goal": "detour-water",
+          "leg": "ridgeUp",
+          "manual": true,
+          "reason": "선착장 끝에서 호수를 보자. 물 아래서 같은 자리에 자꾸 기포가 올라온다.",
+          "side": "water",
+          "pin": "sift",
+          "kit": false,
+          "met": false,
+          "posted": false
+        },
+        {
+          "label": "without bracelet",
+          "main": "yeoul",
+          "goal": "detour-water",
+          "leg": "yeoul",
+          "manual": true,
+          "reason": "선착장 끝에서 호수를 보자. 물 아래서 같은 자리에 자꾸 기포가 올라온다.",
+          "side": "water",
+          "pin": "sift",
+          "kit": true,
+          "met": false,
+          "posted": false
+        },
+        {
+          "label": "equipped",
+          "main": "liftUp",
+          "goal": "detour-water",
+          "leg": "detour-water",
+          "manual": true,
+          "reason": "선착장 끝에서 호수를 보자. 물 아래서 같은 자리에 자꾸 기포가 올라온다.",
+          "side": "water",
+          "pin": "sift",
+          "kit": true,
+          "met": true,
+          "posted": false
+        },
+        {
+          "label": "reload",
+          "main": "liftUp",
+          "goal": "detour-water",
+          "leg": "detour-water",
+          "manual": true,
+          "reason": "선착장 끝에서 호수를 보자. 물 아래서 같은 자리에 자꾸 기포가 올라온다.",
+          "side": "water",
+          "pin": "sift",
+          "kit": true,
+          "met": true,
+          "posted": false
+        }
+      ]
+    },
+    {
+      "test": "flight",
+      "steps": [
+        {
+          "label": "before binding",
+          "main": "bind",
+          "goal": "detour-shadow",
+          "leg": "detour-shadow",
+          "manual": true,
+          "reason": "모자를 쓴 누군가가 돌에 새겨졌다. 해가 움직여도 그 사람은 그대로일까?",
+          "side": "shadow",
+          "pin": "sift",
+          "kit": true,
+          "met": true,
+          "posted": false
+        },
+        {
+          "label": "tied",
+          "main": "gust",
+          "goal": "gust",
+          "leg": "gust",
+          "manual": false,
+          "reason": "바람이 불자 맨 앞장에 적은 내 물음이 떠올랐다.\n“호수에 내가 던진 돌, 아직도 거기 있을까?”",
+          "side": "shadow",
+          "pin": "sift",
+          "kit": true,
+          "met": true,
+          "posted": false
+        },
+        {
+          "label": "tied reload",
+          "main": "gust",
+          "goal": "gust",
+          "leg": "gust",
+          "manual": false,
+          "reason": "바람이 불자 맨 앞장에 적은 내 물음이 떠올랐다.\n“호수에 내가 던진 돌, 아직도 거기 있을까?”",
+          "side": "shadow",
+          "pin": "sift",
+          "kit": true,
+          "met": true,
+          "posted": false
+        },
+        {
+          "label": "sent",
+          "main": "balance",
+          "goal": "detour-shadow",
+          "leg": "detour-shadow",
+          "manual": true,
+          "reason": "모자를 쓴 누군가가 돌에 새겨졌다. 해가 움직여도 그 사람은 그대로일까?",
+          "side": "shadow",
+          "pin": "sift",
+          "kit": true,
+          "met": true,
+          "posted": true
+        },
+        {
+          "label": "sent reload",
+          "main": "balance",
+          "goal": "detour-shadow",
+          "leg": "detour-shadow",
+          "manual": true,
+          "reason": "모자를 쓴 누군가가 돌에 새겨졌다. 해가 움직여도 그 사람은 그대로일까?",
+          "side": "shadow",
+          "pin": "sift",
+          "kit": true,
+          "met": true,
+          "posted": true
+        }
+      ],
+      "gusts": [
+        "루미라의 바람 2 / 4",
+        "루미라의 바람 3 / 4",
+        "루미라의 바람 4 / 4",
+        "범선에 오르기"
+      ]
+    }
+  ]
+}

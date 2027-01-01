@@ -49,7 +49,8 @@ export function millworks({parent,race,hinge,plain,gate,lift}){
    race.add(frame,rime,post);frame.position.z=-4.43;rime.position.set(0,2.22,-4.43);
    hinge.add(leaf,claw);claw.position.set(1.178,.437,-1.84);
    lift.add(deck);
-   works={leaf,claw,post,frame,rime,deck,bracket,bell,hammer};
+   const distant=parent.getObjectByName('출항종 원경');
+   works={leaf,claw,post,frame,rime,deck,bracket,bell,hammer,distant};
    for(const item of [leaf,claw,post,frame,rime,deck,bracket])item.visible=false;
  }
  const centre=new T.Vector3(8.6,7,-5.4);
@@ -71,6 +72,7 @@ export function millworks({parent,race,hinge,plain,gate,lift}){
    leaf.visible=claw.visible=post.visible=frame.visible=deck.visible=near;
    rime.visible=near&&thaw<.993;
    bracket.visible=d<(bracket.visible?57:51);
+   if(works.distant)works.distant.visible=!bracket.visible;
    if(near){
      claw.rotation.x=1.361*(1-smooth(fit,.771,.987));
      if(rime.visible)rime.scale.y=rime.scale.x*(1-thaw);

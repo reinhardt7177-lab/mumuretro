@@ -4,8 +4,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {chromium}=require('playwright');
 const {session,story,spring,stamped,sunny,ids,key,classic,trail}=require('./journey-fixture.cjs');
 const parts=process.argv.slice(2),test=name=>!parts.length||parts.includes(name);
-const out=path.resolve('reports/2026-12-29/starlit-post','remember-'+Date.now());
-fs.mkdirSync(out);console.log(out);
+const out=fs.mkdtempSync(path.resolve('tmp','awakening-story-'));
+console.log(out);
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--ignore-gpu-blocklist','--mute-audio']});
  let p;
@@ -96,6 +96,20 @@ fs.mkdirSync(out);console.log(out);
      assert.equal((await coast()).interrupted,null);
      console.log('PASS | coastal scene queue, opening the time gate, no duplicate announcement');
    }
+   if(test('clock')){
+     await seed({...stamped,stirred:ids.slice(0,5),glacier:true},ids);
+     await scene('orbits');
+     assert.ok(!(await coast()).hill);
+     await closeAndReturn();await scene('orbits');await end();
+     await closeAndReturn();
+     assert.ok(await p.evaluate(()=>!preview.hill.opened&&!preview.film));
+     assert.equal((await coast()).clockSeen,true);
+     await seed({...spring,stirred:ids.slice(0,5),clockSeen:true,glacier:true},ids);
+     await scene('heave');assert.equal((await coast()).interrupted.remembered,true);
+     await closeAndReturn();await scene('heave');assert.ok(await p.evaluate(()=>preview.film.remembered&&preview.hill.opened));
+     await end();
+     console.log('PASS | winter clock, interrupted sky, no early hill, spring after visible clock');
+   }
    if(test('seat')){
      await seed({...spring,stirred:ids.slice(0,5),glacier:true},ids);
      await scene('heave');await closeAndReturn();await scene('heave');await end();
@@ -126,7 +140,11 @@ fs.mkdirSync(out);console.log(out);
        }
        if(!last.ready(p))throw Error('Missing final gust');
      });
-     await p.keyboard.press('e');await scene('send');
+     await p.keyboard.press('e');
+     await wait(()=>preview.temple?.powering&&!preview.flight,null,65000);
+     assert.equal((await coast()).last.sent,false,'cannot dispatch a dark deck');
+     await require('./solve-return-engine.cjs')(p);
+     await scene('send');
      assert.equal((await coast()).last.sent,true);
      await closeAndReturn();
      const enter=p.locator('#signalStart button');

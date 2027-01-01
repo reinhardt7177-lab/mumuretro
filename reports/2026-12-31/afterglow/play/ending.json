@@ -1,0 +1,37 @@
+{
+  "errors": [],
+  "visits": [
+    "http://127.0.0.1:5512/?audit",
+    "http://127.0.0.1:5512/?audit",
+    "http://127.0.0.1:5512/?audit",
+    "http://127.0.0.1:5512/?audit",
+    "http://127.0.0.1:5512/?audit"
+  ],
+  "warnings": [],
+  "beats": [
+    {
+      "id": "bind",
+      "sent": true,
+      "bound": false,
+      "delivered": false
+    },
+    {
+      "id": "bind",
+      "sent": true,
+      "bound": false,
+      "delivered": false
+    },
+    {
+      "id": "send",
+      "sent": true,
+      "bound": true,
+      "delivered": true
+    },
+    {
+      "id": "send",
+      "sent": true,
+      "bound": true,
+      "delivered": true
+    }
+  ]
+}

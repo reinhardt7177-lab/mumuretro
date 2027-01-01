@@ -1,0 +1,59 @@
+{
+  "errors": [],
+  "states": [
+    {
+      "label": "from fisher",
+      "pin": "water",
+      "lead": "fog",
+      "leg": "솔숲 가장자리 청동 우물",
+      "known": [
+        "fisher"
+      ]
+    },
+    {
+      "label": "restored",
+      "pin": "water",
+      "lead": "fog",
+      "leg": "솔숲 가장자리 청동 우물",
+      "known": [
+        "fisher"
+      ]
+    },
+    {
+      "label": "after well",
+      "pin": "water",
+      "lead": "fog",
+      "leg": "솔숲 아래 반달 가마",
+      "known": [
+        "fisher"
+      ]
+    },
+    {
+      "label": "after oven",
+      "pin": "water",
+      "lead": "fog",
+      "leg": "안개나루의 돌문",
+      "known": [
+        "fisher"
+      ]
+    },
+    {
+      "label": "kite",
+      "pin": "water",
+      "lead": "tori",
+      "leg": "돌다리의 제비연",
+      "known": [
+        "fisher"
+      ]
+    },
+    {
+      "label": "manual pin",
+      "pin": "water",
+      "lead": null,
+      "leg": "세 모습의 사당",
+      "known": [
+        "fisher"
+      ]
+    }
+  ]
+}

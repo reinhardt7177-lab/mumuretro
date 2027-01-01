@@ -79,3 +79,55 @@ export function moonLesson(a,p,g,yaw,touch,pad,small,plunge){
  if(!site||site.melt)return hint('','옆으로 한 걸음');
  return hint('frost',wall(false)+(small?' · 상승':touch?' · 발판 만들기':' · 뒤에 눈벽'));
 }
+
+// A short cue in the existing meter. Completed lessons retire, but a new
+// shield can still react to a deflected blow. Never draw over a dodge tell.
+export function storyCoach(){
+ let blocked=false,crashed=false,airborne=false,sheltered=false;
+ return {
+   event(type,e){
+     if(type==='crash'&&e?.id===2)crashed=true;
+     if(!e?.royal)return;
+     if(type==='deflect'&&e.shield)blocked=true;
+     if(type==='break'||type==='victory'||type==='veil')blocked=false;
+     if(type==='fall')airborne=true;
+   },
+   read(a,p,g,yaw,touch,pad,small,priority){
+     const e=a.foe;
+     if(!e||!a.hp||priority||a.hurt||a.dive||a.slip||a.riposte||a.dash||a.shot||a.arm.holding||a.cast||a.swing)return;
+     const key=(id,title)=>touch?title:id+' '+title;
+     if(!e.royal){
+       if(e.id!==2||!e.armor||crashed||!p.grounded)return;
+       if(e.mode==='wind'){
+         if(!e.lane||a.wall!=='ready'||!a.wallSite||e.timer<.39)return;
+         return {button:'frost',line:small?'돌진 앞에 '+key('Q','눈벽'):'돌진선 위에 '+key('Q','눈벽')+' 한 번'};
+       }
+       if(e.mode==='rush'||e.mode==='rest')return;
+       return {button:'',line:'돌진선에 눈벽을 세워요'};
+     }
+     if(e.mode==='wind')return;
+     if(e.shield){
+       if(!blocked)return;
+       if(a.spell>0)return {button:'',line:'보랏빛 막 · 마법 회복 중'};
+       return {button:'spell',line:'보랏빛 막 · '+key('I','마법')+' 한 번'};
+     }
+     if(e.storm){
+       if(g.lee(p.x,p.z,p.y)){sheltered=true;return}
+       if(!sheltered)return moonLesson(a,p,g,yaw,touch,pad,small,false);
+       return;
+     }
+     if(!e.air||airborne)return;
+     if(p.y>=HIGH){
+       if(a.arm.rounds&&(e.facets||a.bow>0)){
+         const left=3-(e.facets||0);
+         if(a.arm.rounds>=left)return {button:'gun',line:'공중 결정 · '+key('G','별총')+' '+left+'발'};
+       }
+       if(!a.bow)return {button:'bow',line:'눈높이 · '+key('L',small?'활':'별화살')+' 한 번'};
+       return;
+     }
+     const cue=moonLesson(a,p,g,yaw,touch,pad,small,false);
+     if(cue?.button==='leap')return {button:'leap',line:'오르는 바람 · '+key('Space','점프')};
+     return cue;
+   }
+ };
+}

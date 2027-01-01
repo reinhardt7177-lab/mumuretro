@@ -1,0 +1,118 @@
+[
+  {
+    "id": "operate",
+    "seed": 3684462239,
+    "turns": [
+      3,
+      3,
+      1
+    ],
+    "before": {
+      "ms": 10872,
+      "frames": 92,
+      "max": 9384,
+      "last": 9384
+    },
+    "after": {
+      "ms": 1531,
+      "frames": 91,
+      "max": 41,
+      "last": 41
+    },
+    "state": {
+      "before": {
+        "count": 8,
+        "sources": [
+          {
+            "intensity": 26,
+            "error": 0
+          },
+          {
+            "intensity": 0,
+            "error": 0
+          }
+        ],
+        "programs": 263
+      },
+      "after": {
+        "count": 8,
+        "sources": [
+          {
+            "intensity": 13,
+            "error": 0
+          },
+          {
+            "intensity": 13,
+            "error": 0
+          }
+        ],
+        "programs": 263
+      },
+      "maxGap": 41
+    },
+    "recheck": {
+      "ms": 1416,
+      "frames": 79,
+      "max": 57,
+      "last": 57
+    }
+  },
+  {
+    "id": "reverse",
+    "seed": 712810619,
+    "turns": [
+      1,
+      1,
+      3
+    ],
+    "before": {
+      "ms": 13298,
+      "frames": 86,
+      "max": 11724,
+      "last": 11724
+    },
+    "after": {
+      "ms": 1630,
+      "frames": 90,
+      "max": 55,
+      "last": 55
+    },
+    "state": {
+      "before": {
+        "count": 8,
+        "sources": [
+          {
+            "intensity": 26,
+            "error": 0
+          },
+          {
+            "intensity": 0,
+            "error": 0
+          }
+        ],
+        "programs": 263
+      },
+      "after": {
+        "count": 8,
+        "sources": [
+          {
+            "intensity": 13,
+            "error": 0
+          },
+          {
+            "intensity": 13,
+            "error": 0
+          }
+        ],
+        "programs": 263
+      },
+      "maxGap": 55
+    },
+    "recheck": {
+      "ms": 1624,
+      "frames": 81,
+      "max": 69,
+      "last": 69
+    }
+  }
+]

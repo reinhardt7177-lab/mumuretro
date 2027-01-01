@@ -118,6 +118,7 @@ function enamel(room,accent,key){
   };
   const mat=new T.ShaderMaterial({
     name:'Keeper enamel',vertexColors:true,side:T.DoubleSide,uniforms,
+    userData:{separateInstances:true},
     vertexShader:`
     varying vec3 N,P,pigment;
     varying float finish;

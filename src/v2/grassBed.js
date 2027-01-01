@@ -2,6 +2,7 @@ import {rollingGrass} from './terrainDetail.js';
 import * as T from 'three';
 import {noise} from './paint.js';
 import {paved} from './ground.js';
+import {clearOfRelief} from './afterglow.js';
 
 // A fixed number of blades wrap around the walker. The roots stay on a
 // world lattice. They change sides only beyond the feathered drawing radius.
@@ -17,7 +18,7 @@ export function growingGround(terrain,clearing){
    if(y<.54||y>18.5)continue;
    const h=Math.round((y+4)*2048);
    data[4*i]=h>>>8;data[4*i+1]=h&255;
-   const bare=clearing?clearing(x,z):z<6||z>85&&Math.abs(x)<6||paved(x,z,.55);
+   const bare=clearing?clearing(x,z):z<6||z>85&&Math.abs(x)<6||paved(x,z,.55)||!clearOfRelief(x,z);
    data[4*i+2]=bare?0:Math.round(255*(1-dirt.getX(i)));
    data[4*i+3]=Math.min(255,Math.round(381*t.getY(i)));
  }

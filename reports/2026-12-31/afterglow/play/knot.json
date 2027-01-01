@@ -1,0 +1,38 @@
+{
+  "errors": [],
+  "visits": [
+    "http://127.0.0.1:5512/?audit",
+    "http://127.0.0.1:5512/?audit",
+    "http://127.0.0.1:5512/?audit",
+    "http://127.0.0.1:5512/?audit"
+  ],
+  "warnings": [
+    "별빛 우편 소품 dispatch signal timed out"
+  ],
+  "beats": [
+    {
+      "id": "heave",
+      "sent": true,
+      "bound": false,
+      "delivered": false
+    },
+    {
+      "id": "heave",
+      "sent": true,
+      "bound": false,
+      "delivered": false
+    },
+    {
+      "id": "seat",
+      "sent": true,
+      "bound": false,
+      "delivered": false
+    },
+    {
+      "id": "seat",
+      "sent": true,
+      "bound": false,
+      "delivered": false
+    }
+  ]
+}

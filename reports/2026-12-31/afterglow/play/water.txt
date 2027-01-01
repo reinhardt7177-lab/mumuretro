@@ -1,0 +1,24 @@
+PASS 2.0에서 사당에 들어간다 · 물로 만든 발판
+PASS bracelet acquired with E
+PASS R freezes one parcel but does not open the first door
+PASS waiting does not auto-solve
+PASS optional water fragment earned by actual jumping
+PASS ice placement and two jumps open first room
+PASS wrong lower heating never fills upper receiver
+PASS malformed save rejected atomically
+PASS held-ice snapshot preserves one stable parcel
+PASS water physically arrives through upper drain
+PASS upper platform jumping cannot bypass lift wall
+PASS wall blocks nearby water ability
+PASS boarding rising lift and walking across opens second room
+PASS ice crossing unfolds permanent stone return bridge
+PASS melting reuses same parcel in lower bowl
+PASS stone return bridge is walkable after thawing
+PASS vapour travels through rising conduit
+PASS condensation fills altar and opens third door
+PASS v3 save round-trip
+PASS 세 모습의 구슬도 먼저 저장하고 선택을 보여 준다
+PASS 물의 여신을 만나고 답장이 남는다
+PASS 구슬을 얻은 뒤 창을 닫으면 해안에서 이어진다
+PASS 브라우저 오류가 없다
+ALL PASS water

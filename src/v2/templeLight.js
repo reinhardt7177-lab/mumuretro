@@ -5,6 +5,8 @@ import {dapple} from './sunbreak.js';
 import {chamberArt} from './chamberArt.js';
 import {reflectedLight,glaze} from './chamberGlaze.js';
 import {trim} from './chamberTrim.js';
+import {moonRecords} from './moonRecords.js';
+import {paintInstruments} from './moonInstruments.js';
 
 // 사당의 재질과 빛을 해안과 같은 것으로 바꾼다.
 // 퍼즐은 자기 재질의 색과 투명도를 계속 바꾸므로, 새 재질은 값을 베끼지 않고 원래 재질을 그때그때 읽는다.
@@ -62,9 +64,10 @@ const grade=(mood,stone,whole,surface)=>shader=>{
    shader.vertexShader='varying vec3 vStone;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vStone=(modelMatrix*vec4(transformed,1.)).xyz;');
  }
  shader.uniforms.nearWall=near;
+ if(mood.edge)shader.uniforms.leftCourt=mood.edge;
  shader.uniforms.phase=mood.flow;
  shader.uniforms.wash={value:mood.wash};shader.uniforms.lift={value:mood.lift};
- shader.fragmentShader='uniform vec3 wash;uniform float lift,phase;uniform vec2 nearWall;\n'+(stone==='cliff'?layered:stone?masonry:'')+shader.fragmentShader
+ shader.fragmentShader=(mood.edge?'uniform vec2 leftCourt;\n':'')+'uniform vec3 wash;uniform float lift,phase;uniform vec2 nearWall;\n'+(stone==='cliff'?layered:stone?masonry:'')+shader.fragmentShader
  // 카메라와 주인공 사이에 낀 벽과 기둥은 성글게 비워 앞을 보여 준다. 바닥은 남긴다.
  .replace('#include <opaque_fragment>',`{float rise=nearWall.y-dot(vViewPosition,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);
   float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -72,6 +75,8 @@ const grade=(mood,stone,whole,surface)=>shader=>{
   // Side columns and rails should stay opaque unless they cross the actor.
   float centre=abs(vViewPosition.x)-.12*vViewPosition.z;
   bool between=${!!whole}||centre<1.08+.24*grain||vViewPosition.z<1.24;
+  ${mood.edge?`
+  if(leftCourt.y>grain&&rise>.08&&cameraPosition.z-dot(vViewPosition,(viewMatrix*vec4(0.,0.,1.,0.)).xyz)>leftCourt.x-.8)discard;`:''}
   if(rise>.2&&between&&vViewPosition.z<nearWall.x-1.6*grain&&(across||length(vViewPosition.xy)<1.1))discard;}
   ${glaze(surface)}
   #include <opaque_fragment>`)
@@ -87,7 +92,7 @@ function painted(source,mood,stone){
    twin=new T.MeshLambertMaterial();
    for(const key of read)if(key in source)Object.defineProperty(twin,key,{get:()=>source[key],set(){}});
    const surface=reflectedLight(mood.id,source.name);
-   twin.onBeforeCompile=grade(mood,stone,whole,surface);twin.customProgramCacheKey=()=>'temple-'+kind+'-'+surface;
+   twin.onBeforeCompile=grade(mood,stone,whole,surface);twin.customProgramCacheKey=()=>'temple-'+kind+'-'+surface+(mood.edge?'-passed':'');
    twin.name=source.name;twin.userData={outlineParameters:{visible:false}};Object.defineProperty(twin,'twinOf',{value:source}); // 저장 코드가 원래 재질을 찾는다
    kept.set(source,twin);
  }
@@ -106,7 +111,7 @@ const moods={
 };
 const day=new T.Color(0xaedcfa),evening=new T.Color(0x876bc9);
 // 다리 양옆의 빈 절벽은 뜰이 된다. 해안과 같은 풀과 나무가 자란다.
-function garden(room,art){
+function garden(room,art,landscape){
  const {scene,dungeon}=room,rects=dungeon.rects,wide=Math.max(...rects.map(r=>r.x1-r.x0)),beds=[];
  for(const r of rects){
    if(r.kind!=='corridor'||r.x1-r.x0>wide*.55||!dungeon.open||/apron|approach/.test(r.id))continue;
@@ -115,7 +120,11 @@ function garden(room,art){
  if(!beds.length)return null;
  const root=new T.Group();root.name='사당 뜰';scene.add(root);
  const moon=room.spec.id==='shadow';
- const {put,finish}=palette(root),top=-.72,woods=art?.grove(root);
+ const {put,finish}=palette(root),top=-.72;
+ const planted=landscape?.getObjectByName('shadow_Wisteria')||landscape?.getObjectByName(room.spec.id+'_Orchard');
+ const edging=landscape?.getObjectByName('shadow_Rill')?.isMesh;
+ const margin=edging?1.09:.4;
+ const woods=planted?null:art?.grove(root);
  let seed=7;const random=()=>(seed=(seed*16807)%2147483647)/2147483647;
  for(const b of beds){
    const x=b.s*(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,w=b.x1-b.x0,d=b.z1-b.z0;
@@ -123,7 +132,7 @@ function garden(room,art){
    put('box',0xd9c9a2,b.s*(b.x1+.1),top-.12,z,.34,.5,d+.3);
    if(d>4.5)woods?.add(room.spec.id==='strata'?1:0,b.s*(b.x1-1.2),top-.1,b.z0+d*(.25+.5*random()),2.7+random()*1.1,true);
    for(let i=0;i<d*2.4;i++){
-     const px=b.s*(b.x0+.3+random()*(w-.8)),pz=b.z0+.4+random()*(d-.8),h=.2+random()*.24,size=.13+random()*.08;
+     const px=b.s*(b.x0+.3+random()*(w-.8)),pz=b.z0+margin+random()*(d-2*margin),h=.2+random()*.24,size=.13+random()*.08;
      const tone=room.mood.bloom[Math.floor(random()*room.mood.bloom.length)];
      put('blade',0x5f8a2c,px,top+h*.45,pz,.03,h,.03);put('bud',tone,px,top+h,pz,size,size*.6,size,random()*.5,i);put('bud',0xf6a21c,px,top+h+size*.26,pz,size*.4,size*.3,size*.4);
    }
@@ -132,14 +141,16 @@ function garden(room,art){
  const area=beds.map(b=>(b.x1-b.x0)*(b.z1-b.z0)),all=area.reduce((a,b)=>a+b);
  return meadow(root,{moon,count:Math.min(5200,all*34),height:()=>top,bare:()=>false,root(rand){
    let pick=rand()*all,i=0;while(i<beds.length-1&&(pick-=area[i])>0)i++;
-   const b=beds[i];return [b.s*(b.x0+.1+rand()*(b.x1-b.x0-.3)),b.z0+rand()*(b.z1-b.z0)];
+   const b=beds[i],inset=edging?.94:.1;
+   return [b.s*(b.x0+.1+rand()*(b.x1-b.x0-.3)),b.z0+inset+rand()*(b.z1-b.z0-2*inset)];
  }});
 }
-export function dress(room,{sky,art,actor,ornaments}){
+export function dress(room,{sky,art,actor,ornaments,fittings,landscape}){
  // A shared source material can appear under moonlight and firelight
  // during the same trip. Cache its colour controls within each room.
  const {scene}=room,mood={...moods[room.spec.id],id:room.spec.id,flow:{value:0},twins:new WeakMap(),walls:new WeakMap()},suns=[];
  room.mood=mood;mood.wash=new T.Color(mood.stone);if(mood.band)mood.band=new T.Color(mood.band);scene.updateMatrixWorld(true);
+ if(room.shadowBoards)mood.edge={value:new T.Vector2()};
  const drop=[];
  scene.traverse(o=>{
    if(o.userData.sky||o.userData.skyFill)drop.push(o);
@@ -173,12 +184,24 @@ export function dress(room,{sky,art,actor,ornaments}){
    o.material=Array.isArray(o.material)?o.material.map(m=>repaint(m,mood,o)):repaint(o.material,mood,o);
  });
  paint();
- const sway=garden(room,art);
+ const sway=garden(room,art,landscape);
  if(art&&mood.dusk<.9)dapple(scene,art);
- const details=chamberArt(room,actor,ornaments);
- trim(room,mood.flow);
+ const details=chamberArt(room,actor,ornaments,landscape?.getObjectByName('shadow_Rill')?.isMesh);
+ trim(room,mood.flow,fittings);
+ if(['shadow','sift','strata'].includes(mood.id)){
+   const limits=new Map([['바람고개 풀밭',26],['MoonCress',26],['Oats',26],['Craft/MoonVotive',35],['Craft/GalleryCap',35]]);
+   scene.traverse(o=>{
+     const range=limits.get(o.name);
+     if(o.isInstancedMesh&&range){o.userData.bed=true;o.userData.sightLimit=range}
+   });
+ }
+ const updateInstruments=paintInstruments(room);
+ const updateRecords=moonRecords(room);
  let clock=0;
  return {twilight:mood.dusk,suns,update(at,dt,camera){
+   updateInstruments?.(at);
+   updateRecords?.(at,camera,dt);
+   if(room.homeArch)room.homeArch.visible=camera.position.z<17.68;
    near.value.set(camera.position.distanceTo(at)-1.1,camera.position.y-at.y);
    if(beacon){
      beacon.position.copy(reward.position);

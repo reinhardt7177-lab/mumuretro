@@ -3,6 +3,7 @@ import {voyageModel} from './packedModel.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {noise} from './paint.js';
 import {grass,road,paved} from './ground.js';
+import {clearOfRelief} from './afterglow.js';
 
 // Independent optional kits, loaded in parallel. A broken model or a slow
 // link still leaves the native landscape and the simple props playable.
@@ -183,6 +184,7 @@ export function border(scene,models){
    const j=rand();
    color.setRGB(.74+j*.32,.76+j*.24,.80+.24*rand());
    if(paved(x,z,k==='Fern'?.53:.24))return;
+   if(!clearOfRelief(x,z))return;
    rows[k].push([obj.matrix.clone(),color.clone()]);
  }
  for(let i=0;i<110;i++){

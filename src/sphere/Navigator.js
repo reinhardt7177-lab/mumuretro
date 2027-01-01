@@ -112,23 +112,36 @@ export function buildNavigator(glider,prepareFlight){
   const authoredRotations=animatedBones.map(b=>b.quaternion.clone());
   let locomotion=0,runBlend=0,carrying=0,working=0,air=0,time=0,wasAirborne=false,landing=0,tuck=0,travelJump=false;
   const world=new T.Vector3(),at=new T.Vector3(),parentQ=new T.Quaternion(),q=new T.Quaternion();
-  function aim(name,child,target,weight){const b=bones[name],c=bones[child];if(!b||!c||weight<.001)return;k.updateMatrixWorld(true);b.getWorldPosition(at);const dir=c.getWorldPosition(new T.Vector3()).sub(at).normalize();world.copy(target);k.localToWorld(world);world.sub(at).normalize();q.setFromUnitVectors(dir,world);b.getWorldQuaternion(parentQ);q.multiply(parentQ);b.parent.getWorldQuaternion(parentQ).invert();q.premultiply(parentQ);b.quaternion.slerp(q,weight);}
+  const direction=new T.Vector3(),jointPosition=new T.Vector3(),jointScale=new T.Vector3();
+  // Refresh a single chain, including any joint just rotated by the previous
+  // solve. Updating the entire costume once per elbow or knee was costly.
+  function aim(name,child,target,weight){
+    const b=bones[name],c=bones[child];
+    if(!b||!c||weight<.001)return;
+    c.updateWorldMatrix(true,false);
+    if(c.parent!==b)b.updateWorldMatrix(true,false);
+    b.matrixWorld.decompose(at,parentQ,jointScale);
+    direction.setFromMatrixPosition(c.matrixWorld).sub(at).normalize();
+    world.copy(target).applyMatrix4(k.matrixWorld).sub(at).normalize();
+    q.setFromUnitVectors(direction,world).multiply(parentQ);
+    b.parent.matrixWorld.decompose(jointPosition,parentQ,jointScale);
+    q.premultiply(parentQ.invert());
+    b.quaternion.slerp(q,weight);
+  }
   function reach(side,target,weight){
-    k.updateMatrixWorld(true);const local=b=>k.worldToLocal(b.getWorldPosition(new T.Vector3())),a=local(bones[side+'Arm']),b=local(bones[side+'ForeArm']),c=local(bones[side+'Hand']);
+    const local=b=>k.worldToLocal(b.getWorldPosition(new T.Vector3())),a=local(bones[side+'Arm']),b=local(bones[side+'ForeArm']),c=local(bones[side+'Hand']);
     const l1=a.distanceTo(b),l2=b.distanceTo(c),axis=target.clone().sub(a),d=T.MathUtils.clamp(axis.length(),Math.abs(l1-l2)+.001,l1+l2-.001);axis.normalize();
     const bend=new T.Vector3(side==='Left'?1:-1,-.6,-.3);bend.addScaledVector(axis,-bend.dot(axis)).normalize();const along=(l1*l1-l2*l2+d*d)/(2*d),elbow=a.clone().addScaledVector(axis,along).addScaledVector(bend,Math.sqrt(Math.max(0,l1*l1-along*along)));
     aim(side+'Arm',side+'ForeArm',elbow,weight);aim(side+'ForeArm',side+'Hand',target,weight);
   }
   function raiseWorkingFoot(side,amount){
-    k.updateMatrixWorld(true);const foot=bones[side+'Foot'],orientation=foot.getWorldQuaternion(new T.Quaternion()),local=b=>k.worldToLocal(b.getWorldPosition(new T.Vector3())),a=local(bones[side+'UpLeg']),b=local(bones[side+'Leg']),c=local(foot),target=c.clone().add(new T.Vector3(0,amount,0)),axis=target.clone().sub(a),l1=a.distanceTo(b),l2=b.distanceTo(c),d=T.MathUtils.clamp(axis.length(),Math.abs(l1-l2)+.001,l1+l2-.001);axis.normalize();let bend=b.clone().sub(a).addScaledVector(axis,-b.clone().sub(a).dot(axis));if(bend.lengthSq()<1e-6)bend.set(0,0,1).addScaledVector(axis,-axis.z);bend.normalize();const along=(l1*l1-l2*l2+d*d)/(2*d),joint=a.clone().addScaledVector(axis,along).addScaledVector(bend,Math.sqrt(Math.max(0,l1*l1-along*along)));aim(side+'UpLeg',side+'Leg',joint,1);aim(side+'Leg',side+'Foot',target,1);foot.parent.getWorldQuaternion(gripParentQ).invert();foot.quaternion.copy(gripParentQ.multiply(orientation));
+    const foot=bones[side+'Foot'],orientation=foot.getWorldQuaternion(new T.Quaternion()),local=b=>k.worldToLocal(b.getWorldPosition(new T.Vector3())),a=local(bones[side+'UpLeg']),b=local(bones[side+'Leg']),c=local(foot),target=c.clone().add(new T.Vector3(0,amount,0)),axis=target.clone().sub(a),l1=a.distanceTo(b),l2=b.distanceTo(c),d=T.MathUtils.clamp(axis.length(),Math.abs(l1-l2)+.001,l1+l2-.001);axis.normalize();let bend=b.clone().sub(a).addScaledVector(axis,-b.clone().sub(a).dot(axis));if(bend.lengthSq()<1e-6)bend.set(0,0,1).addScaledVector(axis,-axis.z);bend.normalize();const along=(l1*l1-l2*l2+d*d)/(2*d),joint=a.clone().addScaledVector(axis,along).addScaledVector(bend,Math.sqrt(Math.max(0,l1*l1-along*along)));aim(side+'UpLeg',side+'Leg',joint,1);aim(side+'Leg',side+'Foot',target,1);foot.parent.getWorldQuaternion(gripParentQ).invert();foot.quaternion.copy(gripParentQ.multiply(orientation));
   }
   // Express flexion around each joint, not absolute targets near the floor.
   // This keeps the knee bend anatomical at different hip heights and poses.
   function jumpLeg(side,thigh,knee,weight){
-    k.updateMatrixWorld(true);
     const hip=k.worldToLocal(bones[side+'UpLeg'].getWorldPosition(new T.Vector3()));
     aim(side+'UpLeg',side+'Leg',hip.add(new T.Vector3(0,-Math.cos(thigh),Math.sin(thigh))),weight);
-    k.updateMatrixWorld(true);
     const joint=k.worldToLocal(bones[side+'Leg'].getWorldPosition(new T.Vector3()));
     aim(side+'Leg',side+'Foot',joint.add(new T.Vector3(0,-Math.cos(thigh-knee),Math.sin(thigh-knee))),weight);
   }
@@ -138,16 +151,20 @@ export function buildNavigator(glider,prepareFlight){
   u.face=face;
   const gripQ=new T.Quaternion(),gripParentQ=new T.Quaternion(),gripScale=new T.Vector3(),gripOffset=new T.Vector3(),gripTarget=new T.Vector3();
   function gripWorld(side,out=new T.Vector3()){
-    const socket=poseLayer?.grips[side];if(!socket)return null;k.updateMatrixWorld(true);return out.copy(socket.position).applyMatrix4(bones[side+'Hand'].matrixWorld);
+    const socket=poseLayer?.grips[side];
+    if(!socket)return null;
+    const hand=bones[side+'Hand'];
+    hand.updateWorldMatrix(true,false);
+    return out.copy(socket.position).applyMatrix4(hand.matrixWorld);
   }
   function solvePalm(side,target,weight,orientation=null){
       const socket=poseLayer.grips[side],hand=bones[side+'Hand'];
-      k.updateMatrixWorld(true);k.getWorldQuaternion(gripQ);if(orientation)gripQ.multiply(orientation);gripQ.multiply(socket.quaternion.clone().invert());
+      k.getWorldQuaternion(gripQ);if(orientation)gripQ.multiply(orientation);gripQ.multiply(socket.quaternion.clone().invert());
       hand.getWorldScale(gripScale);gripOffset.copy(socket.position).multiply(gripScale).applyQuaternion(gripQ);
       gripTarget.copy(target);k.localToWorld(gripTarget);gripTarget.sub(gripOffset);k.worldToLocal(gripTarget);
       reach(side,gripTarget,weight);
       hand.parent.getWorldQuaternion(gripParentQ).invert();gripParentQ.multiply(gripQ);hand.quaternion.slerp(gripParentQ,weight);
-      k.updateMatrixWorld(true);const actual=k.worldToLocal(gripWorld(side));return actual.distanceTo(target);
+      const actual=k.worldToLocal(gripWorld(side));return actual.distanceTo(target);
   }
   function applyCarryTargets(){
     if(!poseLayer||!u.carryTargets||carrying<.001)return;
@@ -186,7 +203,6 @@ export function buildNavigator(glider,prepareFlight){
     hinge.rotation.y=T.MathUtils.lerp(hinge.rotation.y,reading?-2.25:0,f);
     const lean=landing*.22+(!pose.gliding&&travelJump?air*.12:0);
     if(lean>.001&&bones.Spine&&!reading){
-      k.updateMatrixWorld(true);
       const axis=new T.Vector3(1,0,0).applyQuaternion(k.getWorldQuaternion(new T.Quaternion()));
       bones.Spine.getWorldQuaternion(q);q.premultiply(new T.Quaternion().setFromAxisAngle(axis,lean));
       bones.Spine.parent.getWorldQuaternion(parentQ).invert();bones.Spine.quaternion.copy(parentQ.multiply(q));

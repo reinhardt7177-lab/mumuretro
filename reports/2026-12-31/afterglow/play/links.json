@@ -1,0 +1,155 @@
+{
+  "low": false,
+  "errors": [],
+  "runs": [
+    {
+      "after": "strata",
+      "cleared": [
+        "balance",
+        "shadow",
+        "sift",
+        "water",
+        "fire",
+        "strata"
+      ],
+      "coast": [
+        "balance",
+        "shadow",
+        "sift",
+        "water",
+        "fire"
+      ],
+      "ice": true,
+      "opened": true,
+      "pos": [
+        -9,
+        -8.7
+      ],
+      "sprouted": true,
+      "pressure": 0,
+      "detail": 10,
+      "leg": "knot",
+      "url": "/?chapter=4&after=strata"
+    },
+    {
+      "after": "shadow",
+      "cleared": [
+        "balance",
+        "shadow"
+      ],
+      "coast": [
+        "balance",
+        "shadow"
+      ],
+      "ice": false,
+      "opened": false,
+      "pos": [
+        6,
+        55.3
+      ],
+      "sprouted": true,
+      "pressure": 0,
+      "detail": 10,
+      "leg": "sift",
+      "url": "/?chapter=4&after=shadow"
+    },
+    {
+      "after": "balance",
+      "cleared": [
+        "balance"
+      ],
+      "coast": [
+        "balance"
+      ],
+      "ice": false,
+      "opened": false,
+      "pos": [
+        -4,
+        81.3
+      ],
+      "sprouted": true,
+      "pressure": 0,
+      "detail": 10,
+      "leg": "shadow",
+      "url": "/?chapter=4&after=balance"
+    },
+    {
+      "after": "water",
+      "cleared": [
+        "balance",
+        "shadow",
+        "sift",
+        "water"
+      ],
+      "coast": [
+        "balance",
+        "shadow",
+        "sift",
+        "water"
+      ],
+      "ice": false,
+      "opened": false,
+      "pos": [
+        16.3,
+        3
+      ],
+      "sprouted": true,
+      "pressure": 2,
+      "detail": 10,
+      "leg": "fire",
+      "url": "/?chapter=4&after=water"
+    },
+    {
+      "after": "sift",
+      "cleared": [
+        "balance",
+        "shadow",
+        "sift"
+      ],
+      "coast": [
+        "balance",
+        "shadow",
+        "sift"
+      ],
+      "ice": false,
+      "opened": false,
+      "pos": [
+        23,
+        47.3
+      ],
+      "sprouted": true,
+      "pressure": 0,
+      "detail": 10,
+      "leg": "water",
+      "url": "/?chapter=4&after=sift"
+    },
+    {
+      "after": "fire",
+      "cleared": [
+        "balance",
+        "shadow",
+        "sift",
+        "water",
+        "fire"
+      ],
+      "coast": [
+        "balance",
+        "shadow",
+        "sift",
+        "water",
+        "fire"
+      ],
+      "ice": false,
+      "opened": false,
+      "pos": [
+        10,
+        64.3
+      ],
+      "sprouted": true,
+      "pressure": 0,
+      "detail": 10,
+      "leg": "outbound",
+      "url": "/?chapter=4&after=fire"
+    }
+  ]
+}

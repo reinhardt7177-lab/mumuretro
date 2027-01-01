@@ -5,7 +5,7 @@ import {distantRow,lensDistance} from './coastDetail.js';
 // A clump of ferns can cover both sides of a hill. Keep a single draw for
 // the species but only submit the instances inside a padded camera frustum.
 // Only static non-casters opt in. Snow also refreshes for the mirror lens.
-export function visibleBeds(root,{snow=false}={}){
+export function visibleBeds(root,{snow=false,budget}={}){
  const view=new T.Frustum(),clip=new T.Matrix4(),matrix=new T.Matrix4(),world=new T.Matrix4();
  const last=new T.Vector3(Infinity,0,0),turn=new T.Quaternion(),lens=new T.Matrix4();
  const beds=[],surfaces=[];
@@ -13,18 +13,23 @@ export function visibleBeds(root,{snow=false}={}){
    if(mesh.userData.landscapeSurface&&!mesh.castShadow&&!mesh.layers.isEnabled(3))surfaces.push(clusterSurface(mesh));
    if(!mesh.userData.bed||!mesh.isInstancedMesh||mesh.castShadow||(!snow&&mesh.layers.isEnabled(3)))return;
    const n=mesh.count,geometry=mesh.geometry;
-   if(n<16)return;
+   if(n<16&&mesh.userData.bed!=='vista')return;
    mesh.updateWorldMatrix(true,false);
    if(!geometry.boundingSphere)geometry.computeBoundingSphere();
    if(!mesh.boundingSphere)mesh.computeBoundingSphere();
    if(!mesh.boundingBox)mesh.computeBoundingBox();
-   const circles=[];
+   const circles=[],boxes=mesh.userData.bed==='vista'?[]:null;
+   if(boxes&&!geometry.boundingBox)geometry.computeBoundingBox();
    for(let i=0;i<n;i++){
      mesh.getMatrixAt(i,matrix);
      world.multiplyMatrices(mesh.matrixWorld,matrix);
      const sphere=geometry.boundingSphere.clone().applyMatrix4(world);
      sphere.radius+=.85; // blade flex and the shift caused by passing boots
      circles.push(sphere);
+     if(boxes){
+       const box=geometry.boundingBox.clone().applyMatrix4(world).expandByScalar(.52);
+       boxes.push({center:box.getCenter(new T.Vector3()),half:box.getSize(new T.Vector3()).multiplyScalar(.5)});
+     }
    }
    // Group nearby plants for terrain tests rather than marching one
    // ray per grass blade. The padded sphere encloses every member.
@@ -38,10 +43,10 @@ export function visibleBeds(root,{snow=false}={}){
    const matrices=mesh.instanceMatrix,colors=mesh.instanceColor;
    matrices.setUsage(T.DynamicDrawUsage);colors?.setUsage(T.DynamicDrawUsage);
    const ids=new Int32Array(n).fill(-1);
-   beds.push({mesh,matrices,colors,ids,circles,groups,
+   beds.push({mesh,matrices,colors,ids,circles,groups,boxes,focus:mesh.userData.focusRadius??Infinity,limit:mesh.userData.sightLimit??0,
       pose:matrices.array.slice(),tone:colors?.array.slice()});
  });
- let stamp=0;
+ let stamp=0,pressure=-1;
  function place(row,source,i){
    const {matrices,colors,ids,actual}=row;
    if(ids[actual]!==i){
@@ -63,13 +68,18 @@ export function visibleBeds(root,{snow=false}={}){
    // A change in zoom, aspect or the telescope's bearing matters even
    // when the pilot stands still. A camera roll counts as a turn.
    const eye=camera.position;
-   if(eye.distanceToSquared(last)<.64&&Math.abs(turn.dot(camera.quaternion))>.99945&&lens.equals(camera.projectionMatrix))return;
+   const cost=budget?.pressure??0;
+   if(cost===pressure&&eye.distanceToSquared(last)<.64&&Math.abs(turn.dot(camera.quaternion))>.99945&&lens.equals(camera.projectionMatrix))return;
+   pressure=cost;
    last.copy(eye);turn.copy(camera.quaternion);lens.copy(camera.projectionMatrix);
    camera.updateMatrixWorld(true);
    view.setFromProjectionMatrix(clip.multiplyMatrices(lens,camera.matrixWorldInverse));
    for(const submit of surfaces)submit(view,eye);
    stamp++;
    const distance=lensDistance(camera);
+   // The distant glass, grass and filigree are well below the chamber rim.
+   // Stagger their cutoffs to avoid dropping an entire bed on a single frame.
+   const fine=distance*(1+.092*cost);
    for(const row of beds){
      const {circles,groups,far}=row;
      row.actual=0;row.changed=false;
@@ -78,10 +88,22 @@ export function visibleBeds(root,{snow=false}={}){
        const b=circles[i];
        // Bound the next .8 m of travel plus a .067 radian turn.
        const range=eye.distanceTo(b.center);
-       const margin=b.radius+.84+range*.071;
+       if(row.limit&&(range-b.radius)*fine>row.limit*(.82+.18*((i*2467)%127)/126))continue;
+       const pad=.84+range*.071,margin=b.radius+pad;
        let visible=true;
        for(let k=0;k<6;k++)if(view.planes[k].distanceToPoint(b.center)<-margin){visible=false;break}
        if(!visible)continue;
+       // Long or tall bridge pieces often sit behind the camera despite
+       // their bounding sphere crossing the frustum. Use projected extents.
+       if(row.boxes){
+         const {center,half}=row.boxes[i];
+         for(const plane of view.planes){
+           const n=plane.normal;
+           const radius=half.x*Math.abs(n.x)+half.y*Math.abs(n.y)+half.z*Math.abs(n.z);
+           if(plane.distanceToPoint(center)<-radius-pad){visible=false;break}
+         }
+         if(!visible)continue;
+       }
        if(land&&groups.length){
          const cell=groups[i];
          if(cell.visit!==stamp){
@@ -93,7 +115,7 @@ export function visibleBeds(root,{snow=false}={}){
        if(far){
          // Different offsets keep a whole field from changing on the same frame.
          const switchAt=row.meters*(.975+.05*((i*1031)%73)/72)+(row.distant[i]?-2:2);
-         row.distant[i]=Math.max(0,range-b.radius)*distance>switchAt?1:0;
+         row.distant[i]=Math.max(0,range-Math.min(row.focus,b.radius))*fine>switchAt?1:0;
          if(row.distant[i]){place(far,row,i);continue}
        }
        place(row,row,i);

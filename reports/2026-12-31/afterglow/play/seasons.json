@@ -1,0 +1,541 @@
+{
+  "errors": [],
+  "early": {
+    "photos": [
+      {
+        "pic": "early-before",
+        "width": 1280,
+        "height": 720,
+        "film": "orbits",
+        "time": 0.016700000000000728,
+        "camera": [
+          -4.251149,
+          5.61668,
+          -10.952358000000002
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 67,
+        "triangles": 323369,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early",
+        "width": 1280,
+        "height": 720,
+        "film": "orbits",
+        "time": 2.1565999999999987,
+        "camera": [
+          -3.117002000000001,
+          6.472639999999998,
+          -12.535884
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 63,
+        "triangles": 327357,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-second",
+        "width": 1280,
+        "height": 720,
+        "film": "orbits",
+        "time": 4.866799999999999,
+        "camera": [
+          -1.6805960000000009,
+          7.5567199999999985,
+          -14.541432
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 58,
+        "triangles": 324612,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-390",
+        "width": 390,
+        "height": 844,
+        "film": "orbits",
+        "time": 2.156699999999999,
+        "camera": [
+          -4.468270950000001,
+          5.715153999999998,
+          -4.7787349
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 74,
+        "triangles": 346447,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-second-390",
+        "width": 390,
+        "height": 844,
+        "film": "orbits",
+        "time": 4.866700000000001,
+        "camera": [
+          -2.24200595,
+          7.395354,
+          -7.887104900000004
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 71,
+        "triangles": 321257,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-844",
+        "width": 844,
+        "height": 390,
+        "film": "orbits",
+        "time": 2.156699999999999,
+        "camera": [
+          -3.116949000000001,
+          6.472679999999999,
+          -12.535958
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 63,
+        "triangles": 327933,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-second-844",
+        "width": 844,
+        "height": 390,
+        "film": "orbits",
+        "time": 4.8666,
+        "camera": [
+          -1.6807020000000001,
+          7.55664,
+          -14.541284000000001
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 58,
+        "triangles": 324612,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "orbits",
+        "time": 2.156699999999999,
+        "camera": [
+          -3.116949000000001,
+          6.472679999999999,
+          -12.535958
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 63,
+        "triangles": 327357,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-second-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "orbits",
+        "time": 4.866700000000001,
+        "camera": [
+          -1.6806489999999998,
+          7.55668,
+          -14.541358000000002
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 57,
+        "triangles": 317128,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-768",
+        "width": 768,
+        "height": 1024,
+        "film": "orbits",
+        "time": 2.1566000000000005,
+        "camera": [
+          -4.4683531,
+          5.715092,
+          -4.778620200000002
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 75,
+        "triangles": 352779,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-second-768",
+        "width": 768,
+        "height": 1024,
+        "film": "orbits",
+        "time": 4.866599999999998,
+        "camera": [
+          -2.2420881000000015,
+          7.395291999999999,
+          -7.8869902
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 73,
+        "triangles": 339901,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-640",
+        "width": 640,
+        "height": 360,
+        "film": "orbits",
+        "time": 2.1567000000000007,
+        "camera": [
+          -3.116949,
+          6.4726799999999995,
+          -12.535958
+        ],
+        "line": "빙하 너머로 여섯 빛이 모인다.",
+        "calls": 63,
+        "triangles": 327357,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-second-640",
+        "width": 640,
+        "height": 360,
+        "film": "orbits",
+        "time": 4.866700000000001,
+        "camera": [
+          -1.6806489999999998,
+          7.55668,
+          -14.541358000000002
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 58,
+        "triangles": 324612,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -7.591944800682501,
+          3.296010483612467,
+          -1.6082743064878287
+        ],
+        "line": "눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.",
+        "calls": 90,
+        "triangles": 370537,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "early-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -7.582815047381694,
+          3.4534059060918985,
+          -1.5622919429482849
+        ],
+        "line": "",
+        "calls": 89,
+        "triangles": 368449,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-strata.bin",
+      "awaken-strata.bin"
+    ],
+    "models": [
+      "strata_Arch",
+      "strata_Clock",
+      "strata_Hand",
+      "strata_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  },
+  "thaw": {
+    "photos": [
+      {
+        "pic": "thaw-before",
+        "width": 1280,
+        "height": 720,
+        "film": "heave",
+        "time": 0.033300000000000184,
+        "camera": [
+          -3.489021,
+          7.44665,
+          -10.061312000000001
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 71,
+        "triangles": 381209,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw",
+        "width": 1280,
+        "height": 720,
+        "film": "heave",
+        "time": 2.1567,
+        "camera": [
+          -2.151279,
+          8.50835,
+          -11.420288
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 74,
+        "triangles": 408143,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-second",
+        "width": 1280,
+        "height": 720,
+        "film": "heave",
+        "time": 4.866599999999999,
+        "camera": [
+          -0.21670000000000034,
+          5.956008000000001,
+          -0.48329999999999984
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 92,
+        "triangles": 461999,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-390",
+        "width": 390,
+        "height": 844,
+        "film": "heave",
+        "time": 2.1565999999999996,
+        "camera": [
+          -3.075974040000001,
+          8.364646,
+          -1.9839628799999964
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 88,
+        "triangles": 438972,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-second-390",
+        "width": 390,
+        "height": 844,
+        "film": "heave",
+        "time": 4.8667,
+        "camera": [
+          -0.5549775000000001,
+          6.836594600000001,
+          3.9849774999999994
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 89,
+        "triangles": 435618,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-844",
+        "width": 844,
+        "height": 390,
+        "film": "heave",
+        "time": 2.1565999999999996,
+        "camera": [
+          -2.1513420000000005,
+          8.5083,
+          -11.420224
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 73,
+        "triangles": 411757,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-second-844",
+        "width": 844,
+        "height": 390,
+        "film": "heave",
+        "time": 4.8667,
+        "camera": [
+          -0.21665,
+          5.955996000000001,
+          -0.4833500000000015
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 102,
+        "triangles": 471993,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "heave",
+        "time": 2.1565999999999996,
+        "camera": [
+          -2.1513420000000005,
+          8.5083,
+          -11.420224
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 73,
+        "triangles": 410605,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-second-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "heave",
+        "time": 4.8666,
+        "camera": [
+          -0.2166999999999999,
+          5.956008000000001,
+          -0.48329999999999984
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 90,
+        "triangles": 458642,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-768",
+        "width": 768,
+        "height": 1024,
+        "film": "heave",
+        "time": 2.1567999999999996,
+        "camera": [
+          -3.075769920000001,
+          8.364808,
+          -1.9841702399999974
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 88,
+        "triangles": 439548,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-second-768",
+        "width": 768,
+        "height": 1024,
+        "film": "heave",
+        "time": 4.866499999999999,
+        "camera": [
+          -0.5551125000000003,
+          6.836627,
+          3.9851124999999996
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 92,
+        "triangles": 454289,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-640",
+        "width": 640,
+        "height": 360,
+        "film": "heave",
+        "time": 2.1567,
+        "camera": [
+          -2.151279,
+          8.50835,
+          -11.420288
+        ],
+        "line": "봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.",
+        "calls": 74,
+        "triangles": 410687,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-second-640",
+        "width": 640,
+        "height": 360,
+        "film": "heave",
+        "time": 4.866599999999999,
+        "camera": [
+          -0.21670000000000034,
+          5.956008000000001,
+          -0.48329999999999984
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 92,
+        "triangles": 461999,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -7.580291913397895,
+          3.3004464388275014,
+          -1.549584078860458
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 102,
+        "triangles": 438322,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "thaw-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -7.582815047381694,
+          3.4534059060918985,
+          -1.5622919429482849
+        ],
+        "line": "",
+        "calls": 102,
+        "triangles": 435778,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-strata.bin",
+      "awaken-strata.bin"
+    ],
+    "models": [
+      "strata_Arch",
+      "strata_Clock",
+      "strata_Hand",
+      "strata_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  }
+}

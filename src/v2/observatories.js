@@ -1,3 +1,4 @@
+import {craftBatch} from './planetCraft.js';
 // Six mechanical memories. Assets and pivots are authored in
 // art/starlit-post/observatories.py. All movements use the room's own clock.
 import * as T from 'three';
@@ -54,7 +55,7 @@ const threshold={
  balance:[3.14,8.46,10.84,0],shadow:[2.22,7.13,10.78,3.50],sift:[2.22,8.13,10.83,3.50],
  water:[3.03,1.76,4.71,0],fire:[3.07,22.55,27,0],strata:[2.22,8.13,10.83,3.50]
 };
-export function vestibule(room,kit,purified){
+export function vestibule(room,kit,purified,fittings){
  const id=room.spec.id;
  if(!complete(kit,id)||!kit.has('BellBracket')||!kit.has('StationInlay'))return;
  const [x,z,start,top]=threshold[id];
@@ -62,12 +63,21 @@ export function vestibule(room,kit,purified){
  group.name='여신의 시계 · '+id;
  const wheel=piece(kit,material,'StationInlay');
  wheel.position.set(0,.026,start-.26);group.add(wheel);
+ const badge=craftBatch(fittings,[['Mark'+id[0].toUpperCase()+id.slice(1)]]);
+ if(badge){
+   badge.rotation.x=-Math.PI/2;badge.scale.setScalar(1.26);
+   badge.position.set(0,.092,start-.26);group.add(badge);
+ }
  for(const side of [-1,1]){
    const column=top?new T.Group():piece(kit,material,'BellBracket');
    column.position.set(side*x,0,z);
    column.rotation.y=-side*.22;
    const {face,hand}=instrument(kit,material,id);
    face.position.set(0,top||2.586,.085);face.scale.setScalar(top?.78:.89);
+   if(room.dialBack&&top){
+     const reverse=room.dialBack.clone();reverse.raycast=room.dialBack.raycast;
+     reverse.position.set(0,top,-.142);reverse.rotation.y=Math.PI;column.add(reverse);
+   }
    column.add(face);hands.push(hand);group.add(column);
  }
  room.scene.add(group);

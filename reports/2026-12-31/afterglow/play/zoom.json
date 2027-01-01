@@ -1,0 +1,350 @@
+{
+  "readings": [
+    {
+      "name": "map",
+      "width": 1280,
+      "inner": [
+        640,
+        360
+      ],
+      "dpr": 2,
+      "visible": [
+        150.1171875,
+        170.171875
+      ],
+      "action": [
+        44,
+        44
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "list",
+      "width": 1280,
+      "inner": [
+        640,
+        360
+      ],
+      "dpr": 2,
+      "visible": [
+        442.47265625,
+        169.96484375
+      ],
+      "action": [
+        341,
+        101
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "trail",
+      "width": 1280,
+      "inner": [
+        640,
+        360
+      ],
+      "dpr": 2,
+      "visible": [
+        442.47265625,
+        170.1953125
+      ],
+      "action": [
+        341,
+        48
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "map",
+      "width": 1024,
+      "inner": [
+        512,
+        384
+      ],
+      "dpr": 2,
+      "visible": [
+        141.0859375,
+        181.8984375
+      ],
+      "action": [
+        44,
+        44
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "list",
+      "width": 1024,
+      "inner": [
+        512,
+        384
+      ],
+      "dpr": 2,
+      "visible": [
+        372,
+        181.9921875
+      ],
+      "action": [
+        232,
+        120
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "trail",
+      "width": 1024,
+      "inner": [
+        512,
+        384
+      ],
+      "dpr": 2,
+      "visible": [
+        372,
+        182.03515625
+      ],
+      "action": [
+        232,
+        73
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "map",
+      "width": 768,
+      "inner": [
+        384,
+        512
+      ],
+      "dpr": 2,
+      "visible": [
+        212.390625,
+        226.2109375
+      ],
+      "action": [
+        44,
+        44
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "list",
+      "width": 768,
+      "inner": [
+        384,
+        512
+      ],
+      "dpr": 2,
+      "visible": [
+        191.99609375,
+        229.80859375
+      ],
+      "action": [
+        339,
+        101
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "trail",
+      "width": 768,
+      "inner": [
+        384,
+        512
+      ],
+      "dpr": 2,
+      "visible": [
+        191.99609375,
+        230.0703125
+      ],
+      "action": [
+        339,
+        48
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "map",
+      "width": 844,
+      "inner": [
+        422,
+        195
+      ],
+      "dpr": 2,
+      "visible": [
+        231.3046875,
+        119.2734375
+      ],
+      "action": [
+        44,
+        44
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "list",
+      "width": 844,
+      "inner": [
+        422,
+        195
+      ],
+      "dpr": 2,
+      "visible": [
+        210.99609375,
+        119.66796875
+      ],
+      "action": [
+        383,
+        101
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "trail",
+      "width": 844,
+      "inner": [
+        422,
+        195
+      ],
+      "dpr": 2,
+      "visible": [
+        210.99609375,
+        119.6640625
+      ],
+      "action": [
+        383,
+        48
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "map",
+      "width": 390,
+      "inner": [
+        195,
+        422
+      ],
+      "dpr": 2,
+      "visible": [
+        109.046875,
+        211.03125
+      ],
+      "action": [
+        44,
+        44
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "list",
+      "width": 390,
+      "inner": [
+        195,
+        422
+      ],
+      "dpr": 2,
+      "visible": [
+        97.5,
+        241.1640625
+      ],
+      "action": [
+        163,
+        181
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    },
+    {
+      "name": "trail",
+      "width": 390,
+      "inner": [
+        195,
+        422
+      ],
+      "dpr": 2,
+      "visible": [
+        97.5,
+        240.8203125
+      ],
+      "action": [
+        163,
+        107
+      ],
+      "target": true,
+      "overflow": [
+        0,
+        0
+      ],
+      "wide": []
+    }
+  ],
+  "errors": []
+}

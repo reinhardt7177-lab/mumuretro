@@ -1,3 +1,4 @@
+import {detail,load} from './artDirection.js';
 import * as T from 'three';
 import {palette,texture,V,noise} from './paint.js';
 import {grass,road,smooth,clamp,paved} from './ground.js';
@@ -20,11 +21,18 @@ export function turf(art,u,v){
  const meadow=texture('meadow.png');meadow.repeat.set(u,v);meadow.anisotropy=4;
  const mat=new T.MeshLambertMaterial({vertexColors:true,map:meadow});
  mat.onBeforeCompile=s=>{
-   s.uniforms.walker=footsteps;s.uniforms.cloudTime=cloudTime;
+   s.uniforms.walker=footsteps;s.uniforms.cloudTime=cloudTime;s.uniforms.artLevel=detail;
    s.vertexShader='attribute float dirt; varying vec4 soil;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsoil=vec4(position,dirt);');
-   s.fragmentShader='varying vec4 soil; uniform vec4 walker; uniform float cloudTime;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   s.fragmentShader='varying vec4 soil; uniform vec4 walker; uniform float cloudTime,artLevel;\n'+s.fragmentShader.replace('#include <map_fragment>',`
      vec3 tex=texture2D(map,vMapUv).rgb;
      diffuseColor.rgb*=mix(tex,vec3(.68+tex.g*.5),soil.w);
+     if(artLevel>=2.){
+       float grit=texture2D(map,vMapUv*4.17+soil.zx*.039).g;
+       float lip=4.*soil.w*(1.-soil.w);
+       float closeUp=1.-smoothstep(12.,35.,distance(soil.xyz,cameraPosition));
+       diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.79,.78,.75),vec3(1.13,1.1,1.01),smoothstep(.15,.77,grit)),closeUp);
+       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.67,1.08,.73),lip*smoothstep(.43,.72,grit)*closeUp);
+     }
      // Sun breaks travel in world space, continuously across tile edges.
      vec2 q=soil.xz*vec2(.23,.15)-cloudTime*vec2(.29,.061);
      float sun=smoothstep(-.6,1.22,sin(q.x+.84*sin(q.y))+cos(q.y-.35*q.x));
@@ -69,10 +77,10 @@ export function valley(scene,blocks,art,flowers){
  // 남쪽에서 각도가 한 바퀴 돌아 만나는 자리에 밉맵이 세로 점선을 남긴다.
  skyTex.generateMipmaps=false;skyTex.minFilter=T.LinearFilter;
  const sky=new T.Mesh(new T.SphereGeometry(390,60,36),new T.ShaderMaterial({
-   side:T.BackSide,depthWrite:false,uniforms:{panorama:{value:skyTex},twilight:{value:0},breeze:{value:0}},
+   side:T.BackSide,depthWrite:false,uniforms:{artLevel:detail,panorama:{value:skyTex},twilight:{value:0},breeze:{value:0}},
    vertexShader:`varying vec3 ray;
     void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-   fragmentShader:`uniform sampler2D panorama;uniform float twilight,breeze;varying vec3 ray;
+   fragmentShader:`uniform sampler2D panorama;uniform float twilight,breeze,artLevel;varying vec3 ray;
    float prickle(vec2 xy){
      vec3 n=fract(vec3(xy.xyx)*vec3(.1031,.103,.0973));n+=dot(n,n.yzx+33.33);
      return fract((n.x+n.y)*n.z);
@@ -91,6 +99,11 @@ export function valley(scene,blocks,art,flowers){
     float glow=max(0.,dot(d,normalize(vec3(-39.,57.,29.))));
     day+=vec3(1.,.79,.45)*(.23*pow(rays,23.)+.47*pow(rays,160.)+.44*pow(glow,12.)+.61*pow(glow,159.));
     day+=vec3(1.,.97,.81)*smoothstep(.99945,.99969,glow);
+    if(artLevel>=4.){
+      float veil=1.-smoothstep(.01,.34,abs(d.y));
+      day=mix(day,vec3(1.,.867,.661),veil*(.1+.44*pow(rays,6.)));
+      day*=mix(vec3(1.),vec3(.74,.96,1.085),smoothstep(.2,.8,d.y));
+    }
     vec3 sky=day;
     if(twilight>.002){
       vec2 cell=108.*d.xz/(.35+max(0.,d.y));
@@ -99,6 +112,12 @@ export function valley(scene,blocks,art,flowers){
       float star=(1.-smoothstep(.004,.14,size))*step(.986,seed)*smoothstep(.08,.31,d.y);
       vec3 night=day*vec3(.128,.102,.29)+mix(vec3(.21,.045,.15),vec3(.004,.011,.039),smoothstep(.0,.66,d.y));
       night+=star*vec3(1.,.91,.74)*(.7+.29*cos(breeze*1.21+seed*831.));
+      if(artLevel>=4.){
+        float dust=prickle(floor(uv*vec2(510.,620.)));
+        float band=abs(dot(d,normalize(vec3(.52,-.27,.82)))+.14*sin(5.*d.x));
+        night+=smoothstep(.06,.39,d.y)*exp(-band*band*37.)*
+          (vec3(.034,.054,.114)*(.4+.6*dust)+step(.995,dust)*vec3(.34,.42,.62));
+      }
       sky=mix(day,night,twilight);
     }
     gl_FragColor=vec4(sky,1.);
@@ -252,11 +271,11 @@ export function lake(scene,renderer,camera,art,sky){
  const coast={value:1},swimmer={value:new T.Vector4()};
  const water=new T.Mesh(sea,new T.ShaderMaterial({
   defines:art?{HAS_SWELL:1}:{},
-  uniforms:{time:clock,swimmer,twilight,coast,bed:{value:sky.userData.bottom},mirrorVP:{value:vp},reflection:{value:map.texture},swell:{value:art?.swell}},vertexShader:`
+  uniforms:{artLevel:detail,time:clock,swimmer,twilight,coast,bed:{value:sky.userData.bottom},mirrorVP:{value:vp},reflection:{value:map.texture},swell:{value:art?.swell}},vertexShader:`
    varying vec3 vWorld;
    void main(){ vWorld=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader:`
-   varying vec3 vWorld;uniform float twilight;uniform float time;uniform mat4 mirrorVP;uniform sampler2D reflection;
+   varying vec3 vWorld;uniform float twilight,artLevel;uniform float time;uniform mat4 mirrorVP;uniform sampler2D reflection;
    uniform sampler2D swell;
    uniform sampler2D bed;uniform float coast;
    uniform vec4 swimmer;
@@ -290,7 +309,13 @@ export function lake(scene,renderer,camera,art,sky){
      if(clip.w>0.&&all(lessThan(abs(uv-.5),vec2(.499)))){
        vec4 m=texture2D(reflection,uv);
        m.rgb=mix(m.rgb/12.92,pow((m.rgb+.055)/1.055,vec3(2.4)),step(.04045,m.rgb));
-       color=mix(color,m.rgb*vec3(.76,.9,.94)+vec3(0.,.045,.054),(.39+.39*edge)*m.a);
+       float weight=.39+.39*edge;
+       if(artLevel>=9.){
+         float fresnel=pow(edge,3.);
+         weight=mix(.49,.89,fresnel);
+         weight*=smoothstep(0.,.045,.5-max(abs(uv.x-.5),abs(uv.y-.5)));
+       }
+       color=mix(color,m.rgb*vec3(.76,.9,.94)+vec3(0.,.045,.054),weight*m.a);
      }
      #ifdef HAS_SWELL
      float lines=swellB.b*swellA.b;
@@ -340,13 +365,19 @@ export function lake(scene,renderer,camera,art,sky){
  scene.add(water);
  return (t,onHill,p,light,bay,prepareMirror,fullShadow)=>{
    clock.value=t;coast.value=bay?1:0;
+   const economical=load.pressure>0;
+   const width=economical?320:detail.value>=9?560:428;
+   if(width!==map.width){
+     map.setSize(width,economical?192:width===560?336:256);
+     stamp=-1;
+   }
    if(p?.swim){
      const strength=1+Math.min(1,Math.hypot(p.vx,p.vz)/4);
      swimmer.value.set(p.x,p.z,Math.sin(p.face)*strength,Math.cos(p.face)*strength);
    }else swimmer.value.setScalar(0);
    const cut=stamp<0||priorEye.distanceToSquared(camera.position)>9||
      Math.abs(camera.quaternion.dot(priorTurn))<.98||!priorLens.equals(camera.projectionMatrix);
-   if(!cut&&t-stamp<(onHill?.19:light?.16:.06))return;
+   if(!cut&&t-stamp<(onHill?.19:(light||economical)?.16:.06))return;
    // Don't pay for a full 2048px depth pass and the reflected village
    // in the same frame. Camera cuts always win, defer at most one tick.
    if(!cut&&fullShadow&&!delayed){delayed=true;return}

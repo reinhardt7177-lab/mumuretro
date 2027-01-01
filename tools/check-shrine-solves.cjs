@@ -3,8 +3,10 @@
 // 1.0 주소와 임시 폴더로 돌려 옛 증거를 덮어쓰지 않는다. Chrome과 Playwright, 실행 중인 로컬 서버(PORT)가 필요하다.
 const fs=require('node:fs'),path=require('node:path'),Module=require('node:module'),assert=require('node:assert/strict');
 const files={balance:'balance-journey',shadow:'shadow-journey',sift:'separation-journey',water:'water-adventure',fire:'fire-adventure',strata:'strata-journey'};
-const id=process.argv[2],name='check-'+files[id]+'.cjs',file=path.join(__dirname,name),out=path.resolve(__dirname,'../tmp/shrine-solves',id);
-assert(files[id],'사당: '+Object.keys(files).join(' '));fs.mkdirSync(out,{recursive:true});
+function prepare(id){
+assert(Object.hasOwn(files,id),'사당: '+Object.keys(files).join(' '));
+const name='check-'+files[id]+'.cjs',file=path.join(__dirname,name),out=path.resolve(__dirname,'../tmp/shrine-solves',id);
+if(require.main===module)fs.mkdirSync(out,{recursive:true});
 const url=`http://127.0.0.1:${process.env.PORT||5512}/classic.html`;
 let source=fs.readFileSync(file,'utf8');
 const swap=(from,to)=>{assert(source.includes(from),'검사가 바뀌었다: '+from);source=source.replaceAll(from,to)};
@@ -45,6 +47,12 @@ if(id!=='sift'&&id!=='fire'){
   }
  },straight(x,z,jump=false){`);
 }
+return {source,file};
+}
+module.exports.relay=id=>require('./adapt-shrine-host.cjs').relay(id,prepare(id).source);
+if(require.main===module){
+const id=process.argv[2];
+let {source,file}=prepare(id);
 // 뒤에 v2를 붙이면 같은 풀이를 2.0 첫 화면의 새 사당에서 돌린다.
 if(process.argv[3]==='v2'){
  const five=['balance','shadow','sift','water','fire'],last=id==='strata';
@@ -52,3 +60,4 @@ if(process.argv[3]==='v2'){
   expedition:last?{version:1,savedAt:1,progress:{mode:'planet',inShrine:false,position:[0,60,0],heading:[0,0,-1],cleared:five,lab:{version:1,dials:[0,0,0]},forage:{version:1},map:{version:1},notebook:{version:1},kitchen:{version:1}}}:null});
 }
 const m=new Module(file,module);m.filename=file;m.paths=Module._nodeModulePaths(__dirname);m._compile(source,file);
+}

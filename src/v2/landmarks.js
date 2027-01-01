@@ -1,3 +1,4 @@
+import {installCraft} from './planetCraft.js';
 import {crags} from './crags.js';
 import {highlands} from './highlands.js';
 import {cataract} from './cataract.js';
@@ -7,15 +8,21 @@ import {grass,bridge,paved} from './ground.js';
 
 export function landmarks(scene,blocks,art,kit){
  const {put,beam,finish}=palette(scene),rnd=noise(536),flags=[];
- const ochre=0xf4a216,stone=0xe5cca2,cream=0xffe9bd,oak=0x925127,bark=0x63351c;
+ const stone=0xe5cca2,cream=0xffe9bd,oak=0x925127,bark=0x63351c;
+ const joinery=[],simple=new T.Group(),rails=palette(simple);scene.add(simple);
  function post(x,y,z,h,w=.16){
-   put('pole',oak,x,y+h/2-.06,z,w,h+.16,w);
-   for(const l of [.8,.89,.96])put('pole',l===.89?bark:cream,x,y+h*l,z,w+.045,.053,w+.045);
+   if(h<=1){
+     joinery.push(['RailPost',x,y-.062,z,0,w/.16,h+.055,w/.16]);
+     rails.put('pole',oak,x,y+h/2-.06,z,w,h+.16,w);
+   }else{
+     put('pole',oak,x,y+h/2-.06,z,w,h+.16,w);
+     for(const l of [.8,.89])put('pole',l===.89?bark:cream,x,y+h*l,z,w+.045,.053,w+.045);
+   }
    return V(x,y+h,z);
  }
  function flag(x,y,z,h,w){
    post(x,y,z,h);
-   put('round',ochre,x,y+h+.06,z,.21,.22,.21);
+   joinery.push(['Finial',x,y+h,z]);
    flags.push(pennant(scene,x,y+h-.18,z,w));
    if(h>=3)blocks.push({x,z,w:.18,d:.18,h:y+h});
  }
@@ -67,6 +74,8 @@ export function landmarks(scene,blocks,art,kit){
  // board surfaces beside the blue doorway.
  for(let i=0;i<14;i++)put('box',i%2?0xb47646:0xbc8759,20.215+i*.43,1.39,3,.418,.22,4);
  for(const x of [20,22,24,25.7])for(const z of [1.15,4.85])post(x,1.5,z,.74);
+ rails.finish(false);
+ installCraft(scene,'coast',joinery,[simple],71);
  // Split limestone falls and the glacial arch.
  if(art)highlands(scene,art,kit);
  else crags(scene,put);

@@ -1,0 +1,492 @@
+{
+  "errors": [],
+  "water": {
+    "photos": [
+      {
+        "pic": "water-before",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "water",
+        "time": 0.016700000000000728,
+        "camera": [
+          -2.143249025000001,
+          7.24,
+          8.995558595
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 214,
+        "triangles": 734630,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "water",
+        "time": 2.1567999999999996,
+        "camera": [
+          -1.278113600000001,
+          7.24,
+          9.70789088
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 220,
+        "triangles": 688325,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-second",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "water",
+        "time": 4.866700000000001,
+        "camera": [
+          -3.6099949999999987,
+          4.73,
+          12.01
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 185,
+        "triangles": 636187,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "water",
+        "time": 2.1564000000000014,
+        "camera": [
+          -3.520713113000001,
+          7.7943999999999996,
+          7.8613868654
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 154,
+        "triangles": 496263,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-second-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "water",
+        "time": 4.866900000000001,
+        "camera": [
+          -6.047941369999999,
+          5.758900000000001,
+          10.635999999999997
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 140,
+        "triangles": 478073,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "water",
+        "time": 2.1567000000000007,
+        "camera": [
+          -1.2781540249999992,
+          7.24,
+          9.707857595
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 232,
+        "triangles": 765139,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-second-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "water",
+        "time": 4.866799999999999,
+        "camera": [
+          -3.6099799999999993,
+          4.73,
+          12.01
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 198,
+        "triangles": 660509,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "water",
+        "time": 2.1565999999999987,
+        "camera": [
+          -1.2781944500000009,
+          7.24,
+          9.70782431
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 192,
+        "triangles": 639607,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-second-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "water",
+        "time": 4.866599999999998,
+        "camera": [
+          -3.610009999999999,
+          4.73,
+          12.01
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 173,
+        "triangles": 543666,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "water",
+        "time": 2.156699999999997,
+        "camera": [
+          -3.52056637025,
+          7.7943999999999996,
+          7.861507689950001
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 173,
+        "triangles": 536149,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-second-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "water",
+        "time": 4.866800000000002,
+        "camera": [
+          -6.04796364,
+          5.758900000000001,
+          10.635999999999997
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 160,
+        "triangles": 519757,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "water",
+        "time": 2.156699999999997,
+        "camera": [
+          -1.278154025000001,
+          7.24,
+          9.707857595
+        ],
+        "line": "세 모습의 지킴이가 눈을 뜨자, 호수 바닥이 따뜻해졌다.",
+        "calls": 217,
+        "triangles": 688531,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-second-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "water",
+        "time": 4.866700000000004,
+        "camera": [
+          -3.6099949999999987,
+          4.73,
+          12.01
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 185,
+        "triangles": 636035,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          23.433810438368678,
+          4.355258558683582,
+          3.0000000000000004
+        ],
+        "line": "물 위로 김이 오른다. 연꽃 기둥 꼭대기에 상자가 있다.",
+        "calls": 222,
+        "triangles": 711286,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "water-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          23.433810438368678,
+          4.355258558683582,
+          3.0000000000000004
+        ],
+        "line": "",
+        "calls": 217,
+        "triangles": 710784,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-shadow.bin",
+      "awaken-water.bin",
+      "awaken-shadow.bin",
+      "awaken-water.bin"
+    ],
+    "models": [
+      "water_Fountain",
+      "water_Spring",
+      "water_Wheel",
+      "water_Chest",
+      "water_Cover",
+      "water_Blossom"
+    ],
+    "acrossLake": true,
+    "sprouts": [
+      8,
+      true
+    ]
+  },
+  "fire": {
+    "photos": [
+      {
+        "pic": "fire-before",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "fire",
+        "time": 0.016700000000011643,
+        "camera": [
+          20.795131910000002,
+          7.212947973007194,
+          64.167562635
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 100,
+        "triangles": 379344,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.1730999999999914,
+        "camera": [
+          21.457793629999998,
+          7.212947973007194,
+          63.852836055000004
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 109,
+        "triangles": 398622,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-second",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "fire",
+        "time": 4.866699999999997,
+        "camera": [
+          22.28553691,
+          7.212947973007194,
+          63.459705135
+        ],
+        "line": "흘러내리는 붉은 장막 뒤에 무언가 놓여 있다.",
+        "calls": 107,
+        "triangles": 388755,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.19,
+        "camera": [
+          19.43623375,
+          8.060447973007193,
+          64.812961875
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 76,
+        "triangles": 307418,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.19,
+        "camera": [
+          21.462987,
+          7.212947973007194,
+          63.8503695
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 125,
+        "triangles": 440747,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.156100000000006,
+        "camera": [
+          21.452569530000005,
+          7.212947973007194,
+          63.855317205
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 91,
+        "triangles": 353361,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.156800000000003,
+        "camera": [
+          19.423480800000004,
+          8.060447973007193,
+          64.8190188
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 83,
+        "triangles": 338107,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.156800000000003,
+        "camera": [
+          21.452784640000004,
+          7.212947973007194,
+          63.85521504
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 109,
+        "triangles": 397755,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          10.012267407029867,
+          12.44707944544509,
+          71.40931720793114
+        ],
+        "line": "다섯 지킴이가 모두 눈을 떴다.",
+        "calls": 250,
+        "triangles": 876917,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          10.012267407029867,
+          12.44707944544509,
+          71.40931720793114
+        ],
+        "line": "",
+        "calls": 269,
+        "triangles": 929615,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-balance.bin",
+      "awaken-shadow.bin",
+      "awaken-sift.bin",
+      "awaken-fire.bin",
+      "awaken-water.bin",
+      "awaken-balance.bin",
+      "awaken-shadow.bin",
+      "awaken-sift.bin",
+      "awaken-fire.bin",
+      "awaken-water.bin"
+    ],
+    "models": [
+      "fire_Kiln",
+      "fire_Shutter",
+      "fire_Winch",
+      "fire_Chest",
+      "fire_Cover",
+      "fire_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  }
+}

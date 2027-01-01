@@ -1,0 +1,274 @@
+{
+  "verdict": "FAIL",
+  "scores": [
+    {
+      "metric": "front outline IoU",
+      "value": 0.86823,
+      "limit": 0.9,
+      "rule": "min",
+      "risk": 1.3177,
+      "ok": false
+    },
+    {
+      "metric": "front sRGB MAE",
+      "value": 21.81501,
+      "limit": 21,
+      "rule": "max",
+      "risk": 1.0388,
+      "ok": false
+    },
+    {
+      "metric": "visual review required",
+      "value": 1.0,
+      "limit": 0,
+      "rule": "max",
+      "risk": 100.0,
+      "ok": false
+    },
+    {
+      "metric": "front feature MAE p75",
+      "value": 24.38236,
+      "limit": 25,
+      "rule": "max",
+      "risk": 0.9753,
+      "ok": true
+    },
+    {
+      "metric": "left sRGB MAE",
+      "value": 29.83175,
+      "limit": 32,
+      "rule": "max",
+      "risk": 0.9322,
+      "ok": true
+    },
+    {
+      "metric": "right sRGB MAE",
+      "value": 28.51789,
+      "limit": 32,
+      "rule": "max",
+      "risk": 0.8912,
+      "ok": true
+    },
+    {
+      "metric": "back outline IoU",
+      "value": 0.85789,
+      "limit": 0.83,
+      "rule": "min",
+      "risk": 0.8359,
+      "ok": true
+    },
+    {
+      "metric": "back sRGB MAE",
+      "value": 23.26598,
+      "limit": 32,
+      "rule": "max",
+      "risk": 0.7271,
+      "ok": true
+    },
+    {
+      "metric": "right outline IoU",
+      "value": 0.84009,
+      "limit": 0.77,
+      "rule": "min",
+      "risk": 0.6953,
+      "ok": true
+    },
+    {
+      "metric": "left outline IoU",
+      "value": 0.89019,
+      "limit": 0.77,
+      "rule": "min",
+      "risk": 0.4774,
+      "ok": true
+    },
+    {
+      "metric": "front enamel sRGB bias",
+      "value": 7.7093,
+      "limit": 24,
+      "rule": "max",
+      "risk": 0.3212,
+      "ok": true
+    },
+    {
+      "metric": "back enamel sRGB bias",
+      "value": 8.85171,
+      "limit": 36,
+      "rule": "max",
+      "risk": 0.2459,
+      "ok": true
+    },
+    {
+      "metric": "left enamel sRGB bias",
+      "value": 6.88461,
+      "limit": 36,
+      "rule": "max",
+      "risk": 0.1912,
+      "ok": true
+    },
+    {
+      "metric": "right enamel sRGB bias",
+      "value": 6.88251,
+      "limit": 36,
+      "rule": "max",
+      "risk": 0.1912,
+      "ok": true
+    },
+    {
+      "metric": "editable textures not packed",
+      "value": 0.0,
+      "limit": 0,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    },
+    {
+      "metric": "front landmark median % head",
+      "value": 0.0,
+      "limit": 1.9,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    },
+    {
+      "metric": "parts without texture",
+      "value": 0.0,
+      "limit": 0,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    },
+    {
+      "metric": "front unpainted %",
+      "value": 0.0,
+      "limit": 0.15,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    },
+    {
+      "metric": "left unpainted %",
+      "value": 0.0,
+      "limit": 0.15,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    },
+    {
+      "metric": "back unpainted %",
+      "value": 0.0,
+      "limit": 0.15,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    },
+    {
+      "metric": "right unpainted %",
+      "value": 0.0,
+      "limit": 0.15,
+      "rule": "max",
+      "risk": 0.0,
+      "ok": true
+    }
+  ],
+  "angles": {
+    "front": 0,
+    "left": -90,
+    "back": 180,
+    "right": 90
+  },
+  "hair_fit_percent": {},
+  "feature_offsets": {
+    "front": {
+      "sole": [
+        6.0,
+        11.440311431884766,
+        [
+          0,
+          6
+        ]
+      ],
+      "crest_l": [
+        0.0,
+        24.563634872436523,
+        [
+          0,
+          0
+        ]
+      ],
+      "crest_r": [
+        0.0,
+        26.331501007080078,
+        [
+          0,
+          0
+        ]
+      ],
+      "cheek_l": [
+        0.0,
+        22.882568359375,
+        [
+          0,
+          0
+        ]
+      ],
+      "cheek_r": [
+        0.0,
+        24.201091766357422,
+        [
+          0,
+          0
+        ]
+      ],
+      "veil_l": [
+        0.0,
+        16.4569091796875,
+        [
+          0,
+          0
+        ]
+      ],
+      "veil_r": [
+        0.0,
+        16.038345336914062,
+        [
+          0,
+          0
+        ]
+      ],
+      "hands_l": [
+        2.0,
+        17.684585571289062,
+        [
+          0,
+          2
+        ]
+      ],
+      "hands_r": [
+        2.0,
+        19.849132537841797,
+        [
+          0,
+          2
+        ]
+      ],
+      "train_l": [
+        30.463092423455635,
+        30.09618377685547,
+        [
+          -12,
+          28
+        ]
+      ],
+      "train_r": [
+        36.05551275463989,
+        23.792266845703125,
+        [
+          34,
+          -12
+        ]
+      ]
+    }
+  },
+  "sha256": "9845af9077fe3dc3051692d410476d5820ca7aff485d2b604447631ccb61853b",
+  "seconds": 68.73
+}

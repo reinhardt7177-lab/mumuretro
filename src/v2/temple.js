@@ -1,9 +1,11 @@
+import {craftLibrary} from './planetCraft.js';
 import {purificationScene} from './purificationScene.js';
 import {warped} from './unseal.js';
 import {courtVisibility} from './courtVisibility.js';
 import {retireKeys} from './streamPolicy.js';
 import {releaseRoom} from './roomLifetime.js';
 import {visibleBeds} from './visibleBeds.js';
+import {load as artBudget} from './artDirection.js';
 import {roomBatches} from './roomBatches.js';
 import {postKit} from './postalArt.js';
 import {vestibule} from './observatories.js';
@@ -49,6 +51,35 @@ export function prefetch(key='balance'){
  return libraries.get(load);
 }
 
+// Each short compass label accompanies the live goal on the corresponding
+// tablet. A corridor shows the room ahead, including the shorter balance route.
+const across={entry:'r1',c1:'r2',c2:'r3',c3:'shrine'};
+const labels={
+  shadow:{r1:'기둥 그림자 밟기',r2:'거울로 빛 보내기',r3:'그림자 크기 맞추기',shrine:'지킴이 그림자 맞추기'},
+  sift:{r1:'체로 알갱이 거르기',r2:'성질에 따라 나누기',r3:'소금만 남기기',shrine:'도구 짝짓기'},
+  strata:{r1:'지층 순서 맞추기',r2:'낙석 피하기',r3:'문양과 색 맞추기',shrine:'구슬 다섯 바치기'},
+  balance:{r1:'무게 순서 맞추기',r2:'두 판 균형 맞추기',shrine:'지레 수평 맞추기'}
+};
+const moonNext={r1:'거울 방으로 건너가기',r2:'가림판 방으로 건너가기',r3:'신전으로 건너가기'};
+const orb={task:'빛의 구슬 받기',goal:'신전 중앙에 내려온 구슬을 받으세요.'};
+const audienceStep={task:'열린 문으로 가기',goal:'지레 뒤로 열린 문을 지나 균형의 신을 만나세요.'};
+function readTablet(room,segment,field){
+  const id=room.spec.id,book=labels[id];
+  if(!book)return;
+  if(id==='balance'&&room.final.solved)return audienceStep[field];
+  if(room.prize.drop>=0)return orb[field];
+  const key=segment==='c2'&&id==='balance'?'shrine':across[segment]||segment||'r1';
+  if(!book[key])return;
+  for(const gate of room.gates)if(gate.room===key&&gate.solved){
+    if(field==='task')return id==='shadow'?moonNext[key]:'다음 방으로 건너가기';
+    if(field==='goal')return id==='shadow'?'문이 열렸어요. 불빛이 이어진 다리를 건너세요.':'문이 열렸어요. 다리를 건너 다음 방으로 가세요.';
+    return '';
+  }
+  if(field==='task')return book[key];
+  if(field==='goal')return room.goals[key];
+  const h=room.hints[key];
+  return h?.level?h.texts[h.level-1]:'';
+}
 export function temples({renderer,outside,camera,sky,art,oats,book,purified,avatar,armory,say,onLeave,onPurified,openChat,chime}){
  const carrier=new T.Group(),actor=new RoomActor(carrier,avatar,0,[]);
  const clocks=postKit('observatories'),motion=loadMotions();
@@ -70,13 +101,21 @@ export function temples({renderer,outside,camera,sky,art,oats,book,purified,avat
  let page=null;
  const talk={
    get active(){return !!page},
+   invite(line,accept,later){
+     page={who:'구슬 속 목소리',accept,done:later};
+     openChat(page.who,line,'지금 만나기',()=>talk.next(),null,{label:'해안으로 돌아가기',choose:()=>talk.close()});
+   },
    show(){const last=page.i===page.lines.length-1;openChat(page.who,page.lines[page.i],last?'알겠어':'다음',()=>talk.next())},
    play(key,who,lines,done,turned){
      if(seen.has(key)){done?.();return false}
      seen.add(key);page={key,who,lines:[lines].flat(),i:0,done,turned};talk.show();return true;
    },
    read(who,lines){if(page)return false;page={who,lines:[lines].flat(),i:0};talk.show();return true},
-   next(){if(!page)return;if(++page.i>=page.lines.length)talk.close();else{page.turned?.(page.i);talk.show()}},
+   next(){
+     if(!page)return;
+     if(page.accept){const {accept}=page;page=null;openChat(null);accept();return}
+     if(++page.i>=page.lines.length)talk.close();else{page.turned?.(page.i);talk.show()}
+   },
    close(){if(!page)return;const {done}=page;page=null;openChat(null);done?.()}
  };
 
@@ -176,6 +215,7 @@ export function temples({renderer,outside,camera,sky,art,oats,book,purified,avat
  function prepare(key){
    if(recent.has(key))remember(key);
    if(!pending.has(key))pending.set(key,(async()=>{
+     const fittings=craftLibrary('hall');
      const ornaments=loadChambers(),court=loadCourt(key),vista=loadVista('vista-'+key);
      await prefetch(key);
      const next=build(key);
@@ -186,11 +226,13 @@ export function temples({renderer,outside,camera,sky,art,oats,book,purified,avat
      await Promise.all([next.final?.heritagePromise,next.dungeon?.heritagePromise]);
      const forms=new Map(await ornaments);
      if(oats)forms.set('Oats',oats);
-     next.dressed=dress(next,{sky,art,actor,ornaments:forms});
+     const landscape=await vista;
+     next.dressed=dress(next,{sky,art,actor,landscape,ornaments:forms,fittings:await fittings});
      dressCourt(next,await court);
-     dressVista(next,await vista);
-     next.dial=vestibule(next,await clocks,purified);
-     const beds=visibleBeds(next.scene),batch=roomBatches(next.scene);
+     const distant=dressVista(next,landscape);
+     next.dial=vestibule(next,await clocks,purified,await fittings);
+     const beds=visibleBeds(next.scene,{budget:artBudget}),batch=roomBatches(next.scene);
+     beds.detail(distant);
      const before=next.scene.onBeforeRender,after=next.scene.onAfterRender;
      next.scene.onBeforeRender=function(renderer,scene,camera,...rest){
        before.call(this,renderer,scene,camera,...rest);
@@ -285,8 +327,11 @@ export function temples({renderer,outside,camera,sky,art,oats,book,purified,avat
  // 구슬을 얻으면 지킴이의 말을 듣고 밖으로 나온다. 왔던 길을 되짚어 걷지 않는다.
  function finish(){
    // The learning reward is durable before the optional combat epilogue.
-   save();
-   if(!challenge(conclude))conclude();
+   const saved=save();
+   if(purified.has(id)){conclude();return}
+   const line=saved?'구슬을 챙겼다. 그 안에서 나를 부르는 소리가 들린다. 지금 여신을 만나 볼까? 나중에 이곳으로 돌아와도 된다.':
+     '구슬을 얻었어요. 지금은 기록을 저장할 수 없어요. 여신을 만나 볼까요?';
+   talk.invite(line,()=>{if(!challenge(conclude))conclude()},conclude);
  }
  function conclude(){
    const last=SHRINES.every(s=>s.id===id||book.cleared.includes(s.id)),k=KEEPERS[id];
@@ -305,7 +350,7 @@ export function temples({renderer,outside,camera,sky,art,oats,book,purified,avat
    if(intent.action&&outside&&!w.sanctum.frozen){leave();return}
    if(intent.action){const before=w.held;if(w.interact(actor))hands.accepted(actor,w,before,w.held)}
    w.animate(dt,actor);
-   if(!w.sanctum.frozen){actor.update(dt,intent,camera);w.afterMove(actor)}
+   if(!w.sanctum.frozen){actor.update(dt,intent,camera,intent.roomPoseDt);w.afterMove(actor)}
    actor.updateCamera(camera,look,dt);
    prompt=outside?'E — 사당 밖으로':w.prompt(actor);goal=w.target(actor)?.label??goal;
    if(w.message)say(w.message,1.4);
@@ -320,7 +365,7 @@ export function temples({renderer,outside,camera,sky,art,oats,book,purified,avat
    const {dungeon,gates,final,prize}=room;
    // The foreground water sign can cover the child at the furnace.
    dungeon.update?.(dt);room.updateArchitecture?.(dt,actor);
-   actor.update(dt,intent,camera);actor.updateCamera(camera,look,dt);
+   actor.update(dt,intent,camera,intent.roomPoseDt);actor.updateCamera(camera,look,dt);
    if(id==='sift'){
      const sign=gates[2]?.gate.workshop?.resetSign;
      if(sign){
@@ -343,7 +388,7 @@ export function temples({renderer,outside,camera,sky,art,oats,book,purified,avat
    if(talk.active)return;
    if(intent.power&&room.waterAdventure)room.changeWater(intent.power==='heat',actor);
    if(intent.recover)room.recoverWater?.(actor);
-   const lit=()=>say('힌트 판에 불이 들어왔어요. 다가가서 읽어 보세요.',3.4);
+   const lit=()=>say(labels[id]?'새 힌트가 열렸어요. 왼쪽 위 나침반을 눌러 보세요.':'힌트 판에 불이 들어왔어요. 다가가서 읽어 보세요.',3.4);
    for(const g of gates){
      const here=seg?.id===g.room,r=cleared?{}:g.gate.update(dt,actor)||{};
      if(here&&!g.solved&&room.nudge(g.room,dt+(r.fail?8:0)))lit();
@@ -414,12 +459,19 @@ export function temples({renderer,outside,camera,sky,art,oats,book,purified,avat
    get battle(){return arena.state},get battleHud(){return arena.hud()},
    get inside(){return id},get room(){return room},get scene(){return arena.state?arena.scene:room.scene},get prompt(){return prompt},
    get goal(){
+     if(!cleared&&room&&labels[id])return readTablet(room,segment,'goal')||goal;
      if(!cleared||!room)return goal;
      return purified.has(id)?'여신의 답장이 수첩에 남았다.':'수첩에서 여신 정화하기';
    },get name(){return room.dungeon?.segmentAt?.(actor.position.z)?.name??room.spec.name},
+   get task(){
+     if(!cleared&&room&&labels[id])return readTablet(room,segment,'task');
+   },
    get power(){return !!room?.waterAdventure&&!!room.bracelet},get cleared(){return cleared},
    dusk(){return room.dressed.twilight},
-   hint(){return room.hint?.(actor)||''},
+   hint(){
+     if(!cleared&&room&&labels[id])return readTablet(room,segment,'hint')||'';
+     return room.hint?.(actor)||'';
+   },
    sound(on){startAudio();setMuted(!on)}
  };
 }

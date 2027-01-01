@@ -7,7 +7,7 @@ import { installTwinTheatre } from './TwinTheatre.js';
 export function buildSilhouetteCourt(scene, seg, rects, g, legacyCodec) {
   const group = new THREE.Group(); group.name = '등불과 가림판의 회랑'; scene.add(group);
   const cameraOccluders = [], obstacles = [], batches = new Map(), cube = new THREE.BoxGeometry(1, 1, 1);
-  const artSlots={floor:[],structure:[],signals:[]};let artRole='floor';
+  const artSlots={floor:[],structure:[],signals:[],device:[]};let artRole='floor';
   // 옛 출구 상인방의 앞면이 투영면과 정확히 겹쳤다. 문틀을 뒤로 물려 깜빡임을 없앤다.
   for (const m of scene.children) if (m.userData.doorFrame === seg.id) m.position.z -= 0.16;
   const lit = color => { const m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.22, roughness: 0.8 });

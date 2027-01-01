@@ -1,0 +1,147 @@
+{
+  "cleared": [
+    "balance",
+    "shadow"
+  ],
+  "purified": [
+    "balance"
+  ],
+  "stirred": [
+    "balance"
+  ],
+  "anchor": {
+    "x": 6,
+    "z": 55.3,
+    "y": 13.389991583742702,
+    "yaw": 0
+  },
+  "shots": [
+    {
+      "id": "return-ridge",
+      "scene": "stir",
+      "site": "shadow",
+      "time": 0.9417333333333332,
+      "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+      "at": [
+        6,
+        13.389991583742702,
+        55.3
+      ],
+      "near": "shadow",
+      "awake": [
+        "balance",
+        "shadow"
+      ],
+      "papers": [],
+      "main": "sift",
+      "goal": "sift",
+      "leg": "sift",
+      "manual": false,
+      "compass": "바람고개로",
+      "place": "별돛나루",
+      "use": false,
+      "hint": ""
+    },
+    {
+      "id": "return-lake",
+      "scene": "stir",
+      "site": "shadow",
+      "time": 4.416933333333336,
+      "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+      "at": [
+        6,
+        13.389991583742702,
+        55.3
+      ],
+      "near": "shadow",
+      "awake": [
+        "balance",
+        "shadow"
+      ],
+      "papers": [],
+      "main": "sift",
+      "goal": "sift",
+      "leg": "sift",
+      "manual": false,
+      "compass": "바람고개로",
+      "place": "별돛나루",
+      "use": false,
+      "hint": ""
+    },
+    {
+      "id": "return-gate",
+      "line": null,
+      "at": [
+        6,
+        13.519991583742703,
+        55.3
+      ],
+      "near": "shadow",
+      "awake": [
+        "balance",
+        "shadow"
+      ],
+      "papers": [],
+      "main": "sift",
+      "goal": "sift",
+      "leg": "sift",
+      "manual": false,
+      "compass": "그림자의 사당",
+      "place": "바람고개 동쪽",
+      "use": "E　그림자의 사당 입장",
+      "hint": ""
+    },
+    {
+      "id": "return-step",
+      "line": null,
+      "at": [
+        2.5190313956853605,
+        13.379144657304446,
+        55.3
+      ],
+      "awake": [
+        "balance",
+        "shadow"
+      ],
+      "papers": [],
+      "main": "sift",
+      "goal": "sift",
+      "leg": "sift",
+      "manual": false,
+      "compass": "체의 사당",
+      "place": "바람고개",
+      "use": false,
+      "hint": "별돛나루 옷걸이에 새 옷이 걸렸다."
+    },
+    {
+      "id": "return-notes",
+      "line": null,
+      "at": [
+        2.5190276801879916,
+        13.379144579503464,
+        55.3
+      ],
+      "awake": [
+        "balance",
+        "shadow"
+      ],
+      "papers": [],
+      "main": "sift",
+      "goal": "sift",
+      "leg": "sift",
+      "manual": false,
+      "compass": "체의 사당",
+      "place": "바람고개",
+      "use": false,
+      "hint": "별돛나루 옷걸이에 새 옷이 걸렸다."
+    }
+  ],
+  "errors": [],
+  "log": [
+    "지금 할 일　·　약 22m",
+    "돌다리 남쪽에서 사당의 표지를 찾으세요. 문 앞에서 입장한 뒤 사당 안의 물음을 살펴보세요.",
+    "지나온 이야기 4\n흰솔의 답장 3 / 3\n소포의 흔적\n여신의 답장 1 / 6\n나루 옷걸이 3 / 4"
+  ],
+  "passed": true,
+  "counterMocked": true
+}

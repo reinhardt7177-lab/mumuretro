@@ -1,3 +1,4 @@
+import {installCraft} from './planetCraft.js';
 import * as T from 'three';
 import {V,noise,palette,pennant} from './paint.js';
 
@@ -87,14 +88,13 @@ export function buildHarbour(scene){
    }
  }
 
+ const freight=[],draft=new T.Group(),models=palette(draft);
+ pier.add(draft);
  function lamp(x,y,z){
-   post(iron,x,y-.28,z,.47,.13);
-   post(brass,x,y-.2,z,.41,.08);
-   post(0xffed97,x,y,z,.37,.39);
-   for(const s of [-1,1])for(const t of [-1,1])post(wood,x+.135*s,y,z+.135*t,.043,.41);
-   post(brass,x,y+.2,z,.48,.076);
-   put('cone',teal,x,y+.34,z,.62,.28,.62);
-   put('rock',brass,x,y+.5,z,.16,.17,.16);
+   freight.push(['PierLight',x,y-.344,z]);
+   models.put('pole',0xffed97,x,y,z,.37,.45,.37);
+   models.put('pole',iron,x,y-.28,z,.47,.135,.47);
+   models.put('cone',teal,x,y+.34,z,.62,.28,.62);
  }
  for(const s of [-1,1]){
    const x=4.8*s;
@@ -104,7 +104,7 @@ export function buildHarbour(scene){
      post(wood,x,.91,z,.48,3.7);
      post(honey,x,2.76,z,.44,.045);
      post(bark,x,.3,z,.51,1.2);
-     for(let k=0;k<3;k++)post(rope,x,2.26+k*.093,z,.53,.081);
+     freight.push(['Hawser',x,2.212,z,s>0?-Math.PI/2:Math.PI/2]);
      if(i>0&&i!==(s<0?3:5))line(V(x,2.36,z-2.86),V(x,2.36,z),.39);
      solid(x,z,.48,.48,i===6?3.69:2.79);
      if(i===6)lamp(x,3.12,z);
@@ -129,44 +129,28 @@ export function buildHarbour(scene){
  }
  function barrel(x,z){
    solid(x,z,1,1,deck+1.2);
-   for(const s of [-1,1]){
-     put('taper',0xb46a37,x,deck+.6+s*.3,z,1.07,.6,1.07,s>0?0:Math.PI);
-     for(const h of [.22,.51])post(iron,x,deck+.6+s*h,z,1.1-h*.49,.087);
-   }
-   post(honey,x,deck+1.2,z,.73,.025);
-   for(let j=-1;j<=1;j++)post(rope,x,deck+.6+.068*j,z,1.09,.054);
+   freight.push(['Cask',x,deck,z,x>0?-.86:.62]);
+   models.put('pole',wood,x,deck+.6,z,1.03,1.2,1.03);
+   for(const h of [.14,1.04])models.put('pole',iron,x,deck+h,z,1.07,.093,1.07);
  }
  function crate(x,z,count=1){
    solid(x,z,1.1,1.1,deck+1.08*count);
-   for(let i=0;i<count;i++)crateModel(x,z,deck+1.08*i);
- }
- function crateModel(x,z,y){
-   box(wood,x,y+.54,z,1,1,1);
-   for(const s of [-1,1]){
-     box(honey,x,y+.54+s*.455,z,1.08,.14,1.08);
-     box(honey,x+s*.45,y+.54,z,.13,.85,1.06);
-     box(honey,x,y+.54,z+s*.506,1.16,.14,.05,0,0,.785);
-     box(honey,x+s*.506,y+.54,z,.05,.14,1.16,.785);
+   for(let i=0;i<count;i++){
+     freight.push(['Consignment',x,deck+1.08*i,z,x>0?-Math.PI/2:i?0:Math.PI/2]);
+     models.put('box',wood,x,deck+.54+1.08*i,z,1.08,1.08,1.08);
    }
-   box(cream,x-.15,y+.64,z+.54,.32,.22,.025,0,0,.11);
-   put('rock',red,x-.13,y+.61,z+.56,.1,.105,.05);
  }
  function bouquet(x,z){
    solid(x,z,.82,.82,deck+.8);
-   put('taper',teal,x,deck+.25,z,.81,.5,.81,Math.PI);
-   post(brass,x,deck+.48,z,.84,.075);
-   for(let i=0;i<12;i++){
-     const a=i*2.4,u=x+.32*Math.cos(a),v=z+.32*Math.sin(a);
-     put('rock',pick([0x86bb37,0x489348,0xacc941]),u,deck+.64,v,.56,.43,.51);
-     const y=deck+.83+.27*rand(),c=pick([cream,0xff6761,brass]);
-     for(let j=0;j<5;j++)put('rock',c,u+.093*Math.cos(j*1.257),y+.08*Math.sin(j*1.257),v,.16,.15,.14);
-     put('rock',orange,u,y,v+.058,.126,.12,.106);
-   }
+   freight.push(['FlowerUrn',x,deck,z,x]);
+   models.put('taper',teal,x,deck+.25,z,.81,.5,.81,Math.PI);
+   models.put('rock',0x81ae41,x,deck+.665,z,.98,.453,.97);
  }
  crate(-3.4,89.1,2);
  barrel(-3.87,90.38);bouquet(-3.8,98.2);
  barrel(3.35,90.25);crate(3.86,91.48);bouquet(3.26,92.48);
  crate(3.39,99.8);barrel(3.67,101.13);bouquet(-3.77,100.9);
+ models.finish();installCraft(pier,'coast',freight,[draft],41);
  finish();
  // 갑판은 딛고 설 수 있다. 물 위에서는 뱃전에 막힌다.
  const B=BOAT,at=(x,z,w,d,h)=>solid(B.x+x,B.z+z,w,d,h),step=(x,z,w,d,h)=>blocks.push({x:B.x+x,z:B.z+z,w,d,h,step:true});
@@ -186,6 +170,7 @@ export function mailBoat(scene,at=BOAT){
  scene.add(boat);
  boat.position.set(at.x,0,at.z);
  const {face,put,beam,line,finish}=workshop(boat),waves=[];
+ const fittings=[];
  // Keel to gunwale. Width and sheer are interpolated independently at each station.
  const stations=[[-5.72,.02,.77],[-4.73,1.06,.35],[-3.47,1.72,.14],[-2,1.97,.03],
    [0,2,0],[2.8,1.94,.1],[4.52,1.58,.35],[5.2,1.25,.47]];
@@ -207,13 +192,13 @@ export function mailBoat(scene,at=BOAT){
      beam(wood,hull(s,i-1,6),hull(s,i,6),.14);
      const p=hull(s,i,3).lerp(hull(s,i,4),.5);
      if(i>1&&i<7){
-       put('pole',brass,p.x,p.y,p.z,.51,.13,.51,0,0,Math.PI/2);
-       put('pole',iron,p.x+s*.04,p.y,p.z,.35,.14,.35,0,0,Math.PI/2);
+       fittings.push(['Porthole',p.x,p.y,p.z,s*Math.PI/2]);
      }
    }
  }
  put('box',wood,0,2.47,3.51,2.45,1.18,2.27);
  put('box',teal,0,3.11,3.51,2.8,.19,2.64);
+ fittings.push(['DepartureBell',0,3.036,2.19,0,.776]);
  for(const s of [-1,1])for(const z of [2.91,3.53,4.15]){
    put('box',brass,1.23*s,2.62,z,.07,.57,.51);
    put('box',iron,1.27*s,2.62,z,.06,.45,.39);
@@ -221,7 +206,7 @@ export function mailBoat(scene,at=BOAT){
  beam(wood,V(0,2,-4.3),V(0,3,-6.71),.17);
  for(const [z,top,w] of [[.75,10.2,5.7],[-4.22,7.84,4.48]]){
    put('pole',wood,0,(top+1.76)/2,z,.22,top-1.68,.22);
-   put('rock',brass,0,top,z,.37,.38,.37);
+   fittings.push(['Finial',0,top,z,0,1.31]);
    waves.push(pennant(boat,0,top-.12,z,2.24,orange));
    const sail=(u,v)=>V(
      (u-.5)*w*(1-.25*v)+.24,
@@ -243,17 +228,19 @@ export function mailBoat(scene,at=BOAT){
    let last=null;
    for(const z of [-4.75,-3.35,-1.9,-.4]){
      const p=V(s*(z<-4?1.18:z<-3?1.72:1.9),2.42,z);
-     put('pole',wood,p.x,2.12,z,.13,.72,.13);put('rock',brass,p.x,2.52,z,.19,.17,.19);
+     fittings.push(['RailPost',p.x,1.745,z,0,.86,.765,.86]);
      if(last&&!(s>0&&z===-3.35))line(last,p,.12);
      last=p;
    }
  }
  // 돛대 앞에 묶어 둔 짐
- for(const [x,w,c] of [[-1.12,1,wood],[0,1.1,0x9b5a35],[1.12,1,wood]]){
-   put('box',c,x,2.27,-.35,w,.94,.86);
-   for(const y of [1.92,2.66])put('box',honey,x,y,-.35,w+.07,.12,.94);
-   put('box',cream,x,2.3,-.8,.32,.24,.03);
+ const cargo=new T.Group(),simple=palette(cargo),boxes=[];
+ boat.add(cargo);
+ for(const [x,w] of [[-1.12,1],[0,1.1],[1.12,1]]){
+   boxes.push(['Consignment',x,1.8,-.35,Math.PI,w*.95,.87,.81]);
+   simple.put('box',wood,x,2.27,-.35,w,.94,.86);
  }
+ simple.finish();installCraft(boat,'coast',boxes.concat(fittings),[cargo],37);
  line(V(0,7.1,-4.22),V(0,3,-6.71),.08);
  line(V(0,9.55,.75),V(0,2.3,5.12),.28,true);
  finish();

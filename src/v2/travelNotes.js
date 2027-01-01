@@ -1,3 +1,4 @@
+import {destinationStatus,directBattle} from './atlas.js';
 // Use the local leg, not a distant goal on another shore. These are
 // landmarks and actions the traveller can see, never the puzzle solution.
 const clues={
@@ -35,18 +36,22 @@ export const questNames={
  yeoul:'여울',liftUp:'승강기',liftDown:'승강기',captain:'모래 선장',outbound:'모래 선장',
  reply:'소담',bread:'흰솔',mailbox:'우체통',stamp:'우체통',moth:'우체통',home:'귀환선'
 };
-export function nextAction({leg,main},mill,cleared,purified){
+export function nextAction({leg,main,goal},mill,cleared,purified){
  const {key,target}=leg;
+ if(key==='ridgeUp'&&goal?.target?.usesGlider)return '바람고개의 금빛 깃발 아래에 서면 활공막을 챙겨요. 그다음 길은 저절로 이어져요.';
+ if(key==='yeoul'&&goal?.target?.usesBracelet)return '붉은 물레 아래에서 여울에게 말을 걸어 물의 팔찌를 빌리세요.';
  if(key==='channel')return mill.fixed?'홈통이 단단히 붙었어요. 수로 위쪽에서 물을 가로막는 것이 있는지 살펴보세요.':
    mill.open?'물이 새는 자리를 찾았어요. 물살이 셀 때와 잦아들 때의 차이를 살펴보세요.':
    '수로를 따라 걸으며 기울어진 홈통과 얼어붙은 수문을 살펴보세요.';
  if(key==='gust')return leg.name.includes('범선')?'바람이 데려온 범선에 올라 갑판을 살펴보세요.':'금빛 가루가 솟는 곳에서 점프를 길게 눌러요. 떨어져도 같은 바람에서 다시 출발할 수 있어요.';
  if(key?.startsWith('page-'))return target.name+' 근처의 흰 깃을 살펴보세요. 다른 곳에서 물음을 적어도 괜찮아요.';
+ if(key==='service')return '널판 끝에서 범선에 오르세요. 정비를 미뤄도 바람 돛으로 항해할 수 있어요.';
+ if(target?.clue)return '금빛 길의 끝에서 주변을 살펴보세요. 곁길을 그만두려면 ‘선택 해제’를 눌러요.';
  if(target?.site)return target.site.place+'에서 관측경을 들여다보세요. 구도를 맞추고 풍경을 담아요.';
  if(clues[key])return clues[key];
  if(target?.place){
-   const task=purified.has(key)?'구슬과 답장은 그대로예요. 다시 둘러볼 수 있어요.':
-     cleared.includes(key)?'구슬은 이미 얻었어요. 안에서 여신의 목소리를 되찾아 주세요.':
+   const task=purified.has(key)?(directBattle(key)?'들어가면 여신과 다시 연습할 수 있어요.':'구슬과 답장은 그대로예요. 다시 둘러볼 수 있어요.'):
+     cleared.includes(key)?destinationStatus(target,cleared,purified).how:
      '문 앞에서 입장한 뒤 사당 안의 물음을 살펴보세요.';
    return target.place+'에서 사당의 표지를 찾으세요. '+task;
  }

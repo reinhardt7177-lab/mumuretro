@@ -23,6 +23,10 @@ jobs:
           node tools/check-story-roads.mjs
           node tools/check-wind-mail.mjs
           node tools/check-fog-harbor.mjs
+          node tools/check-fog-lamps.mjs
+          node tools/check-moon-garden.mjs
+          node tools/check-planet-craft.mjs
+          node tools/check-art-direction.mjs
           node tools/check-local-trail.mjs
           node tools/check-scene-memory.mjs
           node tools/pack-waymarks.mjs --check
@@ -77,6 +81,8 @@ jobs:
           node tools/check-plunge.mjs
           node tools/check-moon-lesson.mjs
           node tools/check-stir.mjs
+          node tools/check-afterglow.mjs
+          node tools/pack-afterglow.mjs --check
           node tools/check-layers.mjs
           node tools/check-last.mjs
           node tools/build-web.cjs

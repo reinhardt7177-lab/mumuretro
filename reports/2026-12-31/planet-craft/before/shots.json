@@ -1,0 +1,305 @@
+{
+  "shots": [
+    {
+      "id": "coast-freight",
+      "items": {},
+      "gl": 0,
+      "draws": 232
+    },
+    {
+      "id": "coast-freight-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 125
+    },
+    {
+      "id": "coast-pier",
+      "items": {},
+      "gl": 0,
+      "draws": 246
+    },
+    {
+      "id": "coast-pier-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 56
+    },
+    {
+      "id": "coast-barrel",
+      "items": {},
+      "gl": 0,
+      "draws": 54
+    },
+    {
+      "id": "coast-flowers",
+      "items": {},
+      "gl": 0,
+      "draws": 134
+    },
+    {
+      "id": "coast-ridge",
+      "items": {},
+      "gl": 0,
+      "draws": 211
+    },
+    {
+      "id": "coast-ridge-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 187
+    },
+    {
+      "id": "coast-bridge",
+      "items": {},
+      "gl": 0,
+      "draws": 153
+    },
+    {
+      "id": "coast-bridge-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 73
+    },
+    {
+      "id": "coast-stump",
+      "items": {},
+      "gl": 0,
+      "draws": 167
+    },
+    {
+      "id": "coast-stump-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 83
+    },
+    {
+      "id": "coast-mill",
+      "items": {},
+      "gl": 0,
+      "draws": 89
+    },
+    {
+      "id": "coast-mill-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 82
+    },
+    {
+      "id": "coast-homes",
+      "items": {},
+      "gl": 0,
+      "draws": 90
+    },
+    {
+      "id": "coast-homes-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 70
+    },
+    {
+      "id": "coast-market",
+      "items": {},
+      "gl": 0,
+      "draws": 119
+    },
+    {
+      "id": "coast-market-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 90
+    },
+    {
+      "id": "coast-quay",
+      "items": {},
+      "gl": 0,
+      "draws": 108
+    },
+    {
+      "id": "coast-quay-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 56
+    },
+    {
+      "id": "coast-ring",
+      "items": {},
+      "gl": 0,
+      "draws": 84
+    },
+    {
+      "id": "coast-wind",
+      "items": {},
+      "gl": 0,
+      "draws": 175
+    },
+    {
+      "id": "coast-wind-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 153
+    },
+    {
+      "id": "coast-pond",
+      "items": {},
+      "gl": 0,
+      "draws": 169
+    },
+    {
+      "id": "coast-pond-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 106
+    },
+    {
+      "id": "coast-glade",
+      "items": {},
+      "gl": 0,
+      "draws": 185
+    },
+    {
+      "id": "coast-glade-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 139
+    },
+    {
+      "id": "coast-mist",
+      "items": {},
+      "gl": 0,
+      "draws": 173
+    },
+    {
+      "id": "ice-frost",
+      "items": {},
+      "gl": 0,
+      "draws": 115
+    },
+    {
+      "id": "ice-frost-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 57
+    },
+    {
+      "id": "ice-harbour",
+      "items": {},
+      "gl": 0,
+      "draws": 111
+    },
+    {
+      "id": "ice-harbour-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 49
+    },
+    {
+      "id": "ice-mail",
+      "items": {},
+      "gl": 0,
+      "draws": 91
+    },
+    {
+      "id": "field-gate",
+      "items": {},
+      "gl": 0,
+      "draws": 57
+    },
+    {
+      "id": "field-notice",
+      "items": {},
+      "gl": 0,
+      "draws": 82
+    },
+    {
+      "id": "field-notice-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 66
+    },
+    {
+      "id": "field-trap",
+      "items": {},
+      "gl": 0,
+      "draws": 113
+    },
+    {
+      "id": "field-trap-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 61
+    },
+    {
+      "id": "field-trail",
+      "items": {},
+      "gl": 0,
+      "draws": 302
+    },
+    {
+      "id": "field-trail-detail",
+      "items": {},
+      "gl": 0,
+      "draws": 62
+    },
+    {
+      "id": "field-kitchen",
+      "items": {},
+      "gl": 0,
+      "draws": 233
+    },
+    {
+      "id": "ship-deck",
+      "items": {},
+      "gl": 0,
+      "draws": 85
+    },
+    {
+      "id": "ship-dials",
+      "items": {},
+      "gl": 0,
+      "draws": 47
+    },
+    {
+      "id": "ship-lever",
+      "items": {},
+      "gl": 0,
+      "draws": 35
+    },
+    {
+      "id": "rooms-water",
+      "items": {},
+      "gl": 0,
+      "draws": 232
+    },
+    {
+      "id": "rooms-balance",
+      "items": {},
+      "gl": 0,
+      "draws": 268
+    },
+    {
+      "id": "rooms-shadow",
+      "items": {},
+      "gl": 0,
+      "draws": 289
+    },
+    {
+      "id": "rooms-sift",
+      "items": {},
+      "gl": 0,
+      "draws": 264
+    },
+    {
+      "id": "rooms-fire",
+      "items": {},
+      "gl": 0,
+      "draws": 187
+    },
+    {
+      "id": "rooms-strata",
+      "items": {},
+      "gl": 0,
+      "draws": 337
+    }
+  ],
+  "errors": []
+}

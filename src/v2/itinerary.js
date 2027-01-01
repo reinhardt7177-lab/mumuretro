@@ -2,11 +2,13 @@
 // to reach a distant place can have several *local* legs. No persistence,
 // input, camera movement or puzzle completion is performed here.
 import {gates,dock} from '../core/Journey.js';
+import {NOTES} from '../shrine/dialogue.js';
 import {spots,running,record} from './mill.js';
 import {sheets} from './gale.js';
 import {seat,knot,area} from './layers.js';
 import {BERTHS} from './berths.js';
 import {PORT} from './field.js';
+import {paperSites} from './stir.js';
 
 const point=(key,name,x,z,zone='dock',walk=true)=>({key,name,x,z,zone,ice:zone==='ice',walk});
 const coast=(key,name,at,walk=true)=>point(key,name,at.x,at.z,'dock',walk);
@@ -57,8 +59,13 @@ function message(at,reason,optional=false){
 }
 const gap=(p,q)=>(p.x-q.x)**2+(p.z-q.z)**2;
 const blankNames={hill:'눈언덕',wind:'서리갈기의 바람길',winter:'나비가 눈을 뜬 곳',ridge:'바람고개',wheel:'붉은 물레',lake:'송사리를 본 호수',
- balance:'긴 돌',shadow:'해시계',sift:'다시 울리는 종',water:'김이 오른 호수',fire:'붉은 장막'};
+ ...paperSites};
 const isles={ice:'쌍봉 빙하',field:'별들판',dock:'별돛나루'};
+const serviceLegs=Object.fromEntries(Object.entries(BERTHS).map(([zone,{foot}])=>[zone,{
+ ...point('service',isles[zone]+'의 범선',foot.x,foot.z,zone,zone!=='field'),id:'service',
+ clue:'범선이 '+isles[zone]+'에 닻을 내렸다. 갑판에서 별가루 통과 톱니, 돛줄, 도장을 미리 손볼 수 있다.'
+}]));
+export const shipLead=port=>serviceLegs[port]??serviceLegs.dock;
 const spotFor=new WeakMap();
 function blankAt(a){
  if(!spotFor.has(a))spotFor.set(a,(a.ice?glacier:coast)('page-'+a.id,blankNames[a.id],a,!['wind','water','lake','fire'].includes(a.id)));
@@ -97,13 +104,16 @@ function winter(s){
  if(!mail.replied)return message(stops.reply,s.crowned?'봄은 왔는데 흰솔의 답장은 아직 내 가방에 있다. 물레 맞은편 빵집에서 소담이 기다린다.':'도장을 찍자 서리갈기가 제자리로 돌아왔다. 흰솔의 답장을 들고 물레 맞은편 빵집의 소담에게 가자.');
  if(!s.crowned)return message(stops.moth,'소담의 오븐 곁에서 들었던 작은 날갯짓. 쌍봉 우체통에 새겨진 나비와 같은 소리다. 그 아이의 긴 한숨이 아직 끝나지 않았다.');
 }
+const memories=['바람이 불자 맨 앞장에 적은 내 물음이 떠올랐다.','두 번째 물음을 적은 곳이 여기서도 보일까?','마지막 장에는 다음 사람이 어떤 물음을 덧붙일까?'];
 function finalPages(s){
  const last=s.last;
  if(last.flying){
    const g=last.gust(),ready=last.ready(s.p);
+   const question=last.pages?.[last.step]?.text;
    return message(coast('gust',ready?'범선에 오르기':'루미라의 바람 '+(last.step+1)+' / 4',g,false),ready?
-     '바람 넷이 범선을 여기까지 밀어 올렸다. 갑판에서 불 다섯을 켜야 소포를 별 너머로 보낼 수 있다.':
-     '루미라가 바람을 일으킨다. 금빛 가루가 솟는 곳에서 활공막을 펼치자. 착지해도 지금 바람은 사라지지 않는다.');
+     '바람 넷이 범선을 여기까지 밀어 올렸다. 갑판에서 남은 불을 켜고 마지막 항로를 맞추면 소포를 별 너머로 보낼 수 있다.':
+     question?memories[last.step]+'\n“'+question+'”':
+     '소포를 묶은 흰 실 끝이 가볍게 나부낀다. 저 위에 내 범선이 기다린다.');
  }
  if(last.waiting)return message(stops.bind,'서로 다른 곳에서 적은 물음 셋이 한 권이 됐다. 바람고개에서 루미라가 흰 실을 뽑고 있다.');
  const here=last.blanks(s.ice),list=here.length?here:last.blanks(!s.ice);
@@ -152,25 +162,35 @@ const transfer={
 // trail stops at the gangway, and never crosses water or gives a puzzle away.
 export function itinerary(s,choice=null){
  const story=mainStory(s);
+ // Keep the choice in the save while the final updrafts guide the flight.
+ // It becomes active again as soon as the parcel has left the ship.
+ const paused=story.main.key==='gust'?choice:null;
+ if(paused)choice=null;
  let goal=story.main,reason=story.reason;
  const manual=!!choice,need=manual&&choice.id==='strata'&&bookGates.find(g=>!s.cleared.includes(g.id));
  if(need){
    goal=gateAt(need);
    reason='시간의 문은 해안 사당 다섯 곳에서 구슬을 얻으면 열린다. '+need.name+'에도 아직 물음이 남아 있다.';
  }else if(manual){
-   goal=gateAt(choice);
-   reason=choice.site?'직접 고른 관측경이다. 그때 본 풍경을 한 장 남겨 보고 싶다.':
+   goal=choice.id==='service'?choice:gateAt(choice);
+   reason=choice.clue|| (choice.site?'직접 고른 관측경이다. 그때 본 풍경을 한 장 남겨 보고 싶다.':
      s.cleared.includes(choice.id)?s.purified.has(choice.id)?'여신이 자기 목소리를 되찾은 자리다. 다시 들어가도 구슬과 답장은 남는다.':
      '구슬은 이미 수첩에 있다. 그 사당에 돌아가면 아직 갇혀 있는 여신을 만날 수 있다.':
      choice===dock?'별나무가 자란 섬으로 가는 길이다. 나루에서 별들판으로 건너갈 수 있다.':
      choice.id==='ridge'?'바람고개 서쪽의 깃털 표지가 별들판의 서리 봉우리로 이어진다.':
-     choice.id==='tern'?'별돛나루 서쪽에서 우편 검객과 겨룰 수 있다.':'지도에서 직접 고른 곳이다. '+choice.place+'에서 '+choice.name+'의 표지를 찾아보자.';
+     choice.id==='tern'?'별돛나루 서쪽에서 우편 검객과 겨룰 수 있다.':
+     NOTES[choice.id]?.q?'“'+NOTES[choice.id].q+'”':
+     '지도에서 직접 고른 곳이다. '+choice.place+'에서 '+choice.name+'의 표지를 찾아보자.');
  }
  let leg=goal;
  if(s.up&&goal.zone!=='high')leg=stops.liftDown;
  else if(s.wild&&goal.zone!=='field')leg=stops.fieldReturn;
  else if(s.ice&&goal.zone!=='ice')leg=stops.home;
  else if(!s.up&&!s.wild&&!s.ice){
+   // Early explorers can finish shrines before the village or even the
+   // first ridge. These are local legs of the same trail, not new pins.
+   if(choice?.usesGlider&&s.p.kit===false)leg=stops.ridgeUp;
+   else if(choice?.usesBracelet&&s.mill.met===false)leg=stops.yeoul;
    if(goal.zone==='field')leg=stops.field;
    if(goal.zone==='ice'){
      leg=s.mill.sent?stops.outbound:story.main;
@@ -180,7 +200,7 @@ export function itinerary(s,choice=null){
  if(!manual&&story.main.key==='free')leg=stops.free;
  const remote=leg!==goal;
  const trail=leg.walk&&leg.zone!=='field'&&leg.zone!=='high'?(leg.target??leg):null;
- return {main:story.main,goal,leg,reason,manual,remote,trail};
+ return {main:story.main,goal,leg,reason,manual,remote,trail,paused};
 }
 export function whereNext(plan){
  const {reason,leg,goal,remote}=plan;

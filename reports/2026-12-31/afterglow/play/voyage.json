@@ -1,0 +1,87 @@
+{
+  "errors": [],
+  "first": {
+    "crank": 3,
+    "book": true,
+    "read": true,
+    "rings": [
+      1,
+      2,
+      4
+    ],
+    "spun": [
+      1,
+      2,
+      4
+    ],
+    "set": [
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    "lit": [
+      true,
+      true,
+      false,
+      false,
+      false
+    ],
+    "jars": [
+      0,
+      1,
+      0,
+      1
+    ],
+    "cog": 2,
+    "angle": 30,
+    "turn": 1,
+    "flip": 0,
+    "print": null
+  },
+  "before": {
+    "crank": 3,
+    "book": true,
+    "read": true,
+    "rings": [
+      1,
+      2,
+      4
+    ],
+    "spun": [
+      1,
+      2,
+      4
+    ],
+    "set": [
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    "lit": [
+      true,
+      true,
+      true,
+      true,
+      false
+    ],
+    "jars": [
+      0,
+      1,
+      0,
+      1
+    ],
+    "cog": 2,
+    "angle": 80,
+    "turn": 0,
+    "flip": 1,
+    "print": {
+      "turn": 0,
+      "flip": 0
+    }
+  },
+  "sent": true
+}

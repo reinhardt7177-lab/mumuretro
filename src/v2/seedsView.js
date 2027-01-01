@@ -1,3 +1,4 @@
+import {installCraft} from './planetCraft.js';
 import * as T from 'three';
 import {joint} from './model.js';
 import {spots} from './seeds.js';
@@ -24,7 +25,9 @@ const build={
  perch(g){
    const post=joint(g),fan=new T.Group();post.box(0x8a5a35,0,.5,0,.07,1,.07);post.ball(0x5f9b3c,.1,.5,0,.26,.05,.12,0,0,.5);post.finish();
    const j=joint(fan);for(let i=0;i<4;i++){const a=i*Math.PI/2;j.lock(i%2?0xffc84d:0xf26d4b,[[0,0,0],[Math.cos(a)*.24-Math.sin(a)*.1,Math.sin(a)*.24+Math.cos(a)*.1,.02],[Math.cos(a)*.46,Math.sin(a)*.46,.03]],.13,.35)}
-   j.ball(0xfff3cf,0,0,.05,.15,.15,.1);j.finish();fan.position.set(0,1.06,.07);g.add(fan);g.scale.setScalar(1.7);return t=>{g.rotation.y=.5*Math.sin(t*.4);fan.rotation.z=t*3.1};
+   j.ball(0xfff3cf,0,0,.05,.15,.15,.1);j.finish();installCraft(g,'wild',[['PinStem']],g.children.slice(),27);
+   installCraft(fan,'wild',[['Pinwheel']],fan.children.slice(),27);
+   fan.position.set(0,1.06,.07);g.add(fan);g.scale.setScalar(1.7);return t=>{g.rotation.y=.5*Math.sin(t*.4);fan.rotation.z=t*3.1};
  },
  ring(g,s){
    const wheel=new T.Group(),j=joint(wheel);
@@ -33,11 +36,17 @@ const build={
  },
  pads(g){
    const j=joint(g);for(let i=0;i<8;i++){const a=i/8*Math.PI*2,x=Math.cos(a)*2.1,z=Math.sin(a)*2.1;lily(j,x,z,i)}
-   j.finish();return t=>{g.position.y=.05+.02*Math.sin(t*1.7)};
+   j.finish();
+   installCraft(g,'wild',Array.from({length:8},(_,i)=>{
+     const a=i*Math.PI/4;return [i%3===2?'LotusBud':'WaterLily',2.1*Math.cos(a),-.019,2.1*Math.sin(a),1.9*i,1+.103*Math.sin(i*2.3)];
+   }),g.children.slice(),36);
+   return t=>{g.position.y=.05+.02*Math.sin(t*1.7)};
  },
  hop(g){
    const j=joint(g);j.lock(0x6fae45,[[0,0,0],[.03,.3,0],[0,.56,0]],.05);j.ball(0x6fae45,.13,.24,0,.28,.05,.13,0,0,.5);
-   const head=new T.Group(),h=joint(head);petals(h,7,.17,[0xffffff,0xfff3cf],true);h.ball(0xffc84d,0,.05,0,.19,.14,.19);h.finish();j.finish();head.position.y=.6;head.rotation.x=.35;g.add(head);
+   const head=new T.Group(),h=joint(head);petals(h,7,.17,[0xffffff,0xfff3cf],true);h.ball(0xffc84d,0,.05,0,.19,.14,.19);h.finish();j.finish();installCraft(g,'wild',[['RunnerStem']],g.children.slice(),26);
+   installCraft(head,'wild',[['RunningDaisy']],head.children.slice(),26);
+   head.position.y=.6;head.rotation.x=.35;g.add(head);
    return (t,s,q)=>{const m=g.userData;m.at??={...q};if(m.at.x!==q.x&&!m.from)Object.assign(m,{from:m.at,u:0});
      if(m.from){m.u=Math.min(1,m.u+m.dt*1.5);const e=smooth(0,1,m.u);g.position.set(m.from.x+(q.x-m.from.x)*e,m.from.y+(q.y-m.from.y)*e+4.5*Math.sin(Math.PI*e),m.from.z+(q.z-m.from.z)*e);g.rotation.y=e*14;if(m.u>=1){m.at={...q};m.from=null}}
      else{g.position.set(q.x,q.y,q.z);g.rotation.y=0;g.rotation.z=.09*Math.sin(t*2.2)}};
@@ -45,7 +54,7 @@ const build={
  dash(g){
    const j=joint(g);j.lathe(0x9a6a40,0,0,[[.72,-.3],[.63,.04],[.57,.36],[.52,.42],[.001,.42]]);j.lathe(0xf0cd8e,0,0,[[.5,.41],[.47,.445],[.001,.45]]);
    for(const r of [.36,.22])j.lathe(0xc08d52,0,0,[[r+.02,.45],[r,.457],[r-.02,.45]]);
-   j.ball(0x4d9a3c,0,.47,0,.34,.04,.66);j.beam(0x2f6f2b,new T.Vector3(0,.49,-.3),new T.Vector3(0,.49,.3),.03);j.ball(0x6fae45,.5,.16,.3,.4,.2,.3);j.finish();return()=>{};
+   j.ball(0x4d9a3c,0,.47,0,.34,.04,.66);j.beam(0x2f6f2b,new T.Vector3(0,.49,-.3),new T.Vector3(0,.49,.3),.03);j.ball(0x6fae45,.5,.16,.3,.4,.2,.3);j.finish();installCraft(g,'wild',[['LeafStump']],g.children.slice(),34);return()=>{};
  }
 };
 // 별씨는 바람을 타고 옆에서 웃어 보인 다음 씨앗을 건넨다.

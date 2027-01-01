@@ -1,0 +1,200 @@
+{
+  "cleared": [
+    "balance",
+    "shadow"
+  ],
+  "purified": [
+    "balance"
+  ],
+  "errors": [],
+  "views": [
+    {
+      "width": 1280,
+      "height": 720,
+      "readout": "그림자의 사당 · 구슬 획득 · 정화 남음",
+      "smallTargets": 0,
+      "statuses": [
+        "여신 정화 완료",
+        "구슬 획득 · 정화 남음"
+      ],
+      "outside": [],
+      "overflow": 0
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "readout": "그림자의 사당 · 구슬 획득 · 정화 남음",
+      "smallTargets": 0,
+      "statuses": [
+        "여신 정화 완료",
+        "구슬 획득 · 정화 남음"
+      ],
+      "outside": [],
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "readout": "그림자의 사당 · 구슬 획득 · 정화 남음",
+      "smallTargets": 0,
+      "statuses": [
+        "여신 정화 완료",
+        "구슬 획득 · 정화 남음"
+      ],
+      "outside": [],
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "readout": "그림자의 사당 · 구슬 획득 · 정화 남음",
+      "smallTargets": 0,
+      "statuses": [
+        "여신 정화 완료",
+        "구슬 획득 · 정화 남음"
+      ],
+      "outside": [],
+      "overflow": 0
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "readout": "그림자의 사당 · 구슬 획득 · 정화 남음",
+      "smallTargets": 0,
+      "statuses": [
+        "여신 정화 완료",
+        "구슬 획득 · 정화 남음"
+      ],
+      "outside": [],
+      "overflow": 0
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "readout": "그림자의 사당 · 구슬 획득 · 정화 남음",
+      "smallTargets": 0,
+      "statuses": [
+        "여신 정화 완료",
+        "구슬 획득 · 정화 남음"
+      ],
+      "outside": [],
+      "overflow": 0
+    },
+    {
+      "width": 640,
+      "height": 360,
+      "readout": "그림자의 사당 · 구슬 획득 · 정화 남음",
+      "smallTargets": 0,
+      "statuses": [
+        "여신 정화 완료",
+        "구슬 획득 · 정화 남음"
+      ],
+      "outside": [],
+      "overflow": 0
+    },
+    {
+      "width": 512,
+      "height": 384,
+      "readout": "그림자의 사당 · 구슬 획득 · 정화 남음",
+      "smallTargets": 0,
+      "statuses": [
+        "여신 정화 완료",
+        "구슬 획득 · 정화 남음"
+      ],
+      "outside": [],
+      "overflow": 0
+    },
+    {
+      "width": 384,
+      "height": 512,
+      "readout": "그림자의 사당 · 구슬 획득 · 정화 남음",
+      "smallTargets": 0,
+      "statuses": [
+        "여신 정화 완료",
+        "구슬 획득 · 정화 남음"
+      ],
+      "outside": [],
+      "overflow": 0
+    },
+    {
+      "width": 422,
+      "height": 195,
+      "readout": "그림자의 사당 · 구슬 획득 · 정화 남음",
+      "smallTargets": 0,
+      "statuses": [
+        "여신 정화 완료",
+        "구슬 획득 · 정화 남음"
+      ],
+      "outside": [],
+      "overflow": 0
+    }
+  ],
+  "journal": "여신의 답장 1 / 6",
+  "heading": "행성 지도\n      \n      구슬 2/6\n     정화 1/6",
+  "stamps": [
+    {
+      "id": "field",
+      "label": "별들판 · 별돛나루",
+      "row": "별들판\n별돛나루",
+      "icon": "M3 19V9l9-6 9 6v10h-7v-6h-4v6z",
+      "classes": "stamp"
+    },
+    {
+      "id": "ridge",
+      "label": "제비깃 길 · 바람고개 서쪽",
+      "row": "제비깃 길\n바람고개 서쪽",
+      "icon": "M4 20 16 8M7 17C4 11 10 5 21 3c-1 10-6 15-14 14Z",
+      "classes": "stamp"
+    },
+    {
+      "id": "balance",
+      "label": "균형의 사당 · 여신 정화 완료",
+      "row": "균형의 사당 막대 · 균형\n여신 정화 완료\n나루 위 풀밭",
+      "icon": "M12 4v16m-5 0h10M3 7h18M6 7l-4 8h8L6 7Zm12 0-4 8h8l-4-8Z",
+      "classes": "stamp"
+    },
+    {
+      "id": "shadow",
+      "label": "그림자의 사당 · 구슬 획득 · 정화 남음",
+      "row": "그림자의 사당 원 · 그림자\n구슬 획득 · 정화 남음\n바람고개 동쪽 · 사당 안 수첩에서 ‘여신 정화하기’를 눌러요.",
+      "icon": "M18 18A9 9 0 0 1 9 3a10 10 0 1 0 9 15Z",
+      "classes": "stamp"
+    },
+    {
+      "id": "sift",
+      "label": "체의 사당 · 돌다리 남쪽",
+      "row": "체의 사당\n돌다리 남쪽",
+      "icon": "M3 7h18l-4 10H7ZM8 7l2 10m6-10-2 10M5 12h14",
+      "classes": "stamp next"
+    },
+    {
+      "id": "water",
+      "label": "세 모습의 사당 · 물돌마을 동쪽",
+      "row": "세 모습의 사당\n물돌마을 동쪽",
+      "icon": "M12 2c-2 5-7 9-7 13a7 7 0 0 0 14 0c0-4-5-8-7-13ZM9 15q0 3 3 3",
+      "classes": "stamp"
+    },
+    {
+      "id": "fire",
+      "label": "흔들리는 사당 · 붉은 들길",
+      "row": "흔들리는 사당\n붉은 들길",
+      "icon": "M12 2q7 7 7 13a7 7 0 0 1-14 0q0-4 3-7l1 4q4-5 3-10Z",
+      "classes": "stamp"
+    },
+    {
+      "id": "strata",
+      "label": "시간의 사당 · 사당 다섯 곳 필요",
+      "row": "시간의 사당\n사당 다섯 곳 필요",
+      "icon": "M5 10h14v11H5Zm3 0V7a4 4 0 1 1 8 0v3M12 14v3",
+      "classes": "stamp locked"
+    },
+    {
+      "id": "tern",
+      "label": "돛새 대련장 · 별돛나루 서쪽",
+      "row": "돛새 대련장\n별돛나루 서쪽",
+      "icon": "M3 3l4 1 10 11-2 2L4 7Zm10 16 6-6m-2 4 4 4M3 21l4-4m-2-4 6 6m3-12 3-3 4-1-1 4-3 3M7 15l2-2",
+      "classes": "stamp"
+    }
+  ],
+  "counterMocked": true
+}

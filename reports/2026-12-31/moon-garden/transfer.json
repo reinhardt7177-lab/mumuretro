@@ -1,0 +1,38 @@
+{
+  "entering": {
+    "time": 24280,
+    "requests": 405,
+    "bytes": 35425633,
+    "thirtyCopies": 1062768990,
+    "empty": 0,
+    "vista": 813546,
+    "byType": {
+      "navigation": 18476,
+      "link": 4417441,
+      "other": 1535225,
+      "img": 4727237,
+      "script": 2384053,
+      "css": 73435,
+      "fetch": 20098319,
+      "audio": 2171447
+    }
+  },
+  "settled": {
+    "time": 26844,
+    "requests": 405,
+    "bytes": 35425633,
+    "thirtyCopies": 1062768990,
+    "empty": 0,
+    "vista": 813546,
+    "byType": {
+      "navigation": 18476,
+      "link": 4417441,
+      "other": 1535225,
+      "img": 4727237,
+      "script": 2384053,
+      "css": 73435,
+      "fetch": 20098319,
+      "audio": 2171447
+    }
+  }
+}

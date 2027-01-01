@@ -27,7 +27,40 @@ const paths={
 export const icon=id=>'<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[id]+'"/></svg>';
 const by=id=>document.getElementById(id);
 function at(element,[u,v]){element.style.setProperty('--map-x',u+'%');element.style.setProperty('--map-y',v+'%');return element}
-export function placeNames({p,yaw,ice,wild,book,select,destinations,here,inside,fieldGoal,waypoint,trail,leg,following}){
+export function emblem(released){
+   const svg=released?`<path d="M11 19 13 19 14 15 Q22 15 23 5Q19 7 14 7L12 4 10 7Q5 7 1 5Q2 15 10 15Z" fill="#ffd36d"/>
+     <path d="M3 9 8 11M21 9 16 11" stroke-width="1.3"/><path d="M12 6 15.5 11 12 17 8.5 11Z" fill="#fff2a7"/>`:
+     `<path d="M12 2 17 7 12 11 7 7Z" fill="#ffde81"/><circle cx="12" cy="13" r="8" fill="#57dce9"/>
+      <path d="M5 13 Q11 21 18 11 Q19 19 12 20 Q6 19 5 13" stroke="none" fill="#108898"/>
+      <ellipse cx="10" cy="10" rx="2.5" ry="2" fill="white" stroke="none"/>`;
+   return '<svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#183340" stroke-width="1.6" stroke-linejoin="round">'+svg+'</svg>';
+ }
+export function directBattle(id){return id==='balance'||id==='fire'}
+export function destinationStatus(g,cleared,purified,seal=false){
+ const {id,place}=g;
+ if(id==='tern'&&seal)return {symbol:'done',phase:'seal',label:'날개 소인 획득'};
+ if(cleared.includes(id)){
+   if(purified.has(id))return {symbol:id,phase:'purified',label:'여신 정화 완료'};
+   const how=directBattle(id)?'들어가면 정화전이 시작돼요.':'사당 안 수첩에서 ‘여신 정화하기’를 눌러요.';
+   return {symbol:id,phase:'orb',label:'구슬 획득 · 정화 남음',how};
+ }
+ if(!canVisit(id,cleared))return {symbol:'lock',phase:'locked',label:'사당 다섯 곳 필요'};
+ return {symbol:id,phase:'unseen',label:place};
+}
+// The season belongs to the journey. The hill only opens on arrival
+// at the glacier, so a closed hill does not always mean winter.
+export function finalNote(crowned,hill,last,mailWaiting){
+ if(last.sent)return mailWaiting?'갑판의 유리병 앞에 작은 종이배가 와 있어요.':'소포는 별바다로 떠났어요.';
+ if(last.powering)return '갑판에서 기관에 남은 불을 켜고 손잡이를 당겨요.';
+ if(last.flying)return '솟아오르는 바람을 타고 범선까지 날아가요.';
+ if(last.waiting)return '세 질문이 모였어요. 바람고개에서 루미라와 소포를 묶어요.';
+ if(hill.done)return '서로 다른 세 곳에서 새 수첩에 물음을 하나씩 적어요.';
+ if(hill.string)return '붉은 끈을 주웠어요. 첫눈이 내린 자리를 찾아봐요.';
+ if(hill.opened)return '쌍봉 빙하에 솟은 눈언덕을 살펴봐요.';
+ if(crowned)return '쌍봉 빙하로 다시 가 봐요. 두 폭포 사이에서 눈이 거꾸로 올라가요.';
+ return '쌍봉 빙하 우체통에 새겨진 나비를 깨워 봐요.';
+}
+export function placeNames({p,yaw,ice,wild,book,purified,select,destinations,here,inside,fieldGoal,waypoint,paused,trail,leg,following}){
  const ink=by('ink'),label=by('here'),paper=by('mapPaper');
  const step=leg?.key&&leg.key!=='free';
  const status=step?(following?'금빛 길 · ':'다음 · ')+leg.name:waypoint?'안내 중 · '+waypoint.name:'목적지를 눌러 길을 표시하세요';
@@ -91,12 +124,13 @@ export function placeNames({p,yaw,ice,wild,book,select,destinations,here,inside,
  const cleared=book.cleared;
  for(const [i,g] of routes.entries()){
    const button=at(document.createElement('button'),stamps[g.id]);
-   const active=waypoint===g,done=g.id==='tern'?book.coast.ternSeal===true:cleared.includes(g.id),locked=!done&&!canVisit(g.id,cleared);
-   const tip=g.name+' · '+(active?'안내 끄기':locked?'사당 다섯 곳 필요':done?'완료':g.place);
+   const active=waypoint===g,{phase,label:state,symbol}=destinationStatus(g,cleared,purified,book.coast.ternSeal===true);
+   const tip=g.name+' · '+state+(active?(paused?' · 발송 후 안내 · 선택 해제':' · 안내 끄기'):'');
    button.className='stamp';button.dataset.gate=g.id;button.title=tip;
    button.setAttribute('aria-label',tip);button.setAttribute('aria-pressed',String(active));
-   button.innerHTML='<i>'+icon(done?'done':locked?'lock':g.id)+'</i>';
-   button.classList.toggle('done',done);button.classList.toggle('locked',locked);
+   const status=phase==='orb'||phase==='purified'?emblem(phase==='purified'):'';
+   button.innerHTML='<i>'+icon(symbol)+'</i>'+status;
+   button.classList.toggle('done',phase==='seal');button.classList.toggle('locked',phase==='locked');
    button.classList.toggle('next',leg?.key===g.id);
    button.onclick=()=>select(g);
    const row=destinations.children[i];

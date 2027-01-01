@@ -1,0 +1,100 @@
+{
+  "orders": 120,
+  "transitions": 720,
+  "compass": {
+    "0": {
+      "balance": 120
+    },
+    "1": {
+      "shadow": 24,
+      "balance": 96
+    },
+    "2": {
+      "sift": 12,
+      "shadow": 36,
+      "balance": 72
+    },
+    "3": {
+      "water": 12,
+      "sift": 24,
+      "shadow": 36,
+      "balance": 48
+    },
+    "4": {
+      "fire": 24,
+      "water": 24,
+      "sift": 24,
+      "shadow": 24,
+      "balance": 24
+    },
+    "5": {
+      "strata": 120
+    }
+  },
+  "enginePatterns": 32,
+  "restored": 32,
+  "accepted": [
+    [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  ],
+  "pages": [
+    {
+      "footprints": 0,
+      "places": [
+        "wheel",
+        "ridge",
+        "lake",
+        "hill",
+        "wind",
+        "winter"
+      ]
+    },
+    {
+      "footprints": 1,
+      "places": [
+        "wheel",
+        "ridge",
+        "lake",
+        "balance",
+        "hill",
+        "wind",
+        "winter"
+      ]
+    },
+    {
+      "footprints": 3,
+      "places": [
+        "wheel",
+        "ridge",
+        "lake",
+        "balance",
+        "shadow",
+        "sift",
+        "hill",
+        "wind",
+        "winter"
+      ]
+    },
+    {
+      "footprints": 5,
+      "places": [
+        "wheel",
+        "ridge",
+        "lake",
+        "balance",
+        "shadow",
+        "sift",
+        "water",
+        "fire",
+        "hill",
+        "wind",
+        "winter"
+      ]
+    }
+  ]
+}

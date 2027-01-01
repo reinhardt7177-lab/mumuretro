@@ -99,17 +99,22 @@ for(const id of keepers){
     for(const field of ['POSITION','NORMAL','COLOR_0','TEXCOORD_0'])assert.ok(field in attributes,part+' '+field);
   }
 }
-const vistas=['gatehouses',...keepers.map(id=>'vista-'+id)];
+const instruments={balance:'Beam',shadow:'Traveller',sift:'Tongue',water:'Wheel',fire:'Shutter',strata:'Hand'};
+assert.deepEqual(Object.keys(instruments).sort(),[...keepers].sort());
+const vistas=['gatehouses',...keepers.map(id=>'vista-'+id),...keepers.map(id=>'awaken-'+id)];
+for(const file of ['afterglow','awakened','shoreNotes'])assert.ok(manifest.files['src/v2/'+file+'.js'],file);
 assert.ok(manifest.files['src/v2/shrineVista.js']);
 for(const name of vistas){
   const raw='assets/models/shrine-vistas/'+name+'.glb', bundle='assets/v2/rooms/'+name+'.bin';
   assert.ok(packed.includes(bundle)&&manifest.files[raw],name+' landscape and fallback');
   const glb=fs.readFileSync(path.join(dist,raw));
   const compressed=fs.readFileSync(path.join(dist,bundle));
-  assert.ok(compressed.length<800*1024,name+' scenery transfer budget');
+  const id=name.startsWith('awaken-')?name.slice(7):null;
+  assert.ok(compressed.length<(id?330:800)*1024,name+' scenery transfer budget');
   assert.ok(require('node:zlib').gunzipSync(compressed).equals(glb),name+' landscape mismatch');
   const doc=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
-  const parts=name==='gatehouses'?keepers.map(id=>id+'_Gate'):['Court','Vale','Range'].map(layer=>name.slice(6)+'_'+layer);
+  const parts=id?['Blossom','Courier',instruments[id]].map(layer=>id+'_'+layer):
+    name==='gatehouses'?keepers.map(id=>id+'_Gate'):['Court','Vale','Range'].map(layer=>name.slice(6)+'_'+layer);
   for(const part of parts){
     const node=doc.nodes.find(n=>n.name===part);
     assert.ok(node,part);

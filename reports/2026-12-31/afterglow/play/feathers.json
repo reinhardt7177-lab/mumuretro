@@ -1,0 +1,99 @@
+{
+  "errors": [],
+  "routes": [
+    {
+      "group": [],
+      "spots": [],
+      "initial": [
+        "wheel",
+        "ridge",
+        "hill",
+        "wind",
+        "winter"
+      ],
+      "journal": {
+        "text": "곁길 · 선택\n풀밭의 저울대\n흔적 따라가기\n다른 곁길 4곳",
+        "guide": "서로 다른 세 곳에서 새 수첩에 물음을 하나씩 적어요."
+      }
+    },
+    {
+      "group": [
+        "fire",
+        "sift",
+        "water"
+      ],
+      "spots": [
+        {
+          "at": "fire",
+          "text": "물길을 열면 저 별도 사라질까?"
+        },
+        {
+          "at": "sift",
+          "text": "검은 돌에 붙은 쇳조각들은 어디서 왔을까?"
+        },
+        {
+          "at": "water",
+          "text": "연꽃 위에 앉으면 물 아래의 소리가 들릴까?"
+        }
+      ],
+      "initial": [
+        "wheel",
+        "ridge",
+        "balance",
+        "shadow",
+        "sift",
+        "water",
+        "fire",
+        "hill",
+        "wind",
+        "winter"
+      ],
+      "journal": {
+        "text": "흰 깃이 남은 곳 · 풀밭의 저울대, 고갯마루 해시계, 다시 울리는 종, 연꽃 기둥 꼭대기, 돌문 안쪽 제단",
+        "guide": "서로 다른 세 곳에서 새 수첩에 물음을 하나씩 적어요."
+      },
+      "updated": {
+        "text": "지운 답 5 / 5 · 종이를 주운 자리에 흰 깃을 그렸다.",
+        "guide": "세 질문이 모였어요. 바람고개에서 루미라와 소포를 묶어요."
+      },
+      "restored": true
+    },
+    {
+      "group": [
+        "shadow",
+        "balance"
+      ],
+      "spots": [
+        {
+          "at": "shadow",
+          "text": "새가 지나갈 때에도 돌은 빛날까?"
+        },
+        {
+          "at": "balance",
+          "text": "받침돌을 멀리 밀면 이 바위도 들릴까?"
+        }
+      ],
+      "initial": [
+        "wheel",
+        "ridge",
+        "balance",
+        "shadow",
+        "sift",
+        "water",
+        "fire",
+        "hill",
+        "wind",
+        "winter"
+      ],
+      "journal": {
+        "text": "흰 깃이 남은 곳 · 풀밭의 저울대, 고갯마루 해시계, 다시 울리는 종, 연꽃 기둥 꼭대기, 돌문 안쪽 제단",
+        "guide": "서로 다른 세 곳에서 새 수첩에 물음을 하나씩 적어요."
+      },
+      "updated": {
+        "text": "흰 깃이 남은 곳 · 다시 울리는 종, 연꽃 기둥 꼭대기, 돌문 안쪽 제단",
+        "guide": "서로 다른 세 곳에서 새 수첩에 물음을 하나씩 적어요."
+      },
+      "restored": true
+    }
+  ]
+}

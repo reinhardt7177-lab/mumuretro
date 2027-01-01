@@ -39,6 +39,7 @@ export function distantRow(row,library){
  const far=new T.InstancedMesh(geometry,mesh.material,ids.length);
  far.matrix.copy(mesh.matrix);far.matrixAutoUpdate=false;
  far.name=mesh.name+' · 원경';far.receiveShadow=mesh.receiveShadow;
+ if(mesh.userData.bed==='vista')far.raycast=mesh.raycast;
  far.boundingSphere=mesh.boundingSphere.clone();far.boundingSphere.radius+=1;
  far.boundingBox=mesh.boundingBox.clone().expandByScalar(1);
  far.instanceMatrix.setUsage(T.DynamicDrawUsage);

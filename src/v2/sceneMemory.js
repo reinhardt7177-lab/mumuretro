@@ -2,13 +2,14 @@
 // Movement and combat resume at safe landings. Remember only revelations
 // and one-time demonstrations, so a reload cannot start a surprise battle.
 import {canVisit,gates} from '../core/Journey.js';
-const allowed=new Set(['dawn','meet','flow','sail','burst','lee','wake','stir','hours','heave','seat','bind','send']);
+const allowed=new Set(['dawn','meet','flow','sail','burst','lee','wake','stir','hours','orbits','heave','seat','bind','send']);
 const shore=new Set(gates.slice(0,5).map(g=>g.id));
 export function bookmark(cut){
  if(!cut||cut.replay||!allowed.has(cut.id))return null;
  const {id}=cut;
  if(id==='dawn')return {id,rescued:cut.rescued===true};
  if(id==='stir')return {id,site:cut.site,next:cut.next?.slice(0,4)??[]};
+ if(id==='heave'&&cut.remembered===true)return {id,remembered:true};
  return {id};
 }
 export function recoverScene(raw,s){
@@ -32,7 +33,8 @@ export function recoverScene(raw,s){
      return {id,site,next,freed:s.purified.has(site),last:door()};
    }
    case 'hours':return coast&&door()?{id}:null;
-   case 'heave':return highland&&crowned&&cleared.includes('strata')&&hill.opened&&!hill.done?{id}:null;
+   case 'orbits':return highland&&!crowned&&cleared.includes('strata')?{id}:null;
+   case 'heave':return highland&&crowned&&cleared.includes('strata')&&hill.opened&&!hill.done?bookmark(raw):null;
    case 'seat':return highland&&crowned&&cleared.includes('strata')&&hill.done&&!last.sent?{id}:null;
    case 'bind':return coast&&hill.done&&last.waiting?{id}:null;
    case 'send':return coast&&last.sent?{id}:null;

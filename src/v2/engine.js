@@ -57,12 +57,28 @@ export function resume(saved,done=false){
  if(digit(saved.angle,170)&&saved.angle>=10&&saved.angle%BEND===0)s.angle=saved.angle;
  if(digit(saved.turn,3))s.turn=saved.turn;
  if(digit(saved.flip,1))s.flip=saved.flip;
+ if(digit(saved.print?.turn,3)&&digit(saved.print?.flip,1))s.print={turn:saved.print.turn,flip:saved.print.flip};
+ else if(s.lit[3])s.print={...seal(s)};
  if(list(saved.rings,3,9)){s.rings=[...saved.rings];s.spun=[...saved.rings]}
  return s;
 }
 
 // The parcel is already tied. Only the five signal circuits need power.
 export const restorePower=saved=>resume({...saved,crank:CRANKS,book:true,read:true});
+// Ordinary sailing uses wind. Sending a parcel needs all five circuits.
+// Only the covered cabinets can be worked on during the middle chapters.
+export const BENCHES=FIRES-1;
+export const repairs=s=>Array.isArray(s?.lit)&&s.lit.length===FIRES?s.lit.slice(0,BENCHES).filter(v=>v===true).length:0;
+export function deckPower(back,saved){
+ if(back?.maintenance||back?.powering)return restorePower(saved);
+ return resume(saved,!!back);
+}
+export const readyToSail=(back,s)=>!!(back?.maintenance&&!back?.powering)||awake(s);
+export const canSetCourse=(back,s)=>!s.lit[BENCHES]&&(!back||back.powering===true&&repairs(s)===BENCHES);
+export function serviceNote(s){
+ const n=repairs(s);
+ return '정비 '+n+' / '+BENCHES+(s?.lit?.[BENCHES]===true?' · 항로 고리 맞춤':' · 마지막 항로는 귀환 후');
+}
 export const laps=s=>['','한','두','세','네','다섯'][gear(s).turns];
 // 소포의 주인이 뒷장에 적어 둔 것. 답이 아니라 무엇을 재야 하는지만 적혀 있다.
 export const manual={

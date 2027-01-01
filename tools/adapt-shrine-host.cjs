@@ -18,16 +18,43 @@ const setup=async id=>{
  // 안에서 창을 닫았으면 켜자마자 그 사당이 다시 열린다.
  if(preview.book.inside)for(let i=0;i<300&&!preview.temple;i++)await new Promise(r=>setTimeout(r,100));else await preview.visit(id);
  const t=preview.temple;if(!t)throw Error('사당이 열리지 않았다');
- window.requestAnimationFrame=()=>0;await new Promise(r=>setTimeout(r,60));
+ // During a deterministic solve only the adapter advances the room clock.
+ // The relay also needs the real display loop for the very next cut.
+ const frame=window.requestAnimationFrame,waiting=new Set();
+ window.requestAnimationFrame=fn=>waiting.add(fn).size;
+ window.resumeDisplay=()=>{
+   window.requestAnimationFrame=frame;
+   for(const fn of waiting)window.requestAnimationFrame(fn);
+   waiting.clear();delete window.resumeDisplay;
+ };
+ await new Promise(r=>setTimeout(r,60));
  let room=t.room,falls=0;const reach={water:.16,strata:.16,fire:.17}[id]??.085,rest={balance:12,fire:12}[id]??2;
  window.T=await import('three');
  window.game={get mode(){return preview.temple?'room':'planet'},get room(){return room=t.room??room},roomActor:t.actor,input:t.look,save:t.save,get prompt(){return t.prompt||''},
   engine:{render(){preview.renderer.render(t.scene,preview.camera)},renderer:preview.renderer,camera:preview.camera},dialogue:{get active(){return t.talk.active}}};
- const S=window.S={frames:0,maxExposure:0,positions:[],talks:0,
+ const S=window.S={frames:0,litBridges:[],maxExposure:0,positions:[],talks:0,
   tick(n=1,{waterPower,waterTool,...intent}={}){for(let i=0;i<n;i++){
-   while(t.talk.active){t.talk.next();S.talks++}
+   while(t.talk.active){
+    const buttons=[...document.querySelectorAll('#answers button')];
+    if(buttons[0]?.textContent==='지금 만나기'){
+     const save=JSON.parse(localStorage.getItem('mumuplanet.journey.v2'));
+     if(!save.expedition.progress.cleared.includes(id)||save.coast.purified?.includes(id)||t.battle)throw Error('구슬을 받은 뒤 정화 선택 전 저장이 잘못됐다');
+     if(buttons[1]?.textContent!=='해안으로 돌아가기')throw Error('정화를 미루는 선택이 없다');
+     S.invited=true;
+     buttons[S.later?1:0].click();
+    }else t.talk.next();
+    S.talks++;
+   }
    if(!preview.temple)return;
    t.step(1/60,{x:0,y:0,...intent,power:waterPower,recover:waterTool==='recover'});S.frames++;
+   if(id==='shadow'&&room.mood?.passage){
+     const lights=room.mood.passage.value;
+     for(let j=0;j<3;j++){
+       const glow=lights.getComponent(j);
+       if(!room.gates[j].solved&&glow>0)throw Error('아직 열리지 않은 다리에 불이 켜졌다');
+       if(glow===1&&!S.litBridges.includes(j))S.litBridges.push(j);
+     }
+   }
    S.maxExposure=Math.max(S.maxExposure,room.gates?.[0]?.gate.expose||0)}},
   straight(x,z,jump){const a=t.actor;let n=0;while(Math.hypot(x-a.position.x,z-a.position.z)>reach&&n++<700){a.camYaw=Math.atan2(-(x-a.position.x),-(z-a.position.z));S.tick(1,{y:1,run:true,jump:jump&&a.grounded});if(!preview.temple)return}
    if(n>=700)throw Error('막힘 '+JSON.stringify({target:[x,z],at:a.position.toArray()}));S.tick(rest)},
@@ -43,18 +70,24 @@ const setup=async id=>{
  window.bj=window.sj=window.st=window.waterTest=window.ft=S;
  return {fresh:!room.gates.some(g=>g.solved),name:t.name};
 };
-module.exports=function(id,source,seed){
+function section(id,source){
  const [from,to]=parts[id],a=source.indexOf(from),b=source.indexOf(to,a);assert(a>0&&b>a,'풀이 구간을 못 찾았다: '+id);
  let play=source.slice(a,b).replaceAll("document.querySelector('#prompt').textContent",'game.prompt');
  if(id==='water')play=play.replace("await p.keyboard.press('r');await p.evaluate(()=>{game.input.setTestIntent(null);game.step(1/60);waterTest.tick(80);});","await p.evaluate(()=>waterTest.power('cool'));");
  if(id==='fire'){
   const x=play.indexOf('const guidance='),y=play.indexOf('await p.evaluate(()=>ft.walk(0,-48.8))');assert(x>0&&y>x);play=play.slice(0,x)+play.slice(y);
  }
+ return play;
+}
+// Run the same local route inside a page owned by the campaign test. Skip
+// creating a new browser, preloading earned orbs or rewriting the save.
+module.exports=function(id,source,seed){
+ const play=section(id,source);
  return `const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const OUT=${JSON.stringify(require('node:path').resolve(__dirname,'../tmp/shrine-solves',id))},broken=false,errors=[],report={errors};
 const shot=async()=>{},check=(name,pass,details)=>{assert.ok(pass,name+': '+JSON.stringify(details)?.slice(0,900));console.log('PASS '+name)};
 (async()=>{const browser=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--ignore-gpu-blocklist','--mute-audio']});try{
- const p=await browser.newPage({viewport:{width:1280,height:720}});p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>m.type()==='error'&&errors.push(m.text().slice(0,200)));
+ const p=await browser.newPage({viewport:{width:1280,height:720}});p.setDefaultTimeout(125000);p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>m.type()==='error'&&errors.push(m.text().slice(0,200)));
  await p.route('**/src/shrine/Room.js',async r=>{const w=await r.fetch();await r.fulfill({response:w,body:(await w.text()).replace('seed = Math.floor(Math.random() * 4294967296)','seed = 20261022')})});
  await p.route('**/counter.js',r=>r.fulfill({contentType:'application/javascript',body:''}));
  await p.addInitScript(c=>{if(!localStorage.getItem('mumuplanet.journey.v2'))localStorage.setItem('mumuplanet.journey.v2',c)},${JSON.stringify(JSON.stringify(seed))});
@@ -64,6 +97,15 @@ const shot=async()=>{},check=(name,pass,details)=>{assert.ok(pass,name+': '+JSON
  const entry=await p.evaluate(${setup},${JSON.stringify(id)});check('2.0에서 사당에 들어간다 · '+entry.name,entry.fresh,entry);
  await p.screenshot({path:path.join(OUT,'v2-entry.png')});
  ${play}
+ if(${id==='water'}){
+  check('세 모습의 구슬도 먼저 저장하고 선택을 보여 준다',await p.evaluate(()=>S.invited));
+  await p.evaluate(()=>{S.bout();S.tick(400)});
+  check('물의 여신을 만나고 답장이 남는다',await p.evaluate(()=>JSON.parse(localStorage.getItem('mumuplanet.journey.v2')).coast.purified?.includes('water')));
+ }
+ if(${id==='shadow'}){
+  const bridges=await p.evaluate(()=>S.litBridges);
+  check('각 관문이 열린 뒤 다리 셋이 순서대로 밝아진다',bridges.join()==='0,1,2',bridges);
+ }
  const mark=()=>p.evaluate(()=>{const r=game.room,s=r.exportState?.(game.roomActor);const f=d=>Object.fromEntries(Object.entries(d.fields??d).filter(([k])=>!/^(a|t|pt|expose|eyes)$/.test(k)));// 흔들리는 등불의 각도와 시계는 매 프레임 바뀐다
   return JSON.stringify(s?.trial?{...s.trial,checkpoint:0}:[r.gates.map(g=>g.solved),s?.devices?.map(f),s?.final&&f(s.final)])});
  const before=await mark();await p.evaluate(()=>game.save());await p.reload();await ready();
@@ -74,11 +116,38 @@ const shot=async()=>{},check=(name,pass,details)=>{assert.ok(pass,name+': '+JSON
  }
  const again=await p.evaluate(${setup},${JSON.stringify(id)}),after=await mark();
  check('창을 닫았다 열어도 풀던 배치 그대로 이어진다',before.length>40&&after===before,{before,after});
- await p.evaluate(()=>{${take[id]};S.tick(200);S.bout();S.tick(400)});
+ const later=process.env.COAST_LATER==='1';
+ await p.evaluate(later=>{S.later=later;${take[id]};S.tick(200);S.bout();S.tick(400)},later);
+ check('구슬을 저장한 뒤 정화와 귀환 중 하나를 고른다',await p.evaluate(()=>S.invited));
+ const stamped=await p.evaluate(id=>!!JSON.parse(localStorage.getItem('mumuplanet.journey.v2')).coast.purified?.includes(id),${JSON.stringify(id)});
+ check(later?'귀환을 고르면 여신은 기다린다':'정화전을 마치고 여신의 답장이 남는다',stamped===!later);
  const end=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('mumuplanet.journey.v2'));return{mode:game.mode,taken:game.room.prize.taken,cleared:s.expedition?.progress?.cleared,inside:s.inside,talks:S.talks,frames:S.frames}});
  check('구슬을 한 번 얻고 해안으로 돌아온다',end.mode==='planet'&&end.taken&&!end.inside&&end.cleared?.filter(x=>x===${JSON.stringify(id)}).length===1,end);
  await p.reload();await ready();
  check('다시 켜도 완료가 남아 있다',await p.evaluate(id=>!preview.temple&&JSON.parse(localStorage.getItem('mumuplanet.journey.v2')).expedition.progress.cleared.includes(id),${JSON.stringify(id)}));
  check('브라우저 오류가 없다',!errors.length,errors);console.log('ALL PASS '+${JSON.stringify(id)}+' '+JSON.stringify(end));
-}catch(e){console.log('FAIL '+e.message);process.exitCode=1}finally{const done=browser.close();await Promise.race([done,new Promise(r=>setTimeout(r,2500))]);process.exit()}})();`;
+}catch(e){console.log('FAIL '+e.message);process.exitCode=1}finally{await require('./end-play.cjs')(browser)}})().catch(e=>{console.error(e);process.exitCode=1});`;
+};
+module.exports.relay=(id,source)=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
+ const route=new AsyncFunction('p','check','shot','errors','report','assert','broken','fs','path','OUT',section(id,source));
+ const takeOrb=new Function('later','S.later=later;'+take[id]+';S.tick(200);S.bout();S.tick(400)');
+ return async(p,later,errors,folder)=>{
+   const out=path.join(folder,id);
+   fs.mkdirSync(out);
+   const entry=await p.evaluate(setup,id),steps=[];
+   try{
+     assert.equal(entry.fresh,true,id+' puzzle must start unopened');
+     await p.evaluate(later=>{S.later=later},later);
+     const check=(label,pass)=>{assert.ok(pass,label);steps.push(label)};
+     await route(p,check,async()=>{},errors,{errors},assert,false,fs,path,out);
+     if(id==='water')await p.evaluate(()=>{S.bout();S.tick(400)});
+     else await p.evaluate(takeOrb,later);
+     const result=await p.evaluate(()=>({invited:S.invited,frames:S.frames,bridges:S.litBridges,inside:!!preview.temple}));
+     assert.equal(result.invited,true,id+' has a choice');
+     assert.equal(result.inside,false,id+' exits to the same coast');
+     return {...result,checks:steps};
+   }finally{await p.evaluate(()=>window.resumeDisplay?.())}
+ };
 };

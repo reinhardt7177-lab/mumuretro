@@ -12,13 +12,14 @@ import {victoryWords,warped} from './unseal.js';
 
 const SOUND_KEY='mumuplanet.audio.muted.v1'; // core/Audio.js와 같은 칸
 const calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
-export const duration={dawn:14.2,touch:9,rise:3.8,cross:4.8,home:4.8,meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12,burst:7.4,lee:7.55,moth:6,wake:12.4,stir:6.8,hours:8.4,heave:8.6,seat:18.4,bind:8.4,send:34};
+export const duration={dawn:14.2,touch:9,rise:3.8,cross:4.8,home:4.8,meet:5.6,ride:2.65,leak:3.8,wet:2.8,freeze:2.5,fit:2.4,flow:5.3,sail:12,burst:7.4,lee:7.55,moth:6,wake:12.4,stir:6.8,hours:8.4,orbits:5.6,heave:8.6,seat:18.4,bind:8.4,send:34};
 // 소포가 별바다로 사라지고 다음 여행자의 아침이 시작되는 때, 그리고 끝 카드가 뜨는 때.
 export const MORNING=14,CARD=32.5;
-export function caption({id,t,heard,site,line,at,far,rescued,freed,leaked},up){
+export function caption({id,t,heard,site,line,at,far,rescued,freed,leaked,remembered},up){
  switch(id){
    case 'stir':return freed?(t<3.4?victoryWords(site):warped[site].trace):stirLines[site][t<3.4?0:1];
-   case 'heave':return heaveLines[t<2.6?0:t<5.2?1:2];
+   case 'orbits':return t<2.74?'빙하 너머로 여섯 빛이 모인다.':'눈이 하늘로 돌아간다. 얼음 밑에는 무엇이 잠들어 있을까.';
+   case 'heave':return remembered&&t<2.6?'봄이 오자, 거꾸로 흐르던 눈 아래서 쩌억 소리가 났다.':heaveLines[t<2.6?0:t<5.2?1:2];
    case 'seat':return t<14.6?'시간의 여신　'+seatLines[t<3.6?0:t<7.2?1:t<11.2?2:3]:lastLayer;
    case 'bind':return bindLines[t<2.8?0:t<5.6?1:2];
    case 'send':return t<3.6?sendLines[0]:t<8.4?sendLines[1]:t<MORNING?'':t<MORNING+BEATS[1]?far?sendLines[t<MORNING+BEATS[0]?4:5]:sendLines[2]:t<MORNING+BEATS[2]?'새 수첩　“'+line+'”':t<CARD?sendLines[3]:'';
@@ -75,13 +76,30 @@ export function frameShot(camera,{id,t,site,from,at},p){
    case 'stir':{
      const {x,y,z,view:[a,b,c]}=sites[site],k=1-.035*t;
      // 그림자의 자리는 고개와 호수 두 곳이다.
-     if(site==='shadow'&&t>3.4)shot(7,.6,29,-6+.5*t,5.6,14-.4*t,1.3);
-     else if(site==='water'&&t>3.4)shot(4.4,3.2,16.4,-8.6+.2*t,1.2,-4.2,1.25);
+     if(site==='balance'){
+       const drift=calm?.matches?0:smooth(0,6.8,t);
+       if(narrow)shot(x,y+.33,z+.96,1.66+drift*1.4,8.32,8.65-drift,1);
+       else shot(x,y+.42,z+.89,7.49-drift*.96,5.32,3.56-drift*1.25,1);
+     }
+     else if(site==='shadow'&&t<=3.4)
+       shot(4.07,13.92,56.78,(narrow?-3.36:-1.62)*k,3.02*k,(narrow?2.93:3.8)*k,1.22);
+     else if(site==='shadow')shot(7,.46,29,-5+.37*t,6.2,9.13-.24*t,1.21);
+     else if(site==='water'&&t>3.4){
+       if(narrow)shot(4.37,2.89,16.4,-8.78+.17*t,2.19,-4.4,1.31);
+       else shot(4.19,1.62,16.16,-8.53+.15*t,3.11,-4.15);
+     }
+     else if(site==='water')shot(x,4.6,z,-11.55*k,2.64,-9.51*k,1.21);
+     else if(site==='sift')shot(x,y+1.62,z,a*(1-.024*t),b,c*(1-.024*t),1.33);
+     else if(site==='fire')shot(x+.57,y+1.63,z,-8.78*k,3.39,4.17*k,1.25);
      else shot(x,y+1.1,z,a*k,b,c*k,1.35);
      break;
    }
+   case 'orbits':
+     shot(-.66,7.85,-26.64,-3.6+t*.53,-2.24+t*.4,15.7-t*.74,1.55);
+     break;
    case 'heave':
-     if(t<5.2)shot(area.x,2.9,area.z,-3.4+.5*t,3.1-.12*t,15.2-.5*t,1.35);
+     if(t<2.6)shot(-.66,8.74,-26.64,-2.85+.63*t,-1.31+.5*t,16.6-t*.64,1.62);
+     else if(t<5.2)shot(area.x,3.44,area.z,-3.4+.5*t,3.1-.12*t,15.2-.5*t,1.35);
      else shot(.7,3.3,area.z+1.4,3.6-.5*(t-5.2),.9,6.6-.2*(t-5.2),1.4);
      break;
    case 'seat':
@@ -243,7 +261,7 @@ export function chimes(){
      prepare();
      if(id==='rise'){tone(98,2.6,.12,'triangle',220);tone(884,1.6,.04);rasp(300,1500,.14,3,.6)}
      else if(id==='meet'||id==='ride'||id==='sail'||id==='burst'||id==='moth'||id==='heave')tone(133,.54,.107,'triangle',86);
-     else if(id==='stir'||id==='hours'||id==='seat'||id==='bind'||id==='send'){tone(98,2.6,.13,'triangle',147);tone(392,2.2,.05);tone(587,2.8,.036)}
+     else if(id==='stir'||id==='hours'||id==='orbits'||id==='seat'||id==='bind'||id==='send'){tone(98,2.6,.13,'triangle',147);tone(392,2.2,.05);tone(587,2.8,.036)}
      else if(id==='set')tone(520,.17,.05,'triangle',392);
      else if(id==='nope')tone(196,.22,.05,'triangle',147);
      else if(id==='snap'){rasp(1300,260,.12,.4);tone(150,.24,.09,'triangle',84)}

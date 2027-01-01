@@ -1,3 +1,4 @@
+import {installCraft} from './planetCraft.js';
 import * as T from 'three';
 import {RoomActor} from '../shrine/RoomActor.js';
 import {loadSpacePaint,buildSpaceVista} from '../world/SpaceVista.js';
@@ -6,7 +7,7 @@ import {palette,V} from './paint.js';
 import {shipModel,rig,clock as shipClock} from './shipPaint.js';
 import {LOOKS} from './costume.js';
 import {CRANKS} from './lane.js';
-import {helm,resume,restorePower,route,dial,awake,count,manual,FIRES} from './engine.js';
+import {helm,deckPower,repairs,readyToSail,canSetCourse,BENCHES,route,dial,awake,count,manual,FIRES} from './engine.js';
 import {engineRoom,solids,closeups,prepareCovers} from './engineRoom.js';
 import {starflight} from './starflight.js';
 import {nextShip,SPARK} from './nextship.js';
@@ -165,19 +166,23 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
 
  // 항해대, 숫자 고리 셋, 출항 손잡이, 소포 속 수첩.
  const desk=new T.Group();desk.position.copy(HELM);hull.add(desk);
+ installCraft(desk,'voyage',[-1.66,-.83,0,.83,1.66].map(x=>['DrawerRing',x,.475,.53,0,.79]));
 
  const shelf=bottles(hull,tackle,i=>ring('glass',i));
  const print=figures(),brass=new T.MeshLambertMaterial({color:0xe2a93f});
  const rings=RING_X.map(x=>{
    const drum=new T.Mesh(new T.CylinderGeometry(.5,.5,1.12,40,1,false),[new T.MeshLambertMaterial({map:print,emissive:0xffb94a,emissiveIntensity:0}),brass,brass]);
    drum.rotation.z=Math.PI/2;drum.castShadow=true;
-   const axle=new T.Group();axle.position.set(x,1.34,0);axle.add(drum);desk.add(axle);return {axle,drum,at:0};
+   const axle=new T.Group();axle.position.set(x,1.34,.215);axle.add(drum);desk.add(axle);
+   installCraft(axle,'voyage',[['DialRims']]);return {axle,drum,at:0};
  });
  const pointer=new T.Mesh(new T.ConeGeometry(.12,.24,4),new T.MeshLambertMaterial({color:0xff7a3c,emissive:0x8a2c08}));desk.add(pointer);
  const lever=new T.Group(),arm=new T.Group();lever.position.copy(LEVER);hull.add(lever);
  {const a=palette(arm);a.put('pole',0x4b5a6b,0,.42,0,.09,.84,.09);a.put('bud',0xff7a3c,0,.9,0,.32,.32,.32);a.finish();arm.position.y=.88;lever.add(arm)}
  const lamp=new T.MeshLambertMaterial({color:0x7d6a55});
  const bulb=new T.Mesh(new T.SphereGeometry(.14,12,8),lamp);bulb.position.set(0,.66,.36);lever.add(bulb);
+ installCraft(lever,'voyage',[['IgnitionSocket']]);
+ installCraft(arm,'voyage',[['IgnitionGrip']],arm.children.slice());
  const book=new T.Group(),journal=prop(post,'WeatheredJournal','sky');if(journal)book.add(journal);else{const b=palette(book);b.put('box',0x2f8f7a,0,0,0,.42,.09,.56);b.put('box',0xfff0cf,.02,0,0,.4,.06,.52);b.put('box',0xe2a93f,.12,.03,0,.05,.05,.57);b.finish()}
  hull.add(book);book.visible=false;
  const relay=postLight();relay.name='난간을 비춘 빛';hull.add(relay);
@@ -204,8 +209,10 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
  const cue=new T.Mesh(new T.OctahedronGeometry(.2),new T.MeshBasicMaterial({color:0xff8a1c,transparent:true,depthTest:false}));cue.scale.y=1.6;cue.renderOrder=9;
  const flare=new T.Sprite(new T.SpriteMaterial({map:shine(),color:0xffc53a,transparent:true,depthTest:false}));flare.scale.setScalar(1.5);flare.renderOrder=8;cue.add(flare);hull.add(cue);
  const lights=guideWinch(hull,D.winch);
- const relayTarget=()=>closeups.find((_,i)=>!state.lit[i])??HELM;
- const errand=()=>film||page||fly?null:awake(state)?LEVER:aboard?.powering?relayTarget():aboard||state.read?null:state.crank<CRANKS?D.winch:TABLE;
+ const benchTarget=()=>closeups.find((_,i)=>!state.lit[i]);
+ const errand=()=>film||page||fly?null:awake(state)?LEVER:
+   aboard?.powering?benchTarget()??HELM:aboard?.maintenance?benchTarget()??LEVER:
+   aboard||state.read?null:state.crank<CRANKS?D.winch:TABLE;
  // 항로가 맞으면 뱃머리에서 별까지 금빛 길이 켜진다.
  const lane=new T.InstancedMesh(new T.OctahedronGeometry(.26),new T.MeshBasicMaterial({color:0xffd06a}),46),dot=new T.Object3D();
  lane.frustumCulled=false;scene.add(lane);
@@ -256,7 +263,8 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
    const spot=room.reach(at,state);if(spot)return spot;
    if(state.lit[4]||at.z<HELM.z||at.z>HELM.z+2)return null;
    const i=RING_X.reduce((best,x,k)=>Math.abs(at.x-x)<Math.abs(at.x-RING_X[best])?k:best,0);
-   return Math.abs(at.x-RING_X[i])<.85?i:null;
+   if(Math.abs(at.x-RING_X[i])>=.85)return null;
+   return canSetCourse(aboard,state)?i:'course';
  }
  const order=['첫째','둘째','셋째'];
  const shortcut=()=>!aboard&&!state.crank&&actor.position.z>8.9&&!page&&!film&&!fly;
@@ -269,12 +277,16 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
    if(near==='winch')return 'E — 손잡이 돌리기  '+state.crank+' / '+CRANKS;
    if(near==='parcel')return 'E — 소포 열기';
    if(near==='shelf')return canReceive(aboard)&&!aboard.read?'E — 유리병 앞 종이배 펼치기':'E — 유리병 들여다보기';
+   if(near==='course')return aboard?.maintenance?'마지막 항로는 소포를 싣고 돌아와 맞춰요.':'먼저 갑판의 장치 네 곳을 살펴보세요.';
+   if(near==='lever'&&aboard?.maintenance)return 'E — 바람 엔진 점화 · 정비는 나중에 해도 돼요.';
    if(near==='lever')return awake(state)?(aboard?.powering?'E — 점화하고 소포 보내기':'E — 엔진 점화'):`엔진이 잠들어 있다. 불이 ${FIRES-count(state)}개 모자라다.`;
    return Number.isInteger(near)?`E — ${order[near]} 고리 돌리기 · 지금 ${state.rings[near]}`:room.prompt(near,actor.position,state);
  };
  const repairGoal=()=>awake(state)?'점화 손잡이 당기기':
    `엔진 ${count(state)} / ${FIRES} · ${Number.isInteger(near)?'별자리 세기':room.goal(near,state)??['별가루 통','톱니','돛줄','도장','항로 고리'][state.lit.indexOf(false)]}`;
- const goal=()=>aboard?.powering?repairGoal():shortcut()?'별고리 '+stars+'개 · 착륙 또는 갑판 탐험':fly?drift.now.t>drift.now.gate-3&&drift.now.ports.length>1?'내릴 곳으로 몰기':`별고리 ${drift.now.got} / ${drift.now.rings.length}`:aboard?canReceive(aboard)&&!aboard.read?'유리병 앞 종이배 살펴보기':'점화 손잡이로 떠나기':state.crank<CRANKS?'배 옆에 뜬 상자 건지기':!state.book?'소포 열어 보기':!state.read?'낡은 수첩 펴 보기':
+ const serviceGoal=()=>near==='lever'?'바람 돛으로 출항':near==='course'?'마지막 항로 · 귀환 후':
+   room.goal(near,state)??(repairs(state)===BENCHES?'정비 완료 · 손잡이로 출항':'갑판 정비 '+repairs(state)+' / '+BENCHES+' · 선택');
+ const goal=()=>aboard?.powering?repairGoal():shortcut()?'별고리 '+stars+'개 · 착륙 또는 갑판 탐험':fly?drift.now.t>drift.now.gate-3&&drift.now.ports.length>1?'내릴 곳으로 몰기':`별고리 ${drift.now.got} / ${drift.now.rings.length}`:aboard?.maintenance?serviceGoal():aboard?canReceive(aboard)&&!aboard.read?'유리병 앞 종이배 살펴보기':'점화 손잡이로 떠나기':state.crank<CRANKS?'배 옆에 뜬 상자 건지기':!state.book?'소포 열어 보기':!state.read?'낡은 수첩 펴 보기':
    awake(state)?'점화 손잡이 당기기':Number.isInteger(near)?'별을 세어 항로 맞추기':room.goal(near,state)??`엔진 불 켜기 ${count(state)} / ${FIRES}`;
  function act(){
    if(near==='winch'){state.crank++;ring('crank');if(state.crank===CRANKS)ring('land');keep()}
@@ -288,11 +300,12 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
        shelf.home();carrier.visible=true;actor._camPlaced=false;
      });
    }
-   else if(near==='lever'){if(awake(state)){ring('sail');begin('ignite')}}
-   else if(near!==null){
+   else if(near==='lever'){if(readyToSail(aboard,state)){ring('sail');begin('ignite')}}
+   else if(near!==null&&near!=='course'){
      const lit=Number.isInteger(near)?dial(state,near):room.act(near,actor.position,state);
      ring(lit?'route':'click');keep();
-     if(lit)tell(awake(state)?'불 다섯이 모두 들어왔다. 이제 점화 손잡이를 당기자.':`엔진에 불이 들어왔다. 이제 ${count(state)}개.`);
+     if(lit&&aboard?.maintenance)tell(repairs(state)===BENCHES?'네 곳 모두 손봤다. 마지막 항로는 소포를 싣고 돌아와 맞추자.':'정비 '+repairs(state)+' / '+BENCHES+' · 언제든 바람 돛으로 떠날 수 있어요.');
+     else if(lit)tell(awake(state)?'불 다섯이 모두 들어왔다. 이제 점화 손잡이를 당기자.':`엔진에 불이 들어왔다. 이제 ${count(state)}개.`);
    }
  }
  function begin(id){
@@ -361,7 +374,8 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
  const line=()=>{
    if(!film)return '';
    const {id,t}=film;
-   if(id==='ignite'&&aboard?.powering)return t<2.7?'하나, 둘, 셋, 넷, 다섯.':'여섯 여신의 빛이 별고리를 연다. 이번엔 내가 보낼 차례야.';
+   if(id==='ignite'&&aboard?.maintenance)return '바람이 돛에 가득 찼다. 정비한 불은 다음 항해에도 남는다.';
+   if(id==='ignite'&&aboard?.powering)return t<2.7?'하나, 둘, 셋, 넷, 다섯.':'여섯 구슬의 빛이 별고리를 연다. 이번엔 내가 보낼 차례야.';
    if(id==='ignite')return t<2.7?'하나, 둘, 셋, 넷, 다섯.':aboard?'엔진 점화!':t<4.6?'엔진 점화!':'소포의 주인을 찾아, 모험의 별로.';
    if(id==='haul')return '별바람이 밧줄을 당긴다. 소포가 올라온다!';
    if(opening)return t<7?foundLine:'별고리를 건널 힘이 없어. 남은 별바람으로 착륙하자!';
@@ -411,18 +425,18 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
      r.drum.material[0].emissiveIntensity=.38*dawned;
    });
    dawned+=((state.lit[4]?1:0)-dawned)*(1-Math.exp(-dt*2.2));
-   pointer.visible=Number.isInteger(near);if(pointer.visible)pointer.position.set(RING_X[near],2.12+Math.sin(clock*5)*.05,.1),pointer.rotation.x=Math.PI;
-   ready5+=((awake(state)?1:0)-ready5)*(1-Math.exp(-dt*2.2));lamp.color.set(0x7d6a55).lerp(gold,ready5);lamp.emissive.setRGB(ready5,ready5*.62,ready5*.15);
+   pointer.visible=Number.isInteger(near);if(pointer.visible)pointer.position.set(RING_X[near],2.12+Math.sin(clock*5)*.05,.315),pointer.rotation.x=Math.PI;
+   ready5+=((readyToSail(aboard,state)?1:0)-ready5)*(1-Math.exp(-dt*2.2));lamp.color.set(0x7d6a55).lerp(gold,ready5);lamp.emissive.setRGB(ready5,ready5*.62,ready5*.15);
    const lighting=film?.id==='ignite'?film.t:null;
    arm.rotation.z=lighting!==null||fly?.7:-.45;
    // 푼 만큼 창에 불이 들어온다. 점화할 때는 다섯이 차례로 다시 켜진다.
-   room.update(clock,dt,state,near,actor.position,guest?.root.visible?sparks:lighting!==null?Math.floor(lighting/.5):count(state),fly?1:lighting>2.9?Math.min(1,(lighting-2.9)/1.2):0);drift.update(clock);
+   room.update(clock,dt,state,near,actor.position,guest?.root.visible?sparks:lighting!==null&&!aboard?.maintenance?Math.floor(lighting/.5):count(state),fly?1:lighting>2.9?Math.min(1,(lighting-2.9)/1.2):0);drift.update(clock);
    const mark=errand(),seeking=mark===D.winch;
    lights(clock,seeking,actor.position);
    // A through-wall marker over the star chart looks like the handle
    // itself. Reveal it only once the player is level with that desk.
    cue.visible=!!mark&&(!seeking||actor.position.z<7.1||actor.position.x>4.14)&&
-     (!aboard?.powering||dist(actor.position,mark.x,mark.z)>4.6);
+     (!aboard?.powering&&!aboard?.maintenance||dist(actor.position,mark.x,mark.z)>4.6);
    if(mark){
      // Keep the winch beacon below the top edge even when standing next to it.
      cue.position.set(mark.x,1.84+(seeking&&face ? .72 : 0)+Math.min(1.08,.14*dist(actor.position,mark.x,mark.z))+.09*Math.sin(clock*3),mark.z);
@@ -534,9 +548,9 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
  function enter(back=null,saved=null,deferDraw=false){
    own();
    aboard=back;to=back?.at??'dock';left=fly=false;film=page=near=null;
-   Object.assign(state,back?.powering?restorePower(saved):resume(saved,!!back));draw();
+   Object.assign(state,deckPower(back,saved));draw();
    if(needle)needle.rotation.z=back?.answered?-Math.PI/3:0;
-   raised=state.crank/CRANKS;dawned=state.lit[4]?1:0;ready5=awake(state)?1:0;gap=0;bow.set(-1,4.5,-13.5);hull.position.y=0;hull.rotation.set(0,0,0);world(back?NEAR:PLANET,1.35);
+   raised=state.crank/CRANKS;dawned=state.lit[4]?1:0;ready5=readyToSail(aboard,state)?1:0;gap=0;bow.set(-1,4.5,-13.5);hull.position.y=0;hull.rotation.set(0,0,0);world(back?NEAR:PLANET,1.35);
    rings.forEach((r,i)=>r.at=state.spun[i]);shelf.enter(back);carrier.visible=true;
    sailor?.wear(back?.outfit);
    boardPilot(avatar);
@@ -600,6 +614,7 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
  if(!opening)await ready(gentle);
  return {enter,boardPilot,primeEntry,ready,leave,other,rehearse,rest,step,skip,look,actor,talk,state,scene,mood:'sail',ship:true,errand,
    get powering(){return !!aboard?.powering},
+   get maintenance(){return !!aboard?.maintenance},
    get distress(){return echo&&drift.now?.intro?echo.signal:null},
    get opening(){return opening},
    get letter(){return returnSignal?nextLetter??parcel:null},
@@ -608,8 +623,15 @@ export async function starship({renderer,camera,avatar,models,openChat,onLeave,o
    // 앞에는 물음 여섯, 뒷장에는 이 별로 오는 길. 답은 어디에도 없다.
    log(){
      state.read=true;keep();
+     if(aboard?.maintenance)return {
+       title:'갑판 정비 '+repairs(state)+' / '+BENCHES,ask:'잠든 불을 하나씩 깨워 두자. 바람 돛으로는 지금도 떠날 수 있다.',
+       pages:[['p','뱃머리를 보고 선다. 별가루 통과 톱니는 뒤쪽, 돛줄은 왼쪽, 도장은 앞쪽 오른편에 있다.'],
+         ...manual.lines(state).slice(0,BENCHES).map((l,i)=>['b',(state.lit[i]?'✓ ':'')+l]),
+         ['p',state.lit[4]?'전에 맞춘 항로도 남아 있다.':'마지막 항로는 소포를 싣고 돌아온 뒤에 맞출 수 있다.'],
+         ['p','언제든 오른쪽 손잡이로 출항할 수 있다. 별로 내려가도 정비한 상태는 남는다.'],
+         ['h2','먼저 걷는 이의 여섯 물음'],...Object.values(NOTES).map(n=>['q',n.q])]};
      if(aboard?.powering)return {
-       title:'별고리 엔진',ask:'여섯 여신이 되찾은 빛을 다섯 장치에 나눠 담자.',
+       title:'별고리 엔진',ask:'여섯 구슬의 빛을 다섯 장치에 나눠 담자.',
        pages:[...manual.lines(state).map((l,i)=>['b',(state.lit[i]?'✓ ':'')+l]),
          ['h2','별자리 읽는 법'],...manual.lane.map(l=>['q',l]),
          ['p','불 다섯을 켜면 금빛 길 끝의 점화 손잡이로 소포를 보낼 수 있다.']]};

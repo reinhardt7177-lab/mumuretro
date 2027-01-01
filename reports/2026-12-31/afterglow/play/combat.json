@@ -1,0 +1,138 @@
+{
+  "errors": [],
+  "charge": {
+    "x": 3,
+    "z": -2.069944777035828,
+    "foe": "서리갈기",
+    "mode": "wind",
+    "armor": true,
+    "timer": 1.5173000030219554,
+    "wall": "ready",
+    "hp": 5,
+    "tell": "돌진선 위에 Q 눈벽 한 번",
+    "tellBox": [
+      470,
+      79,
+      340,
+      18
+    ],
+    "clipped": false,
+    "marks": [
+      [
+        "frost",
+        false,
+        1144,
+        642,
+        122,
+        49
+      ]
+    ]
+  },
+  "crash": {
+    "x": 3,
+    "z": -2.1252258731784965,
+    "foe": "서리갈기",
+    "mode": "rest",
+    "armor": false,
+    "timer": 2.8,
+    "wall": null,
+    "hp": 5,
+    "tell": "갈기가 깨졌다!",
+    "tellBox": [
+      470,
+      79,
+      340,
+      18
+    ],
+    "clipped": false,
+    "marks": []
+  },
+  "repeat": {
+    "x": 3,
+    "z": -2.125225873178502,
+    "foe": "서리갈기",
+    "mode": "wind",
+    "armor": true,
+    "timer": 1.6916000002995133,
+    "wall": "ready",
+    "hp": 5,
+    "tell": "Q 눈벽으로 막기!",
+    "tellBox": [
+      470,
+      79,
+      340,
+      18
+    ],
+    "clipped": false,
+    "marks": []
+  },
+  "shield": {
+    "x": 3,
+    "z": -5,
+    "foe": "루미라",
+    "mode": "hover",
+    "armor": false,
+    "shield": true,
+    "timer": 1.0916000122204423,
+    "wall": null,
+    "hp": 5,
+    "tell": "보랏빛 막 · 마법 한 번",
+    "tellBox": [
+      90,
+      54,
+      210,
+      17
+    ],
+    "clipped": false,
+    "marks": [
+      [
+        "spell",
+        false,
+        146,
+        660,
+        73,
+        58
+      ]
+    ]
+  },
+  "warning": {
+    "x": 3,
+    "z": -5,
+    "foe": "루미라",
+    "mode": "wind",
+    "armor": false,
+    "shield": true,
+    "timer": 1.041649952530861,
+    "wall": null,
+    "hp": 5,
+    "tell": "별똥별 · 회피!",
+    "tellBox": [
+      90,
+      54,
+      210,
+      17
+    ],
+    "clipped": false,
+    "marks": []
+  },
+  "broken": {
+    "x": 3,
+    "z": -5,
+    "foe": "루미라",
+    "mode": "hover",
+    "armor": false,
+    "shield": false,
+    "timer": 1.5999198399763555,
+    "wall": null,
+    "hp": 4,
+    "tell": "크게 숨을 들이쉰다",
+    "tellBox": [
+      90,
+      54,
+      210,
+      17
+    ],
+    "clipped": false,
+    "marks": []
+  }
+}

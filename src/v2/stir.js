@@ -34,27 +34,36 @@ for(const q of [lode,bell,...iron,...shiny])q.y=ground(q.x,q.z);
 export const TOP=12.4,vents=[{x:2.2,z:15.5},{x:16,z:28}].map(v=>({...v,on:false,heat:0,burst:0}));
 export const stack={x:9.4,z:18.5,w:2.8,d:2.8,h:8.2};
 // 불 — 위에서 흘러내리는 동안에는 식혀도 도로 녹는다. 먼저 끊고, 그다음에 식힌다.
-export const forge={x:32.6,z:60,mouth:30.4,back:32.6,half:.9,y:crown(29,60,5,5)};
+// The hill rises another 30 cm behind the last plate. Seat the whole
+// furnace above that slope, sharing one floor height with the player.
+export const forge={x:32.6,z:60,mouth:30.4,back:32.6,half:.9,y:Math.max(crown(29,60,5,5),crown(31.7,60,2,1.9))};
 forge.h=forge.y+3.2;
 export const cells=[28.1,29.55,31].map(x=>({x,to:x+1.45,cool:0}));
 export const gate={x:32.9,z:58.7,y:forge.h};
 const rock=(x,z,w,d,h)=>({x,z,w,d,h});
+const crustLife=2.2;
 const curtain=rock(30.35,60,.5,1.9,forge.h-.3);
-export const steps=[rock(29.4,56.1,1.6,1.6,forge.y+.2),rock(31.5,55.9,1.7,1.7,forge.y+1.15),rock(33.6,55.9,1.7,1.7,forge.y+2.2)];
+export const steps=[rock(29.4,56.1,1.6,1.6,forge.y),rock(31.5,55.9,1.7,1.7,forge.y+1.07),rock(33.6,55.9,1.7,1.7,forge.y+2.14)];
 
 export const sites={
- balance:{name:'기울어진 긴 돌',x:lever.x,z:lever.z,y:lever.y,box:{x:boulder.x,z:boulder.z,y:lever.y},view:[10,4.6,5.4],
+ balance:{name:'기울어진 저울대',x:lever.x,z:lever.z,y:lever.y,box:{x:boulder.x,z:boulder.z,y:lever.y},view:[10,4.6,5.4],
    solid:[{...rock(lever.x,lever.z+.7,4.4,10,lever.y),step:true},boulder]},
  shadow:{name:'그림자가 새겨진 돌',x:dial.x,z:dial.z,y:dial.y,box:{x:dial.x,z:dial.z,y:dial.y},view:[-3.4,3.2,8.4],
    solid:[stone,...marks.slice(0,2).map(m=>({...rock(m.x+shade.x*.85,m.z+shade.z*.85,2,2,m.y),step:true})),rock(dial.x,dial.z,.9,.9,dial.y+.8),{...rock(7,29,4.4,4.4,.3),step:true}]},
  sift:{name:'추를 잃은 종',x:bell.x,z:bell.z,y:bell.y,box:{x:bell.x+1.9,z:bell.z+.5,y:bell.y},view:[-7.6,3,6.4],
    solid:[rock(lode.x,lode.z,.7,.7,lode.y+.8),rock(bell.x,bell.z-1.15,.35,.35,bell.y+3),rock(bell.x,bell.z+1.15,.35,.35,bell.y+3)]},
  water:{name:'김이 오르는 호수',x:stack.x,z:stack.z,y:3,box:{x:stack.x,z:stack.z,y:stack.h},view:[-11,2.4,-9],solid:[stack]},
- fire:{name:'붉은 장막',x:29,z:60,y:forge.y,box:{x:32.5,z:60,y:forge.y},view:[-9.4,3.4,4.6],
-   solid:[{...rock(29,60,5,5,forge.y),step:true},rock(32.6,58,4.4,2.2,forge.h),rock(32.6,61.8,4.4,1.8,forge.h),rock(33.9,60,2.6,1.8,forge.h),...steps,curtain]}
+ fire:{name:'붉은 장막',x:29,z:60,y:forge.y,box:{x:32.59,z:59.62,y:forge.y+1.08,foot:forge.y},view:[-9.4,3.4,4.6],
+   solid:[{...rock(29,60,5,5,forge.y),step:true},{...rock(32.03,60,1.32,1.81,forge.y),step:true},rock(32.6,58,4.4,2.2,forge.h),rock(32.6,61.8,4.4,1.8,forge.h),rock(33.9,60,2.6,1.8,forge.h),...steps,curtain]}
 };
 for(const s of Object.values(sites))s.ice=false;
 export const order=Object.keys(sites);
+// After the erased letter, use the place to write the next question,
+// not the earlier clue (e.g. the pier far below the water chest).
+export const paperSites=Object.freeze({
+ balance:'풀밭의 저울대',shadow:'고갯마루 해시계',sift:'다시 울리는 종',
+ water:'연꽃 기둥 꼭대기',fire:'돌문 안쪽 제단'
+});
 
 export function stir(blocks,cleared,saved,emit=()=>{}){
  const woken=new Set(),found=new Set(order.filter(id=>Array.isArray(saved)&&saved.includes(id)));
@@ -76,11 +85,11 @@ export function stir(blocks,cleared,saved,emit=()=>{}){
  const riding=p=>over(p)&&p.grounded&&Math.abs(p.y-beam(p.z))<.25;
  const inside=p=>woken.has('fire')&&p.x>forge.mouth-.3&&p.x<forge.back+.4&&Math.abs(p.z-60)<forge.half+.1;
  // 밟으면 안 되는 자리: 녹은 칸, 흐르는 장막, 위쪽 물길.
- function hot(p){
+ function hot(p,afterMelt=false){
    if(!woken.has('fire')||Math.abs(p.z-60)>1.35)return false;
-   if(p.y>forge.h-.4)return F.open&&p.grounded&&p.x>forge.mouth&&p.x<33.6&&Math.abs(p.z-60)<.5;
+   if(p.y>forge.h-.4)return (afterMelt||F.open)&&p.grounded&&p.x>forge.mouth&&p.x<33.6&&Math.abs(p.z-60)<.5;
    const c=cells.find(c=>p.x>=c.x&&p.x<c.to);
-   return !!c&&!c.cool&&p.y<forge.y+.12;
+   return !!c&&(!c.cool||afterMelt&&Number.isFinite(c.cool))&&p.y<forge.y+.12;
  }
  function tilt(p,dt){
    const on=riding(p),arm=on?lever.z-p.z-pivot():0,[lo,hi]=span();
@@ -135,8 +144,13 @@ export function stir(blocks,cleared,saved,emit=()=>{}){
      c.cool=Math.max(0,c.cool-dt);
      if(!c.cool)emit('remelt');
    }
-   if(!hot(p)){if(p.grounded&&!p.swim)F.safe={x:p.x,y:p.y,z:p.z};return}
-   if(p.grounded&&F.safe){Object.assign(p,F.safe,{vx:0,vz:0,vy:0});emit('hot')}
+   if(!p.grounded||p.swim)return;
+   // A temporary crust can carry the player but cannot be a checkpoint.
+   // Otherwise its own melt sends the player back onto it every frame.
+   if(!hot(p,true)){F.safe={x:p.x,y:p.y,z:p.z};return}
+   if(!hot(p))return;
+   const refuge=F.safe&&!hot({...F.safe,grounded:true},true)?F.safe:{x:27.55,y:forge.y,z:60};
+   Object.assign(p,refuge,{vx:0,vz:0,vy:0});emit('hot');
  }
  const api={woken,found,state:s,vents,
    get whole(){return found.size===order.length},
@@ -175,7 +189,7 @@ export function stir(blocks,cleared,saved,emit=()=>{}){
      if(!p.grounded||p.swim)return;
      for(const id of woken){
        const {box}=sites[id];
-       if(!found.has(id)&&api.opened(id)&&gap(p,box)<1.75&&Math.abs(p.y-box.y)<1)return {id:'stir',at:id,label:'앞사람의 상자 열기'};
+       if(!found.has(id)&&api.opened(id)&&gap(p,box)<1.75&&Math.abs(p.y-(box.foot??box.y))<1)return {id:'stir',at:id,label:'앞사람의 상자 열기'};
      }
      if(woken.has('balance')&&!riding(p)&&Math.abs(p.x-lever.x)<1.9&&Math.abs(p.z-pivotZ())<1.6&&p.y<lever.y+1)
        return {id:'stir',at:'pivot',label:'받침돌 밀기'};
@@ -196,6 +210,9 @@ export function stir(blocks,cleared,saved,emit=()=>{}){
      if(at==='bell'){s.lode.rung=true;s.lode.held=false;return emit('bell')}
      if(at==='gate'){
        F.open=!F.open;
+       // A still-warm slab sets as the channel closes. Reopening the
+       // sluice gives even a solid plate a finite time to melt.
+       for(const c of cells)if(c.cool)c.cool=F.open?crustLife:Infinity;
        if(F.open)blocks.push(curtain);else drop(curtain);
        return emit(F.open?'spill':'shut');
      }
@@ -212,7 +229,7 @@ export function stir(blocks,cleared,saved,emit=()=>{}){
    cast(p){
      const c=api.aim(p)?.cool;
      if(!c)return;
-     c.cool=F.open?2.2:Infinity;return 'freeze';
+     c.cool=F.open?crustLife:Infinity;return 'freeze';
    }};
  return api;
 }

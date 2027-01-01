@@ -1,0 +1,473 @@
+{
+  "errors": [],
+  "fire": {
+    "photos": [
+      {
+        "pic": "fire-before",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "fire",
+        "time": 0.016899999999999638,
+        "camera": [
+          20.79519337,
+          7.212947973007194,
+          64.167533445
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 107,
+        "triangles": 380893,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.1567000000000007,
+        "camera": [
+          21.452753910000002,
+          7.212947973007194,
+          63.855229635
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 116,
+        "triangles": 400071,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-second",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "fire",
+        "time": 4.866700000000001,
+        "camera": [
+          22.28553691,
+          7.212947973007194,
+          63.459705135
+        ],
+        "line": "흘러내리는 붉은 장막 뒤에 무언가 놓여 있다.",
+        "calls": 114,
+        "triangles": 389868,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.1567000000000007,
+        "camera": [
+          19.423442387500003,
+          8.060447973007193,
+          64.81903704375
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 80,
+        "triangles": 301520,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.1565999999999987,
+        "camera": [
+          21.45272318,
+          7.212947973007194,
+          63.85524423
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 132,
+        "triangles": 442516,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.1567000000000007,
+        "camera": [
+          21.452753910000002,
+          7.212947973007194,
+          63.855229635
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 97,
+        "triangles": 353610,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.1567999999999996,
+        "camera": [
+          19.4234808,
+          8.060447973007193,
+          64.8190188
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 87,
+        "triangles": 332477,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "fire",
+        "time": 2.1567000000000007,
+        "camera": [
+          21.452753910000002,
+          7.212947973007194,
+          63.855229635
+        ],
+        "line": "불꽃 수호자가 눈을 뜨자, 땅속에 갇혀 있던 불이 길을 찾았다.",
+        "calls": 116,
+        "triangles": 398940,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          10.012267407029867,
+          12.44707944544509,
+          71.40931720793114
+        ],
+        "line": "다섯 지킴이가 모두 눈을 떴다.",
+        "calls": 263,
+        "triangles": 931163,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "fire-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          10.012267407029867,
+          12.44707944544509,
+          71.40931720793114
+        ],
+        "line": "",
+        "calls": 267,
+        "triangles": 931171,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-balance.bin",
+      "awaken-shadow.bin",
+      "awaken-sift.bin",
+      "awaken-fire.bin",
+      "awaken-water.bin",
+      "awaken-balance.bin",
+      "awaken-shadow.bin",
+      "awaken-sift.bin",
+      "awaken-fire.bin"
+    ],
+    "models": [
+      "fire_Kiln",
+      "fire_Shutter",
+      "fire_Winch",
+      "fire_Chest",
+      "fire_Cover",
+      "fire_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  },
+  "strata": {
+    "photos": [
+      {
+        "pic": "strata-before",
+        "width": 1280,
+        "height": 720,
+        "film": "heave",
+        "time": 0.016800000000001092,
+        "camera": [
+          -3.4994159999999996,
+          7.438400000000001,
+          -10.050752
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 66,
+        "triangles": 364665,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata",
+        "width": 1280,
+        "height": 720,
+        "film": "heave",
+        "time": 2.1566000000000005,
+        "camera": [
+          -2.1513419999999996,
+          8.5083,
+          -11.420224
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 74,
+        "triangles": 408143,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-second",
+        "width": 1280,
+        "height": 720,
+        "film": "heave",
+        "time": 4.8666,
+        "camera": [
+          -0.2166999999999999,
+          5.956008000000001,
+          -0.48329999999999984
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 92,
+        "triangles": 461999,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-390",
+        "width": 390,
+        "height": 844,
+        "film": "heave",
+        "time": 2.1566000000000005,
+        "camera": [
+          -3.0759740399999997,
+          8.364646,
+          -1.9839628799999964
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 88,
+        "triangles": 438972,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-second-390",
+        "width": 390,
+        "height": 844,
+        "film": "heave",
+        "time": 4.866700000000001,
+        "camera": [
+          -0.5549774999999995,
+          6.8365946,
+          3.9849774999999994
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 89,
+        "triangles": 435618,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-844",
+        "width": 844,
+        "height": 390,
+        "film": "heave",
+        "time": 2.1567000000000007,
+        "camera": [
+          -2.1512789999999997,
+          8.50835,
+          -11.420288
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 73,
+        "triangles": 411757,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-second-844",
+        "width": 844,
+        "height": 390,
+        "film": "heave",
+        "time": 4.866700000000001,
+        "camera": [
+          -0.21664999999999957,
+          5.955996,
+          -0.4833500000000015
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 102,
+        "triangles": 471993,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "heave",
+        "time": 2.1569,
+        "camera": [
+          -2.1511530000000003,
+          8.50845,
+          -11.420416
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 74,
+        "triangles": 410687,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-second-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "heave",
+        "time": 4.8666,
+        "camera": [
+          -0.2166999999999999,
+          5.956008000000001,
+          -0.48329999999999984
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 90,
+        "triangles": 458642,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-768",
+        "width": 768,
+        "height": 1024,
+        "film": "heave",
+        "time": 2.1563999999999997,
+        "camera": [
+          -3.076178160000001,
+          8.364484,
+          -1.9837555199999954
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 88,
+        "triangles": 439548,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-second-768",
+        "width": 768,
+        "height": 1024,
+        "film": "heave",
+        "time": 4.8666,
+        "camera": [
+          -0.555045,
+          6.836610800000001,
+          3.985045000000003
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 92,
+        "triangles": 454289,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-640",
+        "width": 640,
+        "height": 360,
+        "film": "heave",
+        "time": 2.1560999999999986,
+        "camera": [
+          -2.151657000000001,
+          8.508049999999999,
+          -11.419903999999999
+        ],
+        "line": "시간의 지킴이가 눈을 뜨자, 빙하 깊은 곳에서 쩌억 소리가 났다.",
+        "calls": 73,
+        "triangles": 410605,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-second-640",
+        "width": 640,
+        "height": 360,
+        "film": "heave",
+        "time": 4.8664,
+        "camera": [
+          -0.2168000000000001,
+          5.956032,
+          -0.4832000000000001
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 92,
+        "triangles": 461999,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -7.580291913397895,
+          3.3004464388275014,
+          -1.549584078860458
+        ],
+        "line": "눌려 있던 눈이 벌판 한가운데로 밀려 올라왔다.",
+        "calls": 103,
+        "triangles": 440986,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "strata-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -7.582815047381694,
+          3.4534059060918985,
+          -1.5622919429482849
+        ],
+        "line": "",
+        "calls": 102,
+        "triangles": 435778,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-strata.bin",
+      "awaken-strata.bin"
+    ],
+    "models": [
+      "strata_Arch",
+      "strata_Clock",
+      "strata_Hand",
+      "strata_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  }
+}

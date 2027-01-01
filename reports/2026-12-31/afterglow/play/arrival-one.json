@@ -1,0 +1,487 @@
+{
+  "errors": [],
+  "balance": {
+    "photos": [
+      {
+        "pic": "balance-before",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "balance",
+        "time": 0.016700000000000728,
+        "camera": [
+          -14.01001734187179,
+          8.141681644223382,
+          82.74997741943777
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 86,
+        "triangles": 363771,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "balance",
+        "time": 2.156699999999999,
+        "camera": [
+          -14.238448459923084,
+          8.141681644223382,
+          82.45254106780848
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 92,
+        "triangles": 379393,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-second",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "balance",
+        "time": 4.8666,
+        "camera": [
+          -14.781311755992494,
+          8.141681644223382,
+          81.7456878177181
+        ],
+        "line": "풀밭에서 저울대가 솟았다. 한쪽 끝은 아직 바위 밑에 깔려 있다.",
+        "calls": 85,
+        "triangles": 356344,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "balance",
+        "time": 2.1567000000000007,
+        "camera": [
+          -19.506845995945504,
+          11.051681644223383,
+          87.67203285424678
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 110,
+        "triangles": 438555,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "balance",
+        "time": 2.1567000000000007,
+        "camera": [
+          -14.238448459923084,
+          8.141681644223382,
+          82.45254106780848
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 94,
+        "triangles": 390990,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "balance",
+        "time": 2.1567999999999996,
+        "camera": [
+          -14.238466804918998,
+          8.141681644223382,
+          82.45251718109505
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 79,
+        "triangles": 320097,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "balance",
+        "time": 2.1566000000000005,
+        "camera": [
+          -19.506872748400255,
+          11.051681644223383,
+          87.67205196314303
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 115,
+        "triangles": 458604,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "balance",
+        "time": 2.1567000000000007,
+        "camera": [
+          -14.238448459923084,
+          8.141681644223382,
+          82.45254106780848
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 91,
+        "triangles": 373755,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -4,
+          4.9079228724465604,
+          87.06299900199319
+        ],
+        "line": "저울의 지킴이가 눈을 뜨자, 나루 위 풀밭이 들썩였다.",
+        "calls": 230,
+        "triangles": 903939,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "balance-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          -4,
+          4.9079228724465604,
+          87.06299900199319
+        ],
+        "line": "",
+        "calls": 228,
+        "triangles": 948499,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-balance.bin",
+      "awaken-balance.bin"
+    ],
+    "models": [
+      "balance_Pavement",
+      "balance_Beam",
+      "balance_Fulcrum",
+      "balance_Boulder",
+      "balance_Chest",
+      "balance_Cover",
+      "balance_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  },
+  "shadow": {
+    "photos": [
+      {
+        "pic": "shadow-before",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "shadow",
+        "time": 0.01669999999999982,
+        "camera": [
+          2.45094689,
+          16.93823481,
+          60.5777789
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 241,
+        "triangles": 755109,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "shadow",
+        "time": 2.1567,
+        "camera": [
+          2.57228489,
+          16.71203681,
+          60.2931589
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 248,
+        "triangles": 775885,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-second",
+        "width": 1280,
+        "height": 720,
+        "film": "stir",
+        "site": "shadow",
+        "time": 4.8666,
+        "camera": [
+          3.800642,
+          6.66,
+          36.962016
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 146,
+        "triangles": 539275,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "shadow",
+        "time": 2.156699999999999,
+        "camera": [
+          0.2802260624000006,
+          17.3262849082,
+          60.0847731063
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 138,
+        "triangles": 476877,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-second-390",
+        "width": 390,
+        "height": 844,
+        "film": "stir",
+        "site": "shadow",
+        "time": 4.866699999999999,
+        "camera": [
+          3.12882159,
+          7.962,
+          38.63401032
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 118,
+        "triangles": 488543,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "shadow",
+        "time": 2.1567999999999996,
+        "camera": [
+          2.57229056,
+          16.71202624,
+          60.2931456
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 255,
+        "triangles": 809407,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-second-844",
+        "width": 844,
+        "height": 390,
+        "film": "stir",
+        "site": "shadow",
+        "time": 4.866699999999999,
+        "camera": [
+          3.8006789999999997,
+          6.66,
+          36.961992
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 156,
+        "triangles": 563783,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "shadow",
+        "time": 2.1568000000000014,
+        "camera": [
+          2.57229056,
+          16.71202624,
+          60.2931456
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 224,
+        "triangles": 712000,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-second-1024",
+        "width": 1024,
+        "height": 768,
+        "film": "stir",
+        "site": "shadow",
+        "time": 4.866699999999999,
+        "camera": [
+          3.8006789999999997,
+          6.66,
+          36.961992
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 133,
+        "triangles": 512635,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "shadow",
+        "time": 2.1566000000000005,
+        "camera": [
+          0.28021171520000054,
+          17.3262978036,
+          60.0847856174
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 163,
+        "triangles": 548457,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-second-768",
+        "width": 768,
+        "height": 1024,
+        "film": "stir",
+        "site": "shadow",
+        "time": 4.866699999999999,
+        "camera": [
+          3.12882159,
+          7.962,
+          38.63401032
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 133,
+        "triangles": 512801,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "shadow",
+        "time": 2.1563999999999997,
+        "camera": [
+          2.57226788,
+          16.71206852,
+          60.2931988
+        ],
+        "line": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+        "calls": 245,
+        "triangles": 771977,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-second-640",
+        "width": 640,
+        "height": 360,
+        "film": "stir",
+        "site": "shadow",
+        "time": 4.866700000000001,
+        "camera": [
+          3.800679,
+          6.66,
+          36.961992
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 145,
+        "triangles": 538793,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-return",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          7.17531156539917,
+          15.646437058828354,
+          59.98979132791309
+        ],
+        "line": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+        "calls": 239,
+        "triangles": 819534,
+        "art": 10,
+        "pressure": 0
+      },
+      {
+        "pic": "shadow-reload",
+        "width": 1280,
+        "height": 720,
+        "camera": [
+          7.17531156539917,
+          15.646437058828354,
+          59.98979132791309
+        ],
+        "line": "",
+        "calls": 239,
+        "triangles": 817184,
+        "art": 10,
+        "pressure": 0
+      }
+    ],
+    "requests": [
+      "awaken-balance.bin",
+      "awaken-shadow.bin",
+      "awaken-balance.bin",
+      "awaken-shadow.bin"
+    ],
+    "models": [
+      "shadow_Tablet",
+      "shadow_Traveller",
+      "shadow_Sunstone",
+      "shadow_Sundial",
+      "shadow_Lake",
+      "shadow_Sail",
+      "shadow_Chest",
+      "shadow_Cover",
+      "shadow_Blossom"
+    ],
+    "sprouts": [
+      20,
+      true
+    ]
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "errors": [],
+  "anchor": {
+    "x": 6,
+    "z": 55.3,
+    "y": 13.389991583742702,
+    "yaw": 0
+  },
+  "cleared": [
+    "balance",
+    "shadow"
+  ],
+  "purified": [
+    "balance"
+  ],
+  "stirred": [
+    "balance"
+  ],
+  "dialCut": 3.4,
+  "centreClearance": 0.4720000000000013,
+  "art": true,
+  "close-desktop": {
+    "range": [
+      0.25,
+      2.1
+    ],
+    "centreAbove": 1.6668,
+    "remaining": 1.7332,
+    "photos": [
+      {
+        "file": "close-desktop-212.jpg",
+        "target": 2.12,
+        "before": {
+          "time": 2.1417333333333337,
+          "site": "shadow",
+          "caption": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+          "camera": [
+            2.5954185210085354,
+            16.668911152193964,
+            60.238894827263934
+          ],
+          "width": 1280,
+          "aim": "sift"
+        },
+        "after": {
+          "time": 2.4416333333333333,
+          "site": "shadow",
+          "caption": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+          "camera": [
+            2.6198350739704286,
+            16.623393874450187,
+            60.18162143142739
+          ],
+          "width": 1280,
+          "aim": "sift"
+        },
+        "level": 0.472
+      },
+      {
+        "file": "close-desktop-294.jpg",
+        "target": 2.94,
+        "before": {
+          "time": 2.958433333333335,
+          "site": "shadow",
+          "caption": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+          "camera": [
+            2.650866163227007,
+            16.565545794478048,
+            60.10883245662801
+          ],
+          "width": 1280,
+          "aim": "sift"
+        },
+        "after": {
+          "time": 3.5583333333333345,
+          "site": "shadow",
+          "caption": "바닥에 누군가의 모습이 새겨져 있다. 호수 위에도 하나.",
+          "camera": [
+            2.779166666666667,
+            6.199999999999999,
+            41.57666666666667
+          ],
+          "width": 1280,
+          "aim": "sift"
+        },
+        "level": 0.472
+      }
+    ],
+    "geometry": [
+      "Meridian_Lapis_fillet",
+      "Meridian_Lapis_fillet",
+      "Meridian_Mail_scarf",
+      "Meridian_Mail_scarf",
+      "Meridian_Night_slate",
+      "Meridian_Night_slate",
+      "Meridian_Post_rider",
+      "Meridian_Post_rider",
+      "Meridian_Star_chart",
+      "Meridian_Star_chart"
+    ]
+  },
+  "close-phone": {
+    "range": [
+      0.25,
+      2.1
+    ],
+    "centreAbove": 1.6668,
+    "remaining": 1.7332,
+    "photos": [
+      {
+        "file": "close-phone-212.jpg",
+        "target": 2.12,
+        "before": {
+          "time": 2.200033333333334,
+          "site": "shadow",
+          "caption": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+          "camera": [
+            0.3514161683114101,
+            17.262298563005817,
+            60.022693638942734
+          ],
+          "width": 390,
+          "aim": "sift"
+        },
+        "after": {
+          "time": 2.5167333333333346,
+          "site": "shadow",
+          "caption": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+          "camera": [
+            0.41448970051744194,
+            17.20560747155873,
+            59.967692017108305
+          ],
+          "width": 390,
+          "aim": "sift"
+        },
+        "level": 0.472
+      },
+      {
+        "file": "close-phone-294.jpg",
+        "target": 2.94,
+        "before": {
+          "time": 2.9500333333333355,
+          "site": "shadow",
+          "caption": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+          "camera": [
+            0.4781659035072048,
+            17.1483746938715,
+            59.91216485200116
+          ],
+          "width": 390,
+          "aim": "sift"
+        },
+        "after": {
+          "time": 3.0500333333333356,
+          "site": "shadow",
+          "caption": "거울의 지킴이가 눈을 뜨자, 고갯마루의 햇빛이 또렷해졌다.",
+          "camera": [
+            0.4879204058747182,
+            17.139607254243558,
+            59.90365869368663
+          ],
+          "width": 390,
+          "aim": "sift"
+        },
+        "level": 0.472
+      }
+    ],
+    "geometry": [
+      "Meridian_Lapis_fillet",
+      "Meridian_Lapis_fillet",
+      "Meridian_Mail_scarf",
+      "Meridian_Mail_scarf",
+      "Meridian_Night_slate",
+      "Meridian_Night_slate",
+      "Meridian_Post_rider",
+      "Meridian_Post_rider",
+      "Meridian_Star_chart",
+      "Meridian_Star_chart"
+    ]
+  },
+  "pass": true,
+  "counterMocked": true
+}

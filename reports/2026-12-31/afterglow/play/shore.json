@@ -1,0 +1,1218 @@
+{
+  "errors": [],
+  "offline": false,
+  "steps": [
+    {
+      "name": "ridge-flock",
+      "x": 0,
+      "y": 13.43576087880618,
+      "z": 51,
+      "face": 3.141592653589793,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": true,
+      "yaw": 0,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "별돛나루 옷걸이에 새 옷이 걸렸다.",
+      "saved": [],
+      "found": [],
+      "goal": "outbound"
+    },
+    {
+      "name": "fire-temporary",
+      "x": 27.57,
+      "y": 2.1929479730071937,
+      "z": 60,
+      "face": 1.5707963267948966,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": true,
+      "yaw": 1.5707963267948966,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "별돛나루 옷걸이에 새 옷이 걸렸다.",
+      "saved": [],
+      "found": [],
+      "goal": "outbound"
+    },
+    {
+      "name": "fire-hops",
+      "x": 31.32666052569542,
+      "y": 3.2629479730071935,
+      "z": 55.90946647620732,
+      "face": 1.6248456596242138,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": true,
+      "yaw": 1.5162458049619827,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "풀숲에 하얀 갈기가 보인다. 귀를 쫑긋 세우고 이쪽을 본다.",
+      "saved": [],
+      "found": [],
+      "goal": "outbound"
+    },
+    {
+      "name": "fire-valve",
+      "x": 32.8772014493192,
+      "y": 5.392947973007194,
+      "z": 58.313894357786424,
+      "face": -0.6911416655605769,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": true,
+      "yaw": -2.3795170191951733,
+      "lifted": 0,
+      "floes": 0,
+      "action": "gate",
+      "shown": "풀숲에 하얀 갈기가 보인다. 귀를 쫑긋 세우고 이쪽을 본다.",
+      "saved": [],
+      "found": [],
+      "goal": "outbound"
+    },
+    {
+      "name": "fire-sealed",
+      "x": 27.61820776537464,
+      "y": 2.1929479730071937,
+      "z": 59.99989826240689,
+      "face": 1.5526952587517941,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": false,
+      "yaw": 1.5601505602818033,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "",
+      "saved": [],
+      "found": [],
+      "goal": "outbound"
+    },
+    {
+      "name": "fire-passage",
+      "x": 30.498196821361404,
+      "y": 2.1929479730071937,
+      "z": 60.000000000776865,
+      "face": 1.5707937361463122,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": false,
+      "yaw": 1.5707958969621358,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "",
+      "saved": [],
+      "found": [],
+      "goal": "outbound"
+    },
+    {
+      "name": "fire-chest",
+      "x": 31.615330895517435,
+      "y": 2.1929479730071937,
+      "z": 60.0000000000835,
+      "face": 1.570796249126274,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": false,
+      "yaw": 1.5707963261748725,
+      "lifted": 0,
+      "floes": 0,
+      "action": "fire",
+      "shown": "",
+      "saved": [],
+      "found": [],
+      "goal": "outbound"
+    },
+    {
+      "name": "fire-letter",
+      "x": 31.617213497901815,
+      "y": 2.1929479730071937,
+      "z": 60.00000000008234,
+      "face": 1.570796249126274,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": false,
+      "yaw": 1.5707963261748725,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "",
+      "saved": [
+        "fire"
+      ],
+      "found": [
+        "fire"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "sift-pull",
+      "x": 26.299999999999997,
+      "y": 1.9417662915365228,
+      "z": 49.4,
+      "face": 1.5707963267948966,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "open": false,
+      "yaw": 1.5707963267948966,
+      "lifted": 0,
+      "floes": 0,
+      "action": "lode",
+      "shown": "들자마자 쇳가루 수염이 한쪽으로 눕는다.",
+      "saved": [
+        "fire"
+      ],
+      "found": [
+        "fire"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "sift-together",
+      "x": 30.67295406048442,
+      "y": 1.618021126019372,
+      "z": 43.04441920057337,
+      "face": 3.774724821907657,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": -0.6331321683795691,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "쇳조각 넷이 맞물려 종의 추가 되었다.",
+      "saved": [
+        "fire"
+      ],
+      "found": [
+        "fire"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "sift-rung",
+      "x": 29.734424762175134,
+      "y": 1.9951252362025138,
+      "z": 47.34200568048137,
+      "face": 6.0686497788561695,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": -2.9270595720659442,
+      "lifted": 0,
+      "floes": 0,
+      "action": "bell",
+      "shown": "쇳조각 넷이 맞물려 종의 추가 되었다.",
+      "saved": [
+        "fire"
+      ],
+      "found": [
+        "fire"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "sift-chest",
+      "x": 31.891882099967134,
+      "y": 2.086859884852032,
+      "z": 47.378187077251816,
+      "face": 7.83514749602826,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 1.5875627858720456,
+      "lifted": 0,
+      "floes": 0,
+      "action": "sift",
+      "shown": "쇳조각 넷이 맞물려 종의 추가 되었다.",
+      "saved": [
+        "fire"
+      ],
+      "found": [
+        "fire"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "sift-letter",
+      "x": 31.893800390364685,
+      "y": 2.0871097366246074,
+      "z": 47.378219243212,
+      "face": 7.83514749602826,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 1.5875627858720456,
+      "lifted": 0,
+      "floes": 0,
+      "action": "bell",
+      "shown": "",
+      "saved": [
+        "fire",
+        "sift"
+      ],
+      "found": [
+        "fire",
+        "sift"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "water-floe",
+      "x": 2.2,
+      "y": 0.14,
+      "z": 15.310743647860834,
+      "face": 1.2246467966181133e-16,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 3.141592653589793,
+      "lifted": 0,
+      "floes": 1,
+      "shown": "",
+      "saved": [
+        "fire",
+        "sift"
+      ],
+      "found": [
+        "fire",
+        "sift"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "water-flight",
+      "x": 3.146970432420106,
+      "y": 12.342168687099562,
+      "z": 16.578010666534333,
+      "face": 1.0997004405370805,
+      "grounded": false,
+      "swim": false,
+      "gliding": true,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 1.8690001615171057,
+      "lifted": 0.0395106038325735,
+      "floes": 0,
+      "shown": "방향 조작으로 착지점을 골라요",
+      "saved": [
+        "fire",
+        "sift"
+      ],
+      "found": [
+        "fire",
+        "sift"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "water-chest",
+      "x": 9.306457382572654,
+      "y": 8.2,
+      "z": 18.71234667759708,
+      "face": 1.3955226277194848,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 1.6483519230261718,
+      "lifted": 0,
+      "floes": 0,
+      "action": "water",
+      "shown": "",
+      "saved": [
+        "fire",
+        "sift"
+      ],
+      "found": [
+        "fire",
+        "sift"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "water-letter",
+      "x": 9.324471803795465,
+      "y": 8.2,
+      "z": 18.716588758973618,
+      "face": 1.3955226277194848,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        false,
+        false,
+        false
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 1.6483519230261718,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "",
+      "saved": [
+        "fire",
+        "sift",
+        "water"
+      ],
+      "found": [
+        "fire",
+        "sift",
+        "water"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "shadow-step",
+      "x": 4.800000000000001,
+      "y": 11.411290714135752,
+      "z": 60.2,
+      "face": 3.141592653589793,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        true,
+        false,
+        false
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 0,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "새겨진 모습이 따뜻하게 빛난다.",
+      "saved": [
+        "fire",
+        "sift",
+        "water"
+      ],
+      "found": [
+        "fire",
+        "sift",
+        "water"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "shadow-sun",
+      "x": 6.416112447846377,
+      "y": 12.100590086161327,
+      "z": 58.98791566411519,
+      "face": 2.2153815594219646,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        true,
+        true,
+        false
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 0.9272952180016218,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "새겨진 모습이 따뜻하게 빛난다.",
+      "saved": [
+        "fire",
+        "sift",
+        "water"
+      ],
+      "found": [
+        "fire",
+        "sift",
+        "water"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "shadow-glide",
+      "x": 0.6983312904331394,
+      "y": 11.052674439808623,
+      "z": 34.670736295574144,
+      "face": 3.1626421757268397,
+      "grounded": false,
+      "swim": false,
+      "gliding": true,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        true,
+        true,
+        true
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": -0.02104952213704643,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "셋이 모두 빛나자 해시계 속에서 상자가 올라왔다.",
+      "saved": [
+        "fire",
+        "sift",
+        "water"
+      ],
+      "found": [
+        "fire",
+        "sift",
+        "water"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "shadow-chest",
+      "x": 2.4400000000000004,
+      "y": 11.990677575662598,
+      "z": 60.6,
+      "face": 1.5707963267948966,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        true,
+        true,
+        true
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 1.5707963267948966,
+      "lifted": 0,
+      "floes": 0,
+      "action": "shadow",
+      "shown": "셋이 모두 빛나자 해시계 속에서 상자가 올라왔다.",
+      "saved": [
+        "fire",
+        "sift",
+        "water"
+      ],
+      "found": [
+        "fire",
+        "sift",
+        "water"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "shadow-letter",
+      "x": 2.4400000000000004,
+      "y": 11.990677575662598,
+      "z": 60.6,
+      "face": 1.5707963267948966,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        true,
+        true,
+        true
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 1.5707963267948966,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "",
+      "saved": [
+        "fire",
+        "sift",
+        "water",
+        "shadow"
+      ],
+      "found": [
+        "fire",
+        "sift",
+        "water",
+        "shadow"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "balance-pivot",
+      "x": -20.3,
+      "y": 2.4016816442233826,
+      "z": 77.39999999999999,
+      "face": 5.183627878423159,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 1,
+        "a": 0.13984935239585375,
+        "v": 0,
+        "stuck": 0,
+        "done": false
+      },
+      "lit": [
+        true,
+        true,
+        true
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": -2.0420352248333655,
+      "lifted": 0,
+      "floes": 0,
+      "action": "pivot",
+      "shown": "셋이 모두 빛나자 해시계 속에서 상자가 올라왔다.",
+      "saved": [
+        "fire",
+        "sift",
+        "water",
+        "shadow"
+      ],
+      "found": [
+        "fire",
+        "sift",
+        "water",
+        "shadow"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "balance-rolled",
+      "x": -21.499982646872272,
+      "y": 2.601403493026302,
+      "z": 75.540031604731,
+      "face": 3.141664924683218,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 0,
+        "a": -0.08078961081870138,
+        "v": 0,
+        "stuck": 0,
+        "done": true
+      },
+      "lit": [
+        true,
+        true,
+        true
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": -0.00007229511767898739,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "바위가 들렸다! 비탈을 굴러 호수로 떨어진다.",
+      "saved": [
+        "fire",
+        "sift",
+        "water",
+        "shadow"
+      ],
+      "found": [
+        "fire",
+        "sift",
+        "water",
+        "shadow"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "balance-chest",
+      "x": -22.73536298077819,
+      "y": 2.4016816442233826,
+      "z": 82.60629000805099,
+      "face": 6.323272869193885,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 0,
+        "a": 0.36168011950790274,
+        "v": 0,
+        "stuck": 0,
+        "done": true
+      },
+      "lit": [
+        true,
+        true,
+        true
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 3.1015050909532587,
+      "lifted": 0,
+      "floes": 0,
+      "action": "balance",
+      "shown": "",
+      "saved": [
+        "fire",
+        "sift",
+        "water",
+        "shadow"
+      ],
+      "found": [
+        "fire",
+        "sift",
+        "water",
+        "shadow"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "balance-letter",
+      "x": -22.735306168861023,
+      "y": 2.4016816442233826,
+      "z": 82.60770644441376,
+      "face": 6.323272869193885,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 0,
+        "a": 0.36168011950790274,
+        "v": 0,
+        "stuck": 0,
+        "done": true
+      },
+      "lit": [
+        true,
+        true,
+        true
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 3.1015050909532587,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "",
+      "saved": [
+        "fire",
+        "sift",
+        "water",
+        "shadow",
+        "balance"
+      ],
+      "found": [
+        "fire",
+        "sift",
+        "water",
+        "shadow",
+        "balance"
+      ],
+      "goal": "outbound"
+    },
+    {
+      "name": "journal",
+      "x": -22.735281755936334,
+      "y": 2.4016816442233826,
+      "z": 82.60831510815869,
+      "face": 6.323272869193885,
+      "grounded": true,
+      "swim": false,
+      "gliding": false,
+      "lever": {
+        "slot": 0,
+        "a": 0.36168011950790274,
+        "v": 0,
+        "stuck": 0,
+        "done": true
+      },
+      "lit": [
+        true,
+        true,
+        true
+      ],
+      "iron": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "open": false,
+      "yaw": 3.1015050909532587,
+      "lifted": 0,
+      "floes": 0,
+      "shown": "",
+      "saved": [
+        "fire",
+        "sift",
+        "water",
+        "shadow",
+        "balance"
+      ],
+      "found": [
+        "fire",
+        "sift",
+        "water",
+        "shadow",
+        "balance"
+      ],
+      "goal": "outbound"
+    }
+  ],
+  "denied": [],
+  "flock": 6,
+  "now": "balance",
+  "bell": {
+    "initial": {
+      "pieces": 0,
+      "collar": 0,
+      "floors": [
+        1.3263740539550781,
+        2.5450470447540283,
+        3.269310712814331,
+        1.6341285705566406
+      ]
+    },
+    "joined": {
+      "pieces": 4,
+      "collar": 0,
+      "floors": [
+        1.1303740739822388,
+        2.3490471839904785,
+        3.0733108520507812,
+        1.4381284713745117
+      ]
+    },
+    "hanging": {
+      "pieces": 4,
+      "collar": 4,
+      "floors": [
+        1.1303740739822388,
+        2.3490471839904785,
+        3.0733108520507812,
+        1.4381284713745117
+      ]
+    }
+  },
+  "restored": {
+    "x": 0,
+    "y": 13.43576087880618,
+    "z": 51,
+    "face": 3.141592653589793,
+    "grounded": true,
+    "swim": false,
+    "gliding": false,
+    "lever": {
+      "slot": 1,
+      "a": 0.13984935239585375,
+      "v": 0,
+      "stuck": 0,
+      "done": true
+    },
+    "lit": [
+      true,
+      true,
+      true
+    ],
+    "iron": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "open": false,
+    "yaw": 0,
+    "lifted": 0,
+    "floes": 0,
+    "shown": "앞으로 달리며 점프를 길게 눌러 활공하세요",
+    "saved": [
+      "fire",
+      "sift",
+      "water",
+      "shadow",
+      "balance"
+    ],
+    "found": [
+      "balance",
+      "shadow",
+      "sift",
+      "water",
+      "fire"
+    ],
+    "goal": "outbound"
+  }
+}

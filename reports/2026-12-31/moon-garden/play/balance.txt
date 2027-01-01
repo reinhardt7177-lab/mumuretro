@@ -1,0 +1,12 @@
+PASS 2.0에서 사당에 들어간다 · 균형의 사당
+PASS actual choice pad selects three mystery crates
+PASS mystery order is inferred only from actual pan heights after real E comparisons
+PASS measured order opens first door and actual movement reaches second room
+PASS actual two-per-side placements keep animated contacts and open second door
+PASS actual right control slides visible fulcrum to third position
+PASS actual six-cell placements balance unequal weights and open final door
+PASS 창을 닫았다 열어도 풀던 배치 그대로 이어진다
+PASS 구슬을 한 번 얻고 해안으로 돌아온다
+PASS 다시 켜도 완료가 남아 있다
+PASS 브라우저 오류가 없다
+ALL PASS balance {"mode":"planet","taken":true,"cleared":["balance"],"inside":false,"talks":4,"frames":1683}

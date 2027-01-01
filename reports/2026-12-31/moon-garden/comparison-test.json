@@ -1,0 +1,624 @@
+{
+  "sizes": [
+    {
+      "id": "wide",
+      "w": 1280,
+      "h": 720,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 3,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "left",
+      "w": 1280,
+      "h": 720,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.571180555555543,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "portrait",
+      "w": 1280,
+      "h": 720,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 1.0737929502369639,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "touch",
+      "w": 1280,
+      "h": 720,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 2.359935897436003,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "wide",
+      "w": 1024,
+      "h": 768,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 3.03125,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "left",
+      "w": 1024,
+      "h": 768,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5815972222222854,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "portrait",
+      "w": 1024,
+      "h": 768,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 1.0737929502369639,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "touch",
+      "w": 1024,
+      "h": 768,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 2.3362179487180583,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "wide",
+      "w": 768,
+      "h": 1024,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 3.0078125,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "left",
+      "w": 768,
+      "h": 1024,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.569444444444457,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "portrait",
+      "w": 768,
+      "h": 1024,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 1.0739040284360044,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "touch",
+      "w": 768,
+      "h": 1024,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 2.3491987179487523,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "wide",
+      "w": 390,
+      "h": 844,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 3.0234375,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "left",
+      "w": 390,
+      "h": 844,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5625,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "portrait",
+      "w": 390,
+      "h": 844,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 1.0692017180094808,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "touch",
+      "w": 390,
+      "h": 844,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 2.3336538461538794,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "wide",
+      "w": 844,
+      "h": 390,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 3,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "left",
+      "w": 844,
+      "h": 390,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5798611111111427,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "portrait",
+      "w": 844,
+      "h": 390,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 1.0687944312796276,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "touch",
+      "w": 844,
+      "h": 390,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 2.3516025641025635,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "wide",
+      "w": 640,
+      "h": 360,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 3,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "left",
+      "w": 640,
+      "h": 360,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.569444444444457,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "portrait",
+      "w": 640,
+      "h": 360,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 1.0687944312796276,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "touch",
+      "w": 640,
+      "h": 360,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 2.352804487179526,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "wide",
+      "w": 320,
+      "h": 568,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 3.0234375,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "left",
+      "w": 320,
+      "h": 568,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5555555555555998,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "portrait",
+      "w": 320,
+      "h": 568,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 1.0756442535545148,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "touch",
+      "w": 320,
+      "h": 568,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 2.3533653846154152,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-0",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 3.03125,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-1",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-2",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-3",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-4",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-5",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-6",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-7",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-8",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-9",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-10",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-11",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-12",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-13",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-14",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-15",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-16",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-17",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 3.03125,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-18",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 3.03125,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-19",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 3.03125,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-20",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": true,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-21",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 1.0737929502369639,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-22",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 2.3527243589744558,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "scene-23",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    },
+    {
+      "id": "linked",
+      "w": 1440,
+      "h": 900,
+      "over": 0,
+      "range": false,
+      "aligned": true,
+      "shapeError": 1.5711805555556566,
+      "outside": [],
+      "overlap": []
+    }
+  ],
+  "movies": [
+    {
+      "mode": "local",
+      "sample": [
+        20.933333,
+        1350,
+        540,
+        7.796875,
+        297.53125,
+        7.8125,
+        297.53125
+      ],
+      "ended": true
+    },
+    {
+      "mode": "http",
+      "sample": [
+        20.933333,
+        1350,
+        540,
+        25.59375,
+        81.4375,
+        25.609375,
+        81.453125
+      ],
+      "ended": true
+    }
+  ],
+  "errors": [],
+  "abortedMedia": [
+    {
+      "file": "walk.mp4",
+      "why": "net::ERR_ABORTED",
+      "kind": "media",
+      "scheme": "file:"
+    }
+  ]
+}

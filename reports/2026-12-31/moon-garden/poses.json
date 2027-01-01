@@ -1,0 +1,117 @@
+{
+  "source": "a85da1d902da96310cec4e685179f8fbde97e1f7",
+  "joints": 24,
+  "frames": 390,
+  "delta": 0,
+  "scenes": [
+    {
+      "action": "idle",
+      "calls": [
+        15720,
+        1260
+      ],
+      "delta": 0
+    },
+    {
+      "action": "walk",
+      "calls": [
+        12426,
+        2304
+      ],
+      "delta": 0
+    },
+    {
+      "action": "run",
+      "calls": [
+        1500,
+        1500
+      ],
+      "delta": 0
+    },
+    {
+      "action": "jump",
+      "calls": [
+        60662,
+        4922
+      ],
+      "delta": 0
+    },
+    {
+      "action": "glide",
+      "calls": [
+        57060,
+        4080
+      ],
+      "delta": 0
+    },
+    {
+      "action": "land",
+      "calls": [
+        42016,
+        3084
+      ],
+      "delta": 0
+    },
+    {
+      "action": "read",
+      "calls": [
+        38940,
+        4500
+      ],
+      "delta": 0
+    },
+    {
+      "action": "carry",
+      "calls": [
+        80220,
+        9900
+      ],
+      "delta": 0
+    },
+    {
+      "action": "lever",
+      "calls": [
+        47256,
+        5532
+      ],
+      "delta": 0
+    },
+    {
+      "action": "turn",
+      "calls": [
+        36420,
+        4020
+      ],
+      "delta": 0
+    },
+    {
+      "action": "push",
+      "calls": [
+        74521,
+        9979
+      ],
+      "delta": 0
+    },
+    {
+      "action": "cast",
+      "calls": [
+        42828,
+        5733
+      ],
+      "delta": 0
+    },
+    {
+      "action": "rest",
+      "calls": [
+        15720,
+        1260
+      ],
+      "delta": 0
+    }
+  ],
+  "calls": [
+    525289,
+    58074
+  ],
+  "errors": []
+}

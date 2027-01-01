@@ -1,0 +1,80 @@
+{
+  "errors": [],
+  "runs": [
+    {
+      "test": "pad",
+      "steps": [],
+      "error": "Error: Pad focus unreachable #leads summary · 2,4,5,6,7,18,22,26,35,44,48,52,61,65,74,86,99"
+    },
+    {
+      "test": "bracelet",
+      "steps": [
+        {
+          "label": "without bracelet",
+          "main": "yeoul",
+          "goal": "detour-fire",
+          "leg": "detour-fire",
+          "manual": true,
+          "reason": "불줄기 너머에서 모서리 하나가 반짝였다. 열기는 돌계단 위에서 흘러온다.",
+          "side": "fire",
+          "pin": "sift",
+          "kit": true,
+          "met": false,
+          "posted": false
+        }
+      ],
+      "error": "AssertionError [ERR_ASSERTION]: bracelet without bracelet · detour-fire instead of yeoul\n+ actual - expected\n\n+ 'detour-fire'\n- 'yeoul'\n"
+    },
+    {
+      "test": "glide",
+      "steps": [
+        {
+          "label": "without glider",
+          "main": "yeoul",
+          "goal": "detour-water",
+          "leg": "detour-water",
+          "manual": true,
+          "reason": "선착장 끝에서 호수를 보자. 물 아래서 같은 자리에 자꾸 기포가 올라온다.",
+          "side": "water",
+          "pin": "sift",
+          "kit": false,
+          "met": false,
+          "posted": false
+        }
+      ],
+      "error": "AssertionError [ERR_ASSERTION]: glide without glider · detour-water instead of ridgeUp\n+ actual - expected\n\n+ 'detour-water'\n- 'ridgeUp'\n"
+    },
+    {
+      "test": "flight",
+      "steps": [
+        {
+          "label": "before binding",
+          "main": "bind",
+          "goal": "detour-shadow",
+          "leg": "detour-shadow",
+          "manual": true,
+          "reason": "모자를 쓴 누군가가 돌에 새겨졌다. 해가 움직여도 그 사람은 그대로일까?",
+          "side": "shadow",
+          "pin": "sift",
+          "kit": true,
+          "met": true,
+          "posted": false
+        },
+        {
+          "label": "tied",
+          "main": "gust",
+          "goal": "detour-shadow",
+          "leg": "detour-shadow",
+          "manual": true,
+          "reason": "모자를 쓴 누군가가 돌에 새겨졌다. 해가 움직여도 그 사람은 그대로일까?",
+          "side": "shadow",
+          "pin": "sift",
+          "kit": true,
+          "met": true,
+          "posted": false
+        }
+      ],
+      "error": "AssertionError [ERR_ASSERTION]: flight tied · detour-shadow instead of gust\n+ actual - expected\n\n+ 'detour-shadow'\n- 'gust'\n"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "errors": [],
+  "visits": [
+    "http://127.0.0.1:5512/?audit",
+    "http://127.0.0.1:5512/?audit",
+    "http://127.0.0.1:5512/?audit",
+    "http://127.0.0.1:5512/?audit",
+    "http://127.0.0.1:5512/?audit"
+  ],
+  "warnings": [
+    "별빛 우편 소품 dispatch signal timed out",
+    "별빛 우편 소품 dispatch signal timed out",
+    "별빛 우편 소품 reader Failed to fetch",
+    "별빛 우편 소품 airworks Failed to fetch",
+    "별빛 우편 소품 reader Failed to fetch"
+  ],
+  "beats": [
+    {
+      "id": "orbits",
+      "sent": true,
+      "bound": false,
+      "delivered": false
+    },
+    {
+      "id": "orbits",
+      "sent": true,
+      "bound": false,
+      "delivered": false
+    },
+    {
+      "id": "heave",
+      "sent": true,
+      "bound": false,
+      "delivered": false
+    },
+    {
+      "id": "heave",
+      "sent": true,
+      "bound": false,
+      "delivered": false
+    }
+  ]
+}

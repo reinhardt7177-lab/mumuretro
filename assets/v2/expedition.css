@@ -11,6 +11,42 @@ dialog#note[open]{
  background:var(--linen);color:var(--ink);border:1px solid #dbba7c;overflow:hidden;
  box-shadow:0 3px #c09861,0 7px #103c41,0 16px 72px #00131fcc;isolation:isolate;
 }
+/* 구슬과 여신의 답장은 사당의 본래 문양을 가리지 않는다. */
+ #atlas #orbs{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
+ #orbs .count{display:inline-flex;align-items:center;gap:3px;font-weight:700;font-size:16px;font-family:inherit}
+ #ink .stamp .glyph{position:absolute;right:0;bottom:0;filter:drop-shadow(0 1px 1px #020c23);pointer-events:none}
+ svg.glyph{display:inline-block;width:21px;height:21px;flex:none;vertical-align:middle}
+ #atlas #destinations button.milestone{grid-template-columns:26px minmax(0,1fr);overflow-wrap:anywhere;padding-block:8px}
+ #atlas #destinations .milestone>svg{width:24px;height:24px}
+ #destinations button.milestone strong{display:block;text-align:left;font-size:16px}
+ #destinations button.milestone strong small{display:inline-block;overflow-wrap:anywhere;font-weight:500}
+ #destinations .milestone .status{display:flex;align-items:center;gap:4px;font-weight:700;line-height:1.35;grid-column:2;min-width:0}
+ #destinations .milestone .status svg{height:18px;width:18px}
+ #pages #atlas .milestone .place{color:#6e4727;font-size:14px}
+ #pages #atlas .milestone:is([aria-pressed=true],.hot,:hover,:focus-visible) .place{color:#ffe8be}
+ #destinations .milestone{row-gap:2px}
+ @media(max-width:360px){#atlas #orbs{column-gap:6px}#orbs .count{font-size:15px}}
+#ink .stamp:focus:not(:focus-visible){outline:none}
+#atlas #destinations .milestone .status{font-weight:700;font-size:15px}
+#destinations .milestone>svg{align-self:start;margin-top:1px}
+#orbs .count{white-space:nowrap}
+
+/* The open line of the notebook names just one optional place. */
+#taskDetail:has(+ #record:not(:empty) + #leads:not([hidden])){margin-bottom:0;border-bottom:none}
+#pages #leads:not([hidden]){margin:0 0 10px;padding:9px 0 7px;border-block:1px solid #b69556;word-break:keep-all;overflow-wrap:anywhere;color:#164a47}
+#leads .marker,#leads summary{color:#80401b;font-size:15px;font-weight:700}
+#leads summary{min-height:44px;line-height:1.4;padding:11px 0;cursor:pointer}
+#leads .lead{display:flex;align-items:center;justify-content:space-between;gap:3px 12px;flex-wrap:wrap;text-align:left;
+ color:inherit;line-height:1.4;width:100%;min-height:48px;padding:4px 0;font-size:16px;overflow-wrap:anywhere}
+#leads .lead strong{font-family:var(--letter)}
+#leads .lead span{display:block;border:1px solid #a27336;border-radius:5px;padding:8px 11px;color:#124642;background:#fff9e8;font-size:15px;font-weight:700}
+#leads .lead:is([aria-pressed=true],:hover,:focus-visible) span{background:#155753;color:#fff5d7}
+#leads .lead:focus-visible,#leads summary:focus-visible{outline:2px solid #165753;outline-offset:1px}
+#leads details .lead{border-top:1px dotted #b69556}
+#leads .looseLeaf{display:flex;gap:6px;align-items:center;font-size:15px;line-height:1.5;padding:4px 0}
+#leads .looseLeaf svg{flex:none;color:#995128}
+#note #leads .thinLine{margin:6px 0 8px;font-family:var(--letter);color:#674224}
+@media(max-width:340px){#leads .lead{padding:8px 0;gap:6px}#leads .lead span{padding:8px}}
 dialog#note::backdrop{background:linear-gradient(150deg,#0d263375,#032030b5);backdrop-filter:blur(4px)}
 dialog#note .head{
  grid-area:head;position:static;z-index:auto;gap:6px;padding:2px 10px 2px 20px;
@@ -177,7 +213,7 @@ body.starship #note #resume{font-size:0}
  body:not(.starship,.rehearsal) #note #folio{display:flex;justify-content:space-around;justify-self:stretch;width:100%;margin:0;border-bottom:1px solid #c3995f}
  #note #folio button{padding:0;min-width:0;flex:1;color:var(--fern);font-size:14px;min-height:44px}
  #note :is(#chart,#title,#manual,#souvenirs){scroll-margin-top:54px}
- #note .head #volume{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
+ #note .head #volume{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
  #note #pages #title{font-size:21px}
 }
 @media(max-height:300px) and (min-width:318px){
@@ -879,3 +915,11 @@ body.inside.purifying #hint:empty,body.inside.purifying #chapter{display:none}
  body.inside.purifying #fight #tech{--glyph:16px;--legend:13px}
  body.inside.purifying #fight #tech button{height:44px}
 }
+
+#pages #service:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px;
+ padding:9px 0;min-height:48px;width:100%;border-block:1px dotted #b69556;color:#164a47;line-height:1.5;
+ font-size:15px;text-align:left;word-break:keep-all;overflow-wrap:anywhere}
+#service strong{color:#88491e}
+#pages #service:is(:hover,:focus-visible,[aria-pressed=true]) strong{text-decoration:underline;text-underline-offset:4px}
+#pages #service:focus-visible{outline:2px solid #185556}
+body.starship #pages :is(#service,#leads){display:none!important}

@@ -106,7 +106,8 @@ export function buildMirrorGallery(scene, seg, rects, gate, legacyCodec) {
     pivot.rotation.y = -(m.a + gate.angleOffset);
     const frameParts=[];
     // 양면 평면의 중심과 광학 평면 z=0이 일치한다. 두꺼운 뒤판에 빛이 박히지 않는다.
-    cameraOccluders.push(mesh(new THREE.PlaneGeometry(1.7, 1.08), glass, pivot, 0, D.beamHeight, 0));
+    const glassPane = mesh(new THREE.PlaneGeometry(1.7, 1.08), glass, pivot, 0, D.beamHeight, 0);
+    cameraOccluders.push(glassPane);
     for (const side of [-1, 1]) {
       frameParts.push(mesh(new THREE.BoxGeometry(0.10, 1.28, 0.15), gold, pivot, side * 0.9, 1.5));
       frameParts.push(mesh(new THREE.BoxGeometry(1.9, 0.1, 0.15), brass, pivot, 0, 1.5 + side * 0.6));
@@ -117,7 +118,7 @@ export function buildMirrorGallery(scene, seg, rects, gate, legacyCodec) {
     const handle = mesh(new THREE.TorusGeometry(0.26, 0.042, 5, 16), gold, control, 0, 0.89, 0.92);
     handle.rotation.x = 0.55;
     const grip=new THREE.Object3D();grip.name='Mirror wheel palm contact';grip.position.set(0,.89+.218*Math.cos(.55),.92+.218*Math.sin(.55));control.add(grip);m.controlHandle=handle;m.controlGrip=grip;
-    artSlots.mirrors.push({mirror:m,pivot,frameParts,control,handle});
+    artSlots.mirrors.push({mirror:m,pivot,glassPane,frameParts,control,handle});
     const glint = mesh(new THREE.SphereGeometry(0.08, 8, 6), core, gate.group); glint.visible = false; glints.push(glint);
   });
   // 광원 렌즈는 옆을 향한다. 경로의 시작점을 장식용 빛에서 추측할 필요가 없다.
@@ -130,9 +131,10 @@ export function buildMirrorGallery(scene, seg, rects, gate, legacyCodec) {
   pedestal(gate.target.x, gate.target.z);
   const receiver = new THREE.Group(); receiver.position.set(gate.target.x, 1.5, gate.target.z); gate.group.add(receiver);
   receiver.rotation.y = gate.mirrors[2].z > gate.target.z ? 0 : Math.PI;
-  mesh(new THREE.TorusGeometry(0.54, 0.095, 8, 24), gold, receiver);
+  const rim = mesh(new THREE.TorusGeometry(0.54, 0.095, 8, 24), gold, receiver);
   gate.targetMat = basic(C.receiverIdle);
-  mesh(new THREE.CircleGeometry(D.receiverRadius, 24), gate.targetMat, receiver);
+  const disc = mesh(new THREE.CircleGeometry(D.receiverRadius, 24), gate.targetMat, receiver);
+  Object.assign(artSlots, { receiver, rim, disc, emitter, lens });
   const heart = mesh(new THREE.OctahedronGeometry(0.18), core, receiver, 0, 0, 0.025); heart.visible = false;
   gate.segs = Array.from({ length: 8 }, () => {
     const g = new THREE.Group(); gate.group.add(g); g.visible = false;

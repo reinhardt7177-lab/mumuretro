@@ -1,3 +1,4 @@
+import {installCraft} from './planetCraft.js';
 import * as T from 'three';
 import {palette,noise,V,pennant} from './paint.js';
 import {current,splash} from './current.js';
@@ -297,6 +298,7 @@ export function buildGlacier(parent,art){
  houses.finish(true,true);
  const furnish=sortingHouses(parent,dusk,raw);
  // Pontoon. The west side is open at the boarding point.
+ const fittings=[];
  for(let i=0;i<22;i++){
    const z=5.25+.5*i;
    put('box',i%3?0xb77146:0xc78754,3,1.39,z,6,.22,.485);
@@ -323,12 +325,12 @@ export function buildGlacier(parent,art){
      if(!high)continue;
      if(x<3||z<15)block(x,z,.45,.45,2.17);
      put('rock',snow,x,2.12,z,.49,.15,.5);
-     for(let i=0;i<3;i++)put('pole',0xe5ac68,x,1.8+i*.084,z,.435,.078,.435);
+     fittings.push(['Hawser',x,1.753,z,x>3?-1.57:1.57,.88]);
    }
  }
  function mast(x,z,h){
    put('taper',wood,x,1.5+h/2,z,.2,h,.2);
-   put('round',brass,x,1.51+h,z,.34,.34,.34);
+   fittings.push(['Finial',x,1.5+h,z,0,1.24]);
    tick.push(pennant(parent,x,1.33+h,z,2.15));
    const width=z>5?.45:.24;
    block(x,z,width,width,1.5+h);
@@ -345,6 +347,7 @@ export function buildGlacier(parent,art){
      put('blade',j%4?brass:red,f.x,f.y-.32,z,.62,.67,.16,PI,0,s*Math.atan2(.57-4.06*cos(PI*(j+.5)/15),9));
    }
  }
+ installCraft(parent,'coast',fittings,[],57);
  const box=letterbox(parent,3,-20.4);
  block(3,-20.4,2,.99,4.52);
  finish();woods?.finish();

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>여섯 사당에서 돌아오는 길 · 무무 행성</title>
+<style>
+:root{--sea:#0e2730;--paper:#fff1d2;--faint:#b9d3d2;--gild:#e9bf77;--tone:#efc77d;--stroke:#38525b;font:16px/1.66 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:var(--paper);background:#091b22}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#173d44,transparent 67%),#0a1d25;min-height:100vh}
+a,button{touch-action:manipulation;font:inherit;color:inherit}
+button{background:transparent;border:none;cursor:pointer;min-height:44px;min-width:44px}
+a{color:var(--gild);text-underline-offset:.22em}
+button:focus-visible,a:focus-visible{outline:3px solid #ffe0a6;outline-offset:3px}
+h1,h2,h3,p{margin:0;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,.roman{font-family:"Nanum Myeongjo","Batang",serif;line-height:1.32;font-weight:700}
+main{max-width:1450px;margin:auto;padding:26px clamp(12px,3vw,46px) max(26px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px;letter-spacing:.19em;font-size:15px;color:var(--gild)}
+.brand svg{width:42px;height:42px;flex-shrink:0}
+h1{font-size:clamp(22px,2.4vw,34px);letter-spacing:.01em}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:0 0 16px}
+nav button{position:relative;min-height:90px;text-align:left;isolation:isolate;display:flex;align-items:end;gap:8px;padding:8px 12px;box-shadow:inset 0 0 0 1px #9bc4bb40;overflow:hidden;border-radius:6px;font-weight:700}
+nav button::before,nav button::after{content:"";position:absolute;inset:0;z-index:-1}
+nav button::before{background:var(--image) center 38%/cover;opacity:.77}
+nav button::after{background:linear-gradient(transparent,#000c18dc)}
+nav button[aria-pressed=true],nav button:hover{box-shadow:none;outline:2px solid var(--color);outline-offset:-2px}
+nav button[aria-pressed=true]::before{opacity:1}
+.roman{color:var(--color);font-size:18px}
+.display{display:grid;gap:clamp(18px,2.8vw,38px);grid-template-columns:minmax(0,3fr) minmax(240px,1fr);align-items:center}
+.stage{min-width:0}
+.frame{display:grid;place-items:center;width:100%;aspect-ratio:16/9;background:#041118;border-radius:5px;border:1px solid #d0aa696e;overflow:hidden}
+.frame a{display:grid;place-items:center;width:100%;height:100%;min-height:0;min-width:0;position:relative}
+.frame a:focus-visible{outline-offset:-4px}
+.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.switch{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;padding-top:8px}
+.switch button{border-bottom:2px solid transparent;color:var(--faint);padding:7px 12px}
+.switch button[aria-pressed=true]{color:var(--tone);border-bottom-color:currentColor;font-weight:700}
+.switch button:hover{background:#a4d8e00c;color:white}
+.meta{display:flex;align-items:center;gap:10px;color:var(--tone);font-size:15px;letter-spacing:.06em}
+.meta .roman{font-size:22px}
+h2{font-size:clamp(24px,2.3vw,36px);margin:10px 0 12px}
+#name{color:var(--faint);padding-top:10px;font-size:16px}
+#lead{color:var(--faint)}
+#change{border-left:2px solid var(--tone);margin:18px 0 22px;padding-left:13px}
+#play{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;text-decoration:none;text-align:left;line-height:1.45;font-weight:700;padding:9px 16px;color:#102b31;background:var(--tone);border-radius:5px}
+#play:hover{filter:brightness(1.15)}
+#play svg{width:22px;height:22px;flex:none}
+.guide{margin:17px 0 0;padding:14px 0;border-top:1px solid var(--stroke);color:var(--faint);font-size:15px}
+#theatre{border-block:1px solid var(--stroke);padding:4px 0}
+#theatre summary{color:var(--paper);min-height:48px;padding:10px 0;cursor:pointer;word-break:keep-all;overflow-wrap:anywhere}
+#theatre summary span{margin-inline-start:10px;color:var(--gild);font-size:15px}
+#theatre video{display:block;width:100%;max-height:72vh;aspect-ratio:16/9;background:#041118;border-radius:6px;object-fit:contain}
+#clips{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;padding:10px 0}
+#clips button{padding:7px 13px;font-size:16px;font-weight:700;color:#c2dedc;border-radius:4px}
+#clips span{display:inline-block;margin-right:8px;font-variant-numeric:tabular-nums;font-size:15px;font-weight:400;color:#e7be79}
+#clips button:hover,#clips button[aria-current]{background:#274451;color:#fff2c9}
+#clips button[aria-current]{box-shadow:inset 0 -2px var(--gild)}
+#clips button[aria-current] span{color:#fff2c9}
+#theatre p{color:var(--faint);font-size:15px;margin:0 0 9px}
+#theatre p a{display:inline-flex;min-height:44px;align-items:center}
+#other{margin-top:20px;display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#other h3{font-size:18px;color:var(--paper);margin-top:6px}
+#other a{display:block;text-decoration:none;min-height:44px}
+#other img{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:var(--sea);border-radius:5px;display:block}
+#other a:hover img{outline:1px solid #dfbb86}
+footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-top:1px solid var(--stroke);margin-top:30px;padding:14px 0 0;color:var(--faint);font-size:15px}
+@media(max-width:980px){
+  nav button{min-height:74px;gap:4px;padding:7px 9px}
+  nav button .roman{display:none}
+  .display{grid-template-columns:1fr}
+  #other{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .details{display:grid;grid-template-columns:1.35fr 1fr;gap:15px 24px;align-items:center}
+  #change{margin:0 0 13px}
+  h2{font-size:26px}
+}
+@media(max-width:640px){
+  main{padding-top:12px}
+  header{gap:4px;margin-bottom:11px}
+  .brand{font-size:14px;letter-spacing:.1em}
+  .brand svg{width:28px;height:28px}
+  nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:10px}
+  nav button{min-height:60px;font-size:15px;padding:5px 7px}
+  .switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+  .switch button{font-size:15px;padding:5px 3px}
+  .details{grid-template-columns:1fr}
+  .frame.tall{aspect-ratio:390/844;max-height:64dvh;margin:auto}
+  #other h3{font-size:16px}
+  #name{padding-top:5px}
+  h2{margin:5px 0 7px}
+}
+@media(max-height:500px) and (min-width:641px){
+ main{padding-top:6px}
+ header{margin-bottom:7px}
+ nav button{min-height:47px;padding:3px 7px}
+ .display{grid-template-columns:minmax(0,1.65fr) minmax(230px,1fr);align-items:start}
+ .details{display:block}
+ #change{margin-top:10px}
+ .switch button{font-size:15px;padding:3px 5px}
+}
+@media(max-width:290px){#other{grid-template-columns:1fr} nav,.switch{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main>
+<header>
+ <div class="brand"><svg viewBox="-22 -22 44 44" fill="none" stroke="currentColor" aria-hidden="true"><circle r="18"/><circle r="14" stroke-dasharray="1 3"/><path d="M0-21 3-4 17 0 3 3 0 21-3 3-17 0-3-4Z"/><path d="M0 0V-21L3-4 0 0-3 3 0 21ZM0 0 3 3 17 0Z" fill="currentColor"/></svg>무무 행성　/　여행 수첩</div>
+ <h1>여섯 사당에서 돌아오는 길</h1>
+</header>
+<nav aria-label="살펴볼 사당" id="places"></nav>
+<div class="display">
+ <div class="stage">
+  <div class="frame" id="frame"><a id="open" target="_blank" rel="noopener"><img alt="" id="photo"></a></div>
+  <div class="switch" id="shots" role="group" aria-label="장면 고르기"></div>
+ </div>
+ <section class="details" aria-live="polite">
+  <div>
+   <div class="meta"><span class="roman" id="id"></span><span id="where"></span></div>
+   <p id="name"></p><h2 id="site"></h2><p id="lead"></p>
+  </div>
+  <div>
+   <p id="change"></p><a id="play" target="_blank" rel="noopener">귀환 장면부터 플레이<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12H21M14 5 21 12 14 19"/></svg></a>
+  </div>
+ </section>
+</div>
+<p class="guide">장면은 게임을 실행해 촬영했습니다. 첫 두 컷은 같은 귀환 연출의 시작과 약 2초 뒤 모습입니다. 사진을 누르면 원본이 열립니다. 플레이는 이 PC에서 로컬 서버를 켠 상태로 가능하며, 본편 저장과 분리됩니다.</p>
+<details id="theatre">
+ <summary>여섯 장면 이어 보기 <span>43초 · 무음</span></summary>
+ <video id="film" controls playsinline muted preload="none" poster="images/strata-arrival.jpg" src="return.mp4" aria-label="여섯 사당에서 돌아오는 장면을 이어 담은 무음 영상"></video>
+ <div id="clips" aria-label="이 사당부터 재생" role="group"></div>
+ <p>보고 싶은 사당을 누르면 그 장면부터 재생합니다. <a href="return.mp4">영상 파일 열기</a></p>
+</details>
+<section id="other" aria-label="함께 달라진 장면">
+ <a href="images/flock.jpg" target="_blank" rel="noopener"><img src="images/flock.jpg" alt="여섯 색 제비가 모인 바람고개"><h3>제비가 모이는 바람고개</h3></a>
+ <a href="images/quest.jpg" target="_blank" rel="noopener"><img src="images/quest.jpg" alt="수첩에서 곁길을 선택하는 모습"><h3>흔적을 따라가는 수첩</h3></a>
+ <a href="images/coach.jpg" target="_blank" rel="noopener"><img src="images/coach.jpg" alt="눈벽을 사용할 순간을 알려 주는 장면"><h3>싸우면서 배우는 눈벽</h3></a>
+ <a href="images/deck.jpg" target="_blank" rel="noopener"><img src="images/deck.jpg" alt="미리 정비를 마친 범선"><h3>항해 중 켜 둔 네 불</h3></a>
+</section>
+<footer><span>무무 행성 2.0 · 로컬 플레이 기록</span><a href="README.md">제작과 검사 기록</a></footer>
+<noscript>이 페이지에서 사당을 고르려면 브라우저의 자바스크립트를 켜 주세요.</noscript>
+</main>
+<script>
+const places=[
+ {id:'balance',name:'균형의 사당',site:'바위를 들어 올린 저울대',where:'나루 위 풀밭',key:'나뭇결이 닳은 쪽',color:'#eac174',
+  lead:'손잡이를 쥐는 대신 저울대 위로 올라가 보세요. 받침돌을 옮기고 어느 쪽 끝에 서느냐에 따라 거대한 바위가 들립니다.',
+  change:'바위가 비탈로 구른 자리에는 앞사람의 상자가 남아요.'},
+ {id:'shadow',name:'그림자의 사당',site:'고갯마루에 남은 그림자',where:'바람고개 동쪽',key:'돌판에서 호수까지',color:'#c6a7fb',
+  lead:'모자와 빨간 목도리까지 닮은 누군가가 돌에 새겨져 있어요. 이번에는 내가 그 사람의 그림자가 되어 봅니다.',
+  change:'돌판과 초승달 디딤돌, 호수의 날개까지 빛나면 해시계에서 상자가 올라옵니다.'},
+ {id:'sift',name:'체의 사당',site:'추를 잃은 종',where:'돌다리 남쪽',key:'반짝임과 자성',color:'#91daba',
+  lead:'모래 언덕에 반짝이는 조각이 가득해요. 검은 돌에 돋은 수염 끝은 어느 쪽을 향할까요?',
+  change:'쇳조각 네 개로 추를 만들어 달면 종이 다시 울립니다.'},
+ {id:'water',name:'세 모습의 사당',site:'김이 오르는 연꽃 기둥',where:'비취 호수',key:'얼음 아래 갇힌 김',color:'#83ddf5',
+  lead:'물돌마을 선착장에서 기포가 올라오는 자리를 찾아보세요. 호수 위 연꽃이 펼친 꽃잎 꼭대기에 상자가 놓여 있습니다.',
+  change:'얼음 뚜껑이 들리는 순간 바람을 타고 날아오를 수 있어요.'},
+ {id:'fire',name:'흔들리는 사당',site:'불길 뒤에 숨은 통로',where:'붉은 들길',key:'돌문과 식어 가는 길',color:'#f49972',
+  lead:'붉은 장막 옆으로 낮은 돌계단이 이어집니다. 불길을 식혀도 자꾸 녹는다면, 어디에서 흘러드는지 살펴보세요.',
+  change:'위쪽 돌문을 내리고 아래쪽 세 칸을 식히면 굴 안까지 걸어갈 수 있어요.'},
+ {id:'strata',name:'시간의 사당',site:'하늘로 되돌아가는 눈',where:'쌍봉 빙하 서쪽',key:'첫 항해의 붉은 끈',color:'#e5a5dd',
+  lead:'여섯 빛이 모이면 두 폭포 사이에서 큰 시계가 움직입니다. 아직 겨울이라면 봄이 왔을 때 같은 자리에 다시 서 보세요.',
+  change:'서로 다른 날의 눈이 층층이 솟아오릅니다. 어긋난 눈층과 붉은 매듭이 첫 편지의 주인에게 이어집니다.'}
+];
+const shots=[['before','깨어나기 전'],['arrival','깨어난 순간'],['second','다음 장면'],['control','문 앞 풍경'],['play','탐험 중'],['portrait','세로 화면']];
+const el=id=>document.getElementById(id);
+let selected=Math.max(0,places.findIndex(p=>p.id===location.hash.slice(1))),stage=1;
+const shortNames=['균형','그림자','체','세 모습','흔들림','시간'];
+const number=i=>String(i+1).padStart(2,'0');
+const film=el('film');
+const starts=[0,6.8,13.6,20.4,27.2,34];
+function markChapter(){
+ const focus=starts.findLastIndex(t=>film.currentTime>=t);
+ [...el('clips').children].forEach((b,i)=>{
+   if(i===focus)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+ });
+}
+film.addEventListener('timeupdate',markChapter);
+el('theatre').addEventListener('toggle',()=>{
+ if(!el('theatre').open)film.pause();
+ else if(!film.readyState)film.load();
+});
+places.forEach((p,i)=>{
+ const b=document.createElement('button'),stamp=document.createElement('span');
+ b.type='button';
+ b.setAttribute('aria-label',p.name+'부터 재생');
+ b.append(stamp,shortNames[i]);
+ stamp.textContent='0:'+starts[i].toFixed(1).padStart(4,'0');
+ b.onclick=()=>{film.currentTime=starts[i];film.play().catch(()=>{})};
+ el('clips').appendChild(b);
+});
+markChapter();
+function createButtons(group,data,make){
+  data.forEach((item,i)=>{
+    const b=document.createElement('button');b.type='button';
+    make(b,item,i);el(group).appendChild(b);
+  });
+  el(group).addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    const buttons=[...el(group).children],i=buttons.indexOf(e.target),next=buttons[(i+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length];
+    e.preventDefault();next.focus();next.click();
+  });
+}
+createButtons('places',places,(b,p,i)=>{
+  const n=document.createElement('span');n.className='roman';n.textContent=number(i);
+  b.append(n,shortNames[i]);
+  b.setAttribute('aria-label',p.name);
+  b.style.setProperty('--image','url("images/'+p.id+'-arrival.jpg")');
+  b.style.setProperty('--color',p.color);
+  b.onclick=()=>{selected=i;paint()};
+});
+createButtons('shots',shots,(b,s,i)=>{b.textContent=s[1];b.onclick=()=>{stage=i;paint()}});
+function paint(){
+ const place=places[selected];
+ const [suffix,caption]=shots[stage];
+ const file='images/'+place.id+'-'+suffix+'.jpg';
+ document.documentElement.style.setProperty('--tone',place.color);
+ el('id').textContent=number(selected);
+ for(const key of ['where','name','site','lead','change'])el(key).textContent=place[key];
+ el('open').href=file;el('open').setAttribute('aria-label',place.name+' '+caption+' 사진 크게 보기');
+ el('photo').alt=place.name+' · '+caption;
+ el('photo').src=file;
+ el('frame').classList.toggle('tall',suffix==='portrait');
+ el('play').href='http://127.0.0.1:5512/?chapter=4&after='+place.id;
+ for(const [name,index] of [['places',selected],['shots',stage]])[...el(name).children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+}
+paint();
+</script>
+</html>

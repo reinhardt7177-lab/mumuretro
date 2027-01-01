@@ -327,7 +327,7 @@ export class MirrorGate {
   prompt(pos) {
     if (this.hit) return null;
     const m = this._near(pos);
-    if (!m) return '🔦 거울을 돌려 빛을 표적에 꽂아라';
+    if (!m) return '🔦 거울을 돌려 빛을 표적에 비춰라';
     return `E — 거울 돌리기 (${Math.round(m.a * 180 / Math.PI) % 360}°)`;
   }
 
@@ -629,7 +629,7 @@ export class MirrorGod {
     const n = this._near(pos);
     if (n === 'a') return `E — 등불 회전 ${this.ai + 1}/${ANGLES}`;
     if (n === 'b') return `E — 등불 높이 ${this.hi + 1}/${HEIGHTS.length}`;
-    return '🕯 신의 그림자를 바닥의 자리에 맞춰라';
+    return '🕯 지킴이의 그림자를 바닥 선에 맞춰라';
   }
 
   interact(pos) {

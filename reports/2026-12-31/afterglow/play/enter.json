@@ -1,0 +1,48 @@
+{
+  "low": false,
+  "errors": [],
+  "runs": [
+    {
+      "after": "balance",
+      "cleared": [
+        "balance"
+      ],
+      "coast": [
+        "balance"
+      ],
+      "ice": false,
+      "opened": false,
+      "pos": [
+        -4,
+        81.3
+      ],
+      "sprouted": true,
+      "pressure": 0,
+      "detail": 10,
+      "leg": "shadow",
+      "url": "/?chapter=4&after=balance"
+    },
+    {
+      "after": "shadow",
+      "cleared": [
+        "balance",
+        "shadow"
+      ],
+      "coast": [
+        "balance",
+        "shadow"
+      ],
+      "ice": false,
+      "opened": false,
+      "pos": [
+        6,
+        55.3
+      ],
+      "sprouted": true,
+      "pressure": 1,
+      "detail": 10,
+      "leg": "sift",
+      "url": "/?chapter=4&after=shadow"
+    }
+  ]
+}

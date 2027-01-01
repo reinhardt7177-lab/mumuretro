@@ -1,0 +1,34 @@
+{
+  "version": "5.2.1 LTS",
+  "sha256": "e99f903668dcc8491587640c7b1ba4c5bbdcae7bd0f2ceeb5fd25588c4e4baa7",
+  "collections": {
+    "shadow": {
+      "objects": 256,
+      "meshes": 40,
+      "lamps": 30,
+      "pearl": 64,
+      "home": 1
+    },
+    "sift": {
+      "objects": 115,
+      "meshes": 19,
+      "lamps": 30,
+      "pearl": 0,
+      "home": 1
+    },
+    "strata": {
+      "objects": 105,
+      "meshes": 18,
+      "lamps": 30,
+      "pearl": 0,
+      "home": 1
+    },
+    "water": {
+      "objects": 89,
+      "meshes": 13,
+      "lamps": 30,
+      "pearl": 0,
+      "home": 1
+    }
+  }
+}
